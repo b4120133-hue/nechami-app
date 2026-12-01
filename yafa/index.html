@@ -131,6 +131,11 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
 .refbody{display:flex;flex-direction:column;gap:10px}
 .refbody .chip{min-height:44px;font-size:15px;padding:0 14px}
 @media (max-width:600px){.refcard{grid-template-columns:minmax(0,1fr)}.refimg{max-width:220px}}
+.drow{position:relative;display:flex}.drow .rec{flex:1;padding-left:52px}
+.rec .go{margin-inline-start:auto;font-style:normal;font-size:14px;color:#7A5634;font-weight:600;white-space:nowrap;padding-inline-end:4px}
+.noimg{width:72px;height:54px;border-radius:8px;flex:none;background:#E9DFD2}
+.ddel{position:absolute;left:8px;top:50%;transform:translateY(-50%);min-width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--soft);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;padding:0 8px}
+.ddel.sure{background:#8A3B2A;color:#fff;border-color:#8A3B2A}
 .toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-size:15px;z-index:30;display:none}
 .toast.on{display:block}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -166,6 +171,7 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
     </button>
     <h2 id="stepTitle"></h2>
+    <button class="iconbtn" type="button" id="wizHome" aria-label="שמירה ויציאה למסך הבית"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
     <div class="dots" id="dots" aria-hidden="true"></div>
   </header>
   <div class="body" id="stepBody"></div>
@@ -586,6 +592,7 @@ const STEPS = [
   {t:'סיכום', render:rSum, ok:()=>!!(S._pack&&S._pack.key===packKey()), next:'שלב 1: טיוטה עם Claude'}
 ];
 function go(n){
+  setTimeout(()=>saveDraft(false),0);
   step=n; show('wiz');
   $('stepTitle').textContent=STEPS[n].t;
   $('dots').innerHTML=STEPS.map((_,i)=>`<i class="${i<=n?'done':''}"></i>`).join('');
@@ -942,7 +949,7 @@ async function generate(){
     $('retry').onclick=generate; $('backSum').onclick=()=>go(6); return; }
   lastResults=imgs;
   const title=[nameOf(TYPES,S.type),S.rooms.join(', ')].filter(Boolean).join(' – ')||'הדמיה';
-  try{ await dbPut({id:Date.now(),date:new Date().toISOString(),title,imgs,state:{...S,plans:{top:[],walls:[],other:[]},refs:[]}}); }catch(_){}
+  try{ await dbPut({id:Date.now(),date:new Date().toISOString(),title,imgs,state:{...cleanState(),plans:{top:[],walls:[],other:[]},refs:[]}}); }catch(_){}
   showResults(imgs,title);
 }
 
@@ -1007,7 +1014,7 @@ $('handIn').addEventListener('change',async e=>{
   const files=[...e.target.files]; if(!files.length)return; toast('טוען...');
   toast('מוסיף את הלוגו...'); const imgs=await Promise.all((await readFiles(files)).map(stamp)); if(!imgs.length)return;
   const title=[nameOf(TYPES,S.type),S.rooms.join(', ')].filter(Boolean).join(' – ')||'הדמיה';
-  try{ await dbPut({id:Date.now(),date:new Date().toISOString(),title,imgs,state:{...S,plans:{top:[],walls:[],other:[]},refs:[]}}); }catch(_){}
+  try{ await dbPut({id:Date.now(),date:new Date().toISOString(),title,imgs,state:{...cleanState(),plans:{top:[],walls:[],other:[]},refs:[]}}); }catch(_){}
   lastResults=imgs; showResults(imgs,title);
 });
 
@@ -1048,14 +1055,48 @@ const normPhone = p => { p=(p||'').replace(/\D/g,''); if(p.startsWith('0'))p='97
 function saveImg(u){ const a=document.createElement('a'); a.href=u; a.download='hadmaya-yafa-bruiner.png'; document.body.appendChild(a); a.click(); a.remove(); }
 
 /* ================= HISTORY (IndexedDB) ================= */
-function db(){ return new Promise((ok,no)=>{ const r=indexedDB.open('yafa',1); r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'}); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }); }
-async function dbPut(o){ const d=await db(); return new Promise((ok,no)=>{const t=d.transaction('p','readwrite'); t.objectStore('p').put(o); t.oncomplete=ok; t.onerror=()=>no(t.error);}); }
-async function dbAll(){ const d=await db(); return new Promise((ok,no)=>{const q=d.transaction('p').objectStore('p').getAll(); q.onsuccess=()=>ok(q.result.sort((a,b)=>b.id-a.id)); q.onerror=()=>no(q.error);}); }
+function db(){ return new Promise((ok,no)=>{ const r=indexedDB.open('yafa',2); r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains('p')) d.createObjectStore('p',{keyPath:'id'}); if(!d.objectStoreNames.contains('d')) d.createObjectStore('d',{keyPath:'id'}); }; r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }); }
+async function dbPut(o,store='p'){ const d=await db(); return new Promise((ok,no)=>{const t=d.transaction(store,'readwrite'); t.objectStore(store).put(o); t.oncomplete=ok; t.onerror=()=>no(t.error);}); }
+async function dbDel(id,store){ const d=await db(); return new Promise((ok,no)=>{const t=d.transaction(store,'readwrite'); t.objectStore(store).delete(id); t.oncomplete=ok; t.onerror=()=>no(t.error);}); }
+async function dbAll(store='p'){ const d=await db(); return new Promise((ok,no)=>{const q=d.transaction(store).objectStore(store).getAll(); q.onsuccess=()=>ok(q.result.sort((a,b)=>(b.updated||b.id)-(a.updated||a.id))); q.onerror=()=>no(q.error);}); }
+
+/* ---- work in progress: saved automatically, resumed from the home screen ---- */
+const WIZ_VIEWS=['wiz','cl','hand','prog'];
+const curView = () => (document.querySelector('.view.on')||{}).id;
+const cleanState = () => { const o={}; for(const k in S){ if(k[0]!=='_'||k==='_id'||k==='_fromClaude') o[k]=S[k]; } return o; };
+const sig = () => JSON.stringify(cleanState(),(k,v)=> typeof v==='string'&&v.startsWith('data:')? v.length : v) + '|' + step + '|' + wallTab + '|' + curView() + '|' + (($('handPaste')||{}).value||'').length;
+let lastSig='';
+function projTitle(){ return [nameOf(TYPES,S.type),S.rooms.join(', ')].filter(Boolean).join(' – ') || 'פרויקט חדש'; }
+function hasWork(){ return allPlans().length || S.type || S.note || S.refs.length; }
+async function saveDraft(force){
+  if(!S._id || !hasWork()) return;
+  const v=curView(); if(!force && !WIZ_VIEWS.includes(v)) return;
+  const sg=sig(); if(!force && sg===lastSig) return; lastSig=sg;
+  try{ await dbPut({id:S._id, updated:Date.now(), title:projTitle(), step, wallTab, view:WIZ_VIEWS.includes(v)&&v!=='prog'?v:'wiz', paste:($('handPaste')||{}).value||'', thumb:allPlans()[0]||'', state:cleanState()},'d'); }catch(_){}
+}
+setInterval(()=>saveDraft(false),2500);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveDraft(true); });
+window.addEventListener('pagehide',()=>saveDraft(true));
+function newProject(){ S=fresh(); S._id=Date.now(); wallTab='floor'; lastSig=''; go(0); }
+async function resume(d){
+  S={...fresh(),...d.state}; S._id=d.id; wallTab=d.wallTab||'floor'; lastSig='';
+  if(d.view==='cl'||d.view==='hand'){ step=6; try{ await ensurePack(); }catch(_){} $('handPaste').value=d.paste||''; show(d.view); return; }
+  go(Math.min(d.step||0, STEPS.length-1));
+}
+async function goHome(){ await saveDraft(true); show('home'); renderRecent(); }
+
 async function renderRecent(){
-  let list=[]; try{ list=await dbAll(); }catch(_){}
-  if(!list.length){ $('recent').innerHTML=''; return; }
-  $('recent').innerHTML = `<h3>ההדמיות האחרונות</h3>${list.slice(0,6).map(p=>`<button class="rec" type="button" data-p="${p.id}"><img src="${p.imgs[0]}" alt=""><div><b>${esc(p.title)}</b><span>${new Date(p.date).toLocaleDateString('he-IL')} · ${p.imgs.length} תמונות</span></div></button>`).join('')}`;
+  let list=[], drafts=[]; try{ list=await dbAll('p'); }catch(_){} try{ drafts=await dbAll('d'); }catch(_){}
+  const ago = t => new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+  const dHtml = drafts.length ? `<h3>העבודות שלי</h3>${drafts.slice(0,8).map(d=>`<div class="drow"><button class="rec" type="button" data-d="${d.id}">${d.thumb?`<img src="${d.thumb}" alt="">`:'<span class="noimg"></span>'}<div><b>${esc(d.title)}</b><span>${d.view==='cl'?'בטיוטה עם Claude':d.view==='hand'?'בשלב ChatGPT':'בשלב: '+STEPS[Math.min(d.step||0,STEPS.length-1)].t} · ${ago(d.updated)}</span></div><em class="go">המשך ←</em></button><button class="ddel" type="button" data-dd="${d.id}" aria-label="מחיקת העבודה">${XSVG}</button></div>`).join('')}` : '';
+  const pHtml = list.length ? `<h3 style="margin-top:8px">ההדמיות האחרונות</h3>${list.slice(0,6).map(p=>`<button class="rec" type="button" data-p="${p.id}"><img src="${p.imgs[0]}" alt=""><div><b>${esc(p.title)}</b><span>${new Date(p.date).toLocaleDateString('he-IL')} · ${p.imgs.length} תמונות</span></div></button>`).join('')}` : '';
+  $('recent').innerHTML = dHtml + pHtml;
   $('recent').querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{ const p=list.find(x=>x.id==b.dataset.p); lastResults=p.imgs; showResults(p.imgs,p.title); }));
+  $('recent').querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{ const d=drafts.find(x=>x.id==b.dataset.d); if(d) resume(d); }));
+  $('recent').querySelectorAll('[data-dd]').forEach(b=>b.addEventListener('click',async()=>{
+    if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent='למחוק?'; setTimeout(()=>{ if(b.isConnected){ b.classList.remove('sure'); b.innerHTML=XSVG; } },3000); return; }
+    try{ await dbDel(+b.dataset.dd,'d'); }catch(_){} renderRecent();
+  }));
 }
 
 /* ================= SETTINGS ================= */
@@ -1066,8 +1107,8 @@ $('setBack').addEventListener('click',()=>{ if(setReturn==='wiz'){show('wiz');} 
 $('setBtn').addEventListener('click',openSet);
 
 /* ================= NAV ================= */
-$('startBtn').addEventListener('click',()=>{ S=fresh(); wallTab='floor'; go(0); });
-$('backBtn').addEventListener('click',()=>{ if(step===0){ show('home'); renderRecent(); } else go(step-1); });
+$('startBtn').addEventListener('click',newProject);
+$('backBtn').addEventListener('click',()=>{ if(step===0){ goHome(); } else go(step-1); });
 $('nextBtn').addEventListener('click',async()=>{
   if(!STEPS[step].ok())return;
   if(step===1){ // after brief: detect items from plans
@@ -1078,9 +1119,10 @@ $('nextBtn').addEventListener('click',async()=>{
   if(step===6){ toClaude(); return; }
   go(step+1);
 });
-$('homeBtn').addEventListener('click',()=>{ show('home'); renderRecent(); });
-$('newBtn').addEventListener('click',()=>{ S=fresh(); wallTab='floor'; go(0); });
-$('againBtn').addEventListener('click',()=>{ if(allPlans().length) (KEY()?generate():handoff()); else { toast('אין כאן את התוכניות המקוריות – מתחילים הדמיה חדשה'); S=fresh(); go(0);} });
+$('homeBtn').addEventListener('click',goHome);
+$('wizHome').addEventListener('click',async()=>{ await goHome(); toast('העבודה נשמרה ב"העבודות שלי"'); });
+$('newBtn').addEventListener('click',newProject);
+$('againBtn').addEventListener('click',()=>{ if(allPlans().length) (KEY()?generate():handoff()); else { toast('אין כאן את התוכניות המקוריות – מתחילים הדמיה חדשה'); newProject();} });
 $('lbClose').addEventListener('click',()=>$('lb').classList.remove('on'));
 $('lb').addEventListener('click',e=>{ if(e.target.id==='lb') $('lb').classList.remove('on'); });
 renderRecent();
