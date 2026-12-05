@@ -896,5 +896,105 @@ h1 span{color:var(--gold-soft)}
 })();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>window.NMAPP="קהילה";
+/* ===== Nechami admin core (shared by the community app and the studio) =====
+   - NMTRACK(kind,page): anonymous visit/page log to the owner's Google Form (no names, no personal data)
+   - NMADMIN.open(): Google sign-in (Nechami / Yudi only) → visits dashboard + the whole library with "publish to community" */
+(function(){
+var FORM="https://docs.google.com/forms/d/e/1FAIpQLScIa3SUgzzFCFQECAb28E3ZStehnAV6DJqHB79sX7vet2Qwlw/formResponse", FIELD="entry.658176293";
+var SHEET="11my9XFdG1xQ-HmAWSVPH1KrrjsgIozF-jlWmGl4Dvq0", COMM="1qnCXjFYIQvPVEcZEgAC8ESFpVch-Lo8l", LIBROOT="1wbNQCwKWjAFMYGvmqzTgHYWK2jDPR7cz";
+var GCID="927937584842-r10vtf6s84u2lmfrt78j24dc3elvqn4l.apps.googleusercontent.com", DAPI="https://www.googleapis.com/drive/v3";
+var OK_H=["d75fb20352961589cc6cc79c6e0ff518abdbd9ee278ed0c6eb4b20203122959d","40a4c8cef1c777326321103bf0fba81486237ccc41f120552518e255e32cd9e6"];
+var PAGES={"":"דף הבית",home:"דף הבית",menu:"תפריט",map:"מפה",content:"תוכן",publish:"פרסום",biz:"פרסום לעסקים",pkg1:"חבילות פרסום",yad2:"יד שנייה",yadHigh:"יד שנייה – יקר",yadLow:"יד שנייה – זול",chesed:"חסד",shid:"שידוכים",avida:"השבת אבידה",kitchen:"מטבח",nechamit:"סרטוני נחמית",kitReq:"בקשת אוכל",kitVol:"התנדבות במטבח"};
+function ls(k,v){ try{ if (v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
+function isAdmin(){ try{ var a=JSON.parse(ls("nmAdmin")||"null"); return !!(a&&a.exp>Date.now()); }catch(e){ return false; } }
+function vid(){ var v=ls("nmVid"); if (!v){ v=Math.random().toString(36).slice(2,10); ls("nmVid",v); } return v; }
+var lastPage=null;
+window.NMTRACK=function(kind,page){ if (isAdmin()) return; if (kind==="page"&&page===lastPage) return; if (kind==="page") lastPage=page;
+  try{ var d={t:kind,p:page||"",v:vid(),a:(window.NMAPP||"קהילה"),m:/Mobi|Android|iPhone/.test(navigator.userAgent)?"טלפון":"מחשב"};
+    var body=new URLSearchParams(); body.append(FIELD,JSON.stringify(d)); fetch(FORM,{method:"POST",mode:"no-cors",body:body,keepalive:true}).catch(function(){}); }catch(e){} };
+
+/* ---------- Google token (drive) ---------- */
+var GT={tok:null,exp:0,cl:null,wait:[]};
+function gisReady(){ return !!(window.google&&google.accounts&&google.accounts.oauth2); }
+function gToken(prompt){ return new Promise(function(res,rej){ if (GT.tok&&Date.now()<GT.exp) return res(GT.tok); if (!gisReady()) return rej(new Error("החיבור לגוגל עוד נטען – עוד רגע לוחצים שוב."));
+  if (!GT.cl) GT.cl=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:"openid email https://www.googleapis.com/auth/drive",
+    callback:function(r){ if (r&&r.access_token){ GT.tok=r.access_token; GT.exp=Date.now()+((+r.expires_in||3600)-90)*1000; } var w=GT.wait; GT.wait=[]; w.forEach(function(f){ f(r||{}); }); },
+    error_callback:function(e){ var w=GT.wait; GT.wait=[]; w.forEach(function(f){ f({error:(e&&e.type)||"closed"}); }); }});
+  GT.wait.push(function(r){ r.access_token?res(r.access_token):rej(new Error("לא הצלחתי להתחבר לגוגל.")); }); GT.cl.requestAccessToken({prompt:prompt==null?"":prompt}); }); }
+async function sha256(s){ var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(s).trim().toLowerCase())); return Array.from(new Uint8Array(b)).map(function(x){ return x.toString(16).padStart(2,"0"); }).join(""); }
+async function dApi(path,opt){ var t=await gToken(); opt=opt||{}; var h=Object.assign({Authorization:"Bearer "+t},opt.headers||{}); var r=await fetch((/^https:/.test(path)?"":DAPI)+path,Object.assign({},opt,{headers:h}));
+  if (r.status===401){ GT.tok=null; throw new Error("צריך להתחבר שוב – לוחצים שוב."); } if (!r.ok) throw new Error("דרייב: "+r.status); return r; }
+function dq(s){ return "'"+String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'"; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+
+/* ---------- panel ---------- */
+var css=".nmA{position:fixed;inset:0;z-index:100000;background:#1b0a2e;color:#f4efe6;overflow:auto;font-family:Heebo,Assistant,system-ui,sans-serif;direction:rtl;padding:calc(14px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 40px max(14px,env(safe-area-inset-left,0px))}"+
+".nmA h2{margin:0 0 6px;color:#e8c468;font-size:22px}.nmA .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 14px}.nmA button,.nmA a.b{font:inherit;font-weight:700;border-radius:12px;padding:9px 14px;border:1.5px solid #c9a24a;background:#2e1350;color:#f4efe6;cursor:pointer;text-decoration:none}"+
+".nmA button.on,.nmA .gold{background:linear-gradient(#f3d58a,#d4a94a);color:#2a1240}.nmA .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}.nmA .k{background:#2a1049;border:1px solid #5a3a85;border-radius:14px;padding:12px}"+
+".nmA .k b{display:block;font-size:28px;color:#f3d58a}.nmA .row{display:flex;gap:10px;align-items:center;border-bottom:1px solid #3d2363;padding:8px 0}.nmA .row img{width:56px;height:56px;object-fit:cover;border-radius:10px}.nmA small{color:#c7b6dd}"+
+".nmA .bars{display:flex;align-items:flex-end;gap:4px;height:120px;border-bottom:1px solid #5a3a85;margin:8px 0 4px}.nmA .bars div{flex:1;background:#d4a94a;border-radius:4px 4px 0 0;min-height:2px;position:relative}.nmA .bars span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:#f3d58a}"+
+".nmA .note{color:#c7b6dd;margin:4px 0}.nmA .x{position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px))}";
+var root=null;
+function el(h){ var d=document.createElement("div"); d.innerHTML=h; return d.firstElementChild; }
+function close(){ if (root){ root.remove(); root=null; } }
+window.NMADMIN={ open:function(){ if (root) return; var st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
+  root=el('<div class="nmA" role="dialog" aria-label="מנהל"><button class="x" type="button">✕ סגירה</button><h2>🔐 מנהל – הקהילה של נחמי</h2><div id="nmAbody"></div></div>'); document.body.appendChild(root);
+  root.querySelector(".x").onclick=close; signInView(); }, track:window.NMTRACK };
+function body(){ return root.querySelector("#nmAbody"); }
+function signInView(){ var b=body(); b.innerHTML='<p class="note">כניסה רק לנחמי וליודי, עם חשבון הגוגל.</p><div class="bar"><button class="gold" type="button" id="nmAin">כניסה עם Google</button></div><p class="note" id="nmAout"></p>';
+  if (isAdmin()&&GT.tok) return mainView();
+  b.querySelector("#nmAin").onclick=function(){ var o=b.querySelector("#nmAout"); o.textContent="פותח את גוגל…";
+    gToken(isAdmin()?"":"select_account").then(async function(t){ var u=await (await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+t}})).json(); var h=await sha256(u.email||"");
+      if (OK_H.indexOf(h)<0){ o.textContent="החשבון "+(u.email||"")+" לא מורשה."; GT.tok=null; return; }
+      ls("nmAdmin",JSON.stringify({exp:Date.now()+180*864e5})); mainView(); }).catch(function(e){ o.textContent=e.message; }); }; }
+function mainView(){ var b=body(); b.innerHTML='<div class="bar"><button type="button" data-t="stats" class="on">📊 כניסות</button><button type="button" data-t="lib">📚 כל הספרייה</button><a class="b" href="https://b4120133-hue.github.io/nechami-studio/" target="_blank" rel="noopener">🎬 הסטודיו</a><a class="b" href="https://b4120133-hue.github.io/nechami-sifriya/" target="_blank" rel="noopener">🗂️ הספרייה</a></div><div id="nmAin2"></div>';
+  b.querySelectorAll("[data-t]").forEach(function(x){ x.onclick=function(){ b.querySelectorAll("[data-t]").forEach(function(y){ y.classList.toggle("on",y===x); }); (x.dataset.t==="stats"?statsView:libView)(); }; }); statsView(); }
+function parseCsv(t){ var rows=[],r=[],f="",q=false; for (var i=0;i<t.length;i++){ var c=t[i]; if (q){ if (c==='"'){ if (t[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; } else if (c==='"') q=true; else if (c===","){ r.push(f); f=""; } else if (c==="\n"){ r.push(f); rows.push(r); r=[]; f=""; } else if (c!=="\r") f+=c; } if (f||r.length){ r.push(f); rows.push(r); } return rows; }
+function pd(s){ var m=String(s).match(/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+)/); return m?new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5]):null; }
+async function statsView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="note">טוען…</p>';
+  try{ var csv=await (await dApi("/files/"+SHEET+"/export?mimeType=text%2Fcsv")).text(); var rows=parseCsv(csv).slice(1), ev=[];
+    rows.forEach(function(r){ var d=pd(r[0]); try{ var j=JSON.parse(r[1]); if (d&&j&&j.t!=="test") ev.push(Object.assign({d:d},j)); }catch(e){} });
+    var now=new Date(), day0=new Date(now.getFullYear(),now.getMonth(),now.getDate()), ago=function(n){ return new Date(day0.getTime()-n*864e5); };
+    var visits=ev.filter(function(e){ return e.t==="visit"; }), uniq=function(a){ var s={}; a.forEach(function(e){ s[e.v]=1; }); return Object.keys(s).length; };
+    var today=visits.filter(function(e){ return e.d>=day0; }), w7=visits.filter(function(e){ return e.d>=ago(6); }), m30=visits.filter(function(e){ return e.d>=ago(29); });
+    var bars="",mx=1,cnt=[]; for (var i=13;i>=0;i--){ var a=ago(i),z=ago(i-1),n=visits.filter(function(e){ return e.d>=a&&e.d<z; }).length; cnt.push([a,n]); mx=Math.max(mx,n); }
+    cnt.forEach(function(c){ bars+='<div style="height:'+Math.round(c[1]/mx*100)+'%" title="'+c[0].toLocaleDateString("he-IL")+'"><span>'+(c[1]||"")+'</span></div>'; });
+    var pages={}; ev.filter(function(e){ return e.t==="page"&&e.d>=ago(29); }).forEach(function(e){ var k=PAGES[e.p]||e.p; pages[k]=(pages[k]||0)+1; });
+    var top=Object.keys(pages).sort(function(a,b){ return pages[b]-pages[a]; }).slice(0,12);
+    var sends={}; ev.filter(function(e){ return e.t==="send"&&e.d>=ago(29); }).forEach(function(e){ var k=PAGES[e.p]||e.p; sends[k]=(sends[k]||0)+1; });
+    box.innerHTML='<div class="kp"><div class="k"><b>'+today.length+'</b>כניסות היום<br><small>'+uniq(today)+' אנשים שונים</small></div><div class="k"><b>'+w7.length+'</b>ב-7 ימים<br><small>'+uniq(w7)+' אנשים שונים</small></div><div class="k"><b>'+m30.length+'</b>ב-30 יום<br><small>'+uniq(m30)+' אנשים שונים</small></div><div class="k"><b>'+uniq(visits)+'</b>אנשים מאז שהתחלנו לספור</div></div>'+
+      '<h3>כניסות ב-14 הימים האחרונים</h3><div class="bars">'+bars+'</div><small>מימין: לפני שבועיים · משמאל: היום</small>'+
+      '<h3>מה אנשים פתחו (30 יום)</h3>'+(top.length?top.map(function(k){ return '<div class="row"><b style="flex:1">'+esc(k)+'</b><span>'+pages[k]+'</span></div>'; }).join(""):'<p class="note">עוד אין נתונים.</p>')+
+      (Object.keys(sends).length?'<h3>טפסים שנשלחו (30 יום)</h3>'+Object.keys(sends).map(function(k){ return '<div class="row"><b style="flex:1">'+esc(k)+'</b><span>'+sends[k]+'</span></div>'; }).join(""):"")+
+      '<p class="note">הספירה אנונימית: בלי שמות ובלי מספרי טלפון. כשאת/ה מחובר/ת כמנהל – הכניסות שלך לא נספרות.</p>';
+  }catch(e){ box.innerHTML='<p class="note">⚠️ '+esc(e.message)+'</p>'; } }
+async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="note">טוען את הספרייה…</p>';
+  try{ var folders={}; folders[LIBROOT]={path:""}; var q=[LIBROOT];
+    while (q.length){ var ch=q.splice(0,25); var r=await (await dApi("/files?pageSize=1000&fields=files(id,name,parents)&q="+encodeURIComponent("("+ch.map(function(id){ return dq(id)+" in parents"; }).join(" or ")+") and mimeType='application/vnd.google-apps.folder' and trashed=false"))).json();
+      (r.files||[]).forEach(function(f){ var p=folders[f.parents[0]]; folders[f.id]={path:(p&&p.path?p.path+" › ":"")+f.name}; q.push(f.id); }); }
+    var ids=Object.keys(folders), files=[];
+    for (var i=0;i<ids.length;i+=25){ var r2=await (await dApi("/files?pageSize=1000&fields=files(id,name,mimeType,thumbnailLink,webViewLink,parents,createdTime,description)&q="+encodeURIComponent("("+ids.slice(i,i+25).map(function(id){ return dq(id)+" in parents"; }).join(" or ")+") and mimeType!='application/vnd.google-apps.folder' and trashed=false"))).json(); files=files.concat(r2.files||[]); }
+    var pub=await (await dApi("/files?pageSize=1000&fields=files(name)&q="+encodeURIComponent(dq(COMM)+" in parents and trashed=false"))).json(), pubN={}; (pub.files||[]).forEach(function(f){ pubN[f.name]=1; });
+    files.sort(function(a,b){ return (b.createdTime||"").localeCompare(a.createdTime||""); });
+    box.innerHTML='<p class="note">'+files.length+' קבצים, החדשים למעלה. „📤 לפרסם בקהילה” – רק מה שלוחצים עליו מופיע לציבור.</p>';
+    files.forEach(function(f){ var path=(folders[f.parents&&f.parents[0]]||{}).path||"", nm=((f.description||"").match(/^name:(.+)$/m)||[])[1]||f.name.replace(/\.[^.]+$/,"");
+      var row=el('<div class="row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(nm)+'</b><br><small>'+esc(path||"בתיקייה הראשית")+' · '+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small><div class="bar" style="margin:6px 0 0"><a class="b" target="_blank" rel="noopener" href="'+esc(f.webViewLink)+'">פתיחה</a></div></div></div>');
+      if (/^(video|image)\//.test(f.mimeType)){ var bt=document.createElement("button"); bt.type="button"; if (pubN[f.name]){ bt.textContent="✓ פורסם בקהילה"; bt.disabled=true; } else { bt.textContent="📤 לפרסם בקהילה";
+        bt.onclick=function(){ bt.disabled=true; bt.textContent="מפרסם…"; dApi("/files/"+f.id+"/copy?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,parents:[COMM]})}).then(function(){ bt.textContent="✓ פורסם בקהילה"; }).catch(function(e){ bt.disabled=false; bt.textContent="📤 לפרסם בקהילה"; alert(e.message); }); }; }
+        row.querySelector(".bar").appendChild(bt); }
+      box.appendChild(row); });
+  }catch(e){ box.innerHTML='<p class="note">⚠️ '+esc(e.message)+'</p>'; } }
+})();
+
+(function(){ /* anonymous counting + hidden admin entry */
+  try{ if (!sessionStorage.getItem("nmV")){ sessionStorage.setItem("nmV","1"); NMTRACK("visit",location.hash.slice(1)); } }catch(e){ NMTRACK("visit",""); }
+  window.addEventListener("hashchange",function(){ var h=location.hash.slice(1); if (h==="admin"){ NMADMIN.open(); return; } NMTRACK("page",h); });
+  document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("button[id$=Next]"); if (b) NMTRACK("send",location.hash.slice(1)||b.id); },true);
+  if (location.hash==="#admin") setTimeout(function(){ NMADMIN.open(); },300);
+  var mi=document.querySelector("#menu .menu-in"); if (mi){ var a=document.createElement("button"); a.type="button"; a.textContent="🔐 כניסת מנהל"; a.style.cssText="display:block;margin:28px auto 8px;background:none;border:none;color:rgba(240,213,143,.55);font:inherit;font-size:14px;cursor:pointer"; a.onclick=function(){ NMADMIN.open(); }; mi.appendChild(a); }
+})();
+</script>
 </body>
 </html>
