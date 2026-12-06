@@ -301,6 +301,17 @@ h1 span{color:var(--gold-soft)}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
+<style>
+.nmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:12px 0}
+.nmg button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.06);border:1px solid rgba(212,169,74,.45);border-radius:16px;overflow:hidden}
+.nmg .im{position:relative;aspect-ratio:9/12;background:#2a1049 center/cover no-repeat}
+.nmg .im span{position:absolute;inset:auto auto 8px 8px;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;color:#fff;font-size:18px}
+.nmg b{padding:0 10px 10px;color:#f0d58f;font-size:15px;line-height:1.35}
+.nmg .empty{grid-column:1/-1;text-align:center;color:#d9c9ef;padding:20px}
+#nmPlay{position:fixed;inset:0;z-index:9999;background:rgba(10,3,20,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+#nmPlay[hidden]{display:none}#nmPlay iframe{width:min(100%,460px);aspect-ratio:9/16;max-height:78vh;border:0;border-radius:16px;background:#000}
+#nmPlay b{color:#f0d58f;font-size:18px;text-align:center}#nmPlay button{font:inherit;font-weight:700;border-radius:14px;padding:10px 22px;border:1.5px solid #d4a94a;background:#2e1350;color:#fff}
+</style>
 </head>
 <body>
 <div class="app">
@@ -618,7 +629,8 @@ h1 span{color:var(--gold-soft)}
     </div>
     <div class="nm-head"><img src="nechamit.jpg" alt="נחמית"><div><h2>נחמית</h2><p class="sub">כל הסרטונים של נחמית במקום אחד</p></div></div>
     <p class="nm-tip">לחצו על סרטון כדי לצפות בו</p>
-    <div class="nm-frame"><iframe id="nmFrame" data-src="https://drive.google.com/embeddedfolderview?id=1qnCXjFYIQvPVEcZEgAC8ESFpVch-Lo8l#grid" title="הסרטונים של נחמית" loading="lazy"></iframe></div>
+    <div class="nmg" id="nmGal"></div>
+    <div class="nm-frame" id="nmFrameBox"><iframe id="nmFrame" data-src="https://drive.google.com/embeddedfolderview?id=1qnCXjFYIQvPVEcZEgAC8ESFpVch-Lo8l#grid" title="הסרטונים של נחמית" loading="lazy"></iframe></div>
   </div>
 </div>
 <div class="content" id="topic" role="dialog" aria-label="מדור">
@@ -629,7 +641,8 @@ h1 span{color:var(--gold-soft)}
     </div>
     <h2 id="topicT"></h2>
     <p class="nm-tip">לחצו על פריט כדי לצפות בו</p>
-    <div class="nm-frame"><iframe id="topicFrame" title="תכני המדור" loading="lazy"></iframe></div>
+    <div class="nmg" id="topicGal"></div>
+    <div class="nm-frame" id="topicFrameBox"><iframe id="topicFrame" title="תכני המדור" loading="lazy"></iframe></div>
   </div>
 </div>
 <div class="content" id="kitchen" role="dialog" aria-label="מטבח החסד">
@@ -947,7 +960,7 @@ function nmSecSelect(guess,api){ var s=document.createElement("select"); s.setAt
   if (api){ var on=document.createElement("option"); on.value="__new"; on.textContent="➕ לפתוח מדור חדש…"; s.appendChild(on); var prev=s.value;
     s.addEventListener("change",function(){ if (s.value!=="__new"){ prev=s.value; return; } s.value=prev;
       var box=document.createElement("span"); box.style.cssText="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center"; var inp=document.createElement("input"); inp.placeholder="שם המדור החדש (למשל: חנוכה)"; inp.style.minWidth="160px";
-      var ok=document.createElement("button"); ok.type="button"; ok.textContent="✓ לפתוח"; ok.className="btn btn-gold btn-small nma-gold"; var no=document.createElement("button"); no.type="button"; no.textContent="ביטול"; no.className="btn btn-ghost btn-small";
+      var ok=document.createElement("button"); ok.type="button"; ok.textContent="✓ לפתוח"; ok.className="btn btn-gold btn-small gold"; var no=document.createElement("button"); no.type="button"; no.textContent="ביטול"; no.className="btn btn-ghost btn-small";
       box.append(inp,ok,no); s.after(box); s.hidden=true; inp.focus(); no.onclick=function(){ box.remove(); s.hidden=false; };
       ok.onclick=async function(){ var nm=inp.value.trim(); if (!nm){ inp.focus(); return; } if (NMSEC.some(function(x){ return x[1].replace(/^\S+\s/,"")===nm; })){ inp.value=""; inp.placeholder="כבר יש מדור כזה – בוחרים אותו מהרשימה"; return; }
         ok.disabled=true; ok.textContent="פותח…"; try{ await nmSecPublic(); var key=nmSecNext(); var f=await (await api("/files?fields=id,name",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:key+" "+nm,mimeType:"application/vnd.google-apps.folder",parents:[NMSEC_PARENT]})})).json();
@@ -956,6 +969,17 @@ function nmSecSelect(guess,api){ var s=document.createElement("select"); s.setAt
   return s; }
 function nmSecFolder(key){ for (var i=0;i<NMSEC.length;i++) if (NMSEC[i][0]===key) return NMSEC[i][2]; return ""; }
 function nmSecName(key){ for (var i=0;i<NMSEC.length;i++) if (NMSEC[i][0]===key) return NMSEC[i][1]; return key; }
+
+/* every published item is also written to the public list, so the community app can show a real gallery (picture + title) */
+function nmItemAnnounce(op,sec,id,name,mime){ try{ var b=new URLSearchParams(); b.append(NMSEC_FIELD,JSON.stringify({t:"item",op:op,s:sec,id:id,n:String(name||"").replace(/\.[^.]+$/,""),m:mime||""})); fetch(NMSEC_FORM,{method:"POST",mode:"no-cors",body:b}).catch(function(){}); }catch(e){} }
+var NMITEMS=null; /* {sectionKey:[{id,n,m}]} from the public list */
+function nmItemsLoad(){ return new Promise(function(res){ var cb="nmItCb"+Date.now(), done=false, s=document.createElement("script");
+  window[cb]=function(d){ done=true; var by={}, where={}; try{ (d.table.rows||[]).forEach(function(r){ try{ var j=JSON.parse(r.c[1].v); if (!j||j.t!=="item") return;
+      if (j.op==="add"){ where[j.id]=j.s; (by[j.s]=by[j.s]||[]).unshift({id:j.id,n:j.n,m:j.m}); }
+      else if (j.op==="del"||j.op==="move"){ var old=where[j.id]; if (old&&by[old]) by[old]=by[old].filter(function(x){ return x.id!==j.id; }); delete where[j.id];
+        if (j.op==="move"){ where[j.id]=j.s; (by[j.s]=by[j.s]||[]).unshift({id:j.id,n:j.n,m:j.m}); } } }catch(e){} }); }catch(e){}
+    NMITEMS=by; delete window[cb]; s.remove(); res(by); };
+  s.src="https://docs.google.com/spreadsheets/d/"+NMSEC_SHEET+"/gviz/tq?tqx=out:json;responseHandler:"+cb+"&headers=1&t="+Date.now(); s.onerror=function(){ res(null); }; document.head.appendChild(s); setTimeout(function(){ if (!done) res(null); },7000); }); }
 
 /* ===== Nechami admin core (shared by the community app and the studio) =====
    - NMTRACK(kind,page): anonymous visit/page log to the owner's Google Form (no names, no personal data)
@@ -1018,7 +1042,7 @@ function mainView(){ var b=body(); b.innerHTML='<div class="nma-tabs"><button ty
 function pubChooser(f,hint,done){ var w=document.createElement("span"); w.className="nma-acts"; w.style.margin="0"; var bt=document.createElement("button"); bt.type="button"; bt.textContent="📤 לפרסם בקהילה"; w.appendChild(bt);
   bt.onclick=async function(){ bt.disabled=true; await nmSecRefresh(dApi); bt.remove(); var sel=nmSecSelect(nmSecGuess(hint),dApi), ok=document.createElement("button"); ok.type="button"; ok.className="nma-gold"; ok.textContent="✓ לפרסם במדור הזה"; w.append(sel,ok);
     ok.onclick=function(){ if (!sel.value){ sel.focus(); return; } ok.disabled=true; ok.textContent="מפרסם…"; var fo=nmSecFolder(sel.value);
-      dApi("/files?fields=files(id)&q="+encodeURIComponent(dq(fo)+" in parents and name="+dq(f.name)+" and trashed=false")).then(function(r){ return r.json(); }).then(function(ex){ return (ex.files&&ex.files.length)?null:dApi("/files/"+f.id+"/copy?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,parents:[fo]})}); })
+      dApi("/files?fields=files(id)&q="+encodeURIComponent(dq(fo)+" in parents and name="+dq(f.name)+" and trashed=false")).then(function(r){ return r.json(); }).then(function(ex){ return (ex.files&&ex.files.length)?null:dApi("/files/"+f.id+"/copy?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,parents:[fo]})}).then(function(r){ return r.json(); }).then(function(j){ if (j&&j.id) nmItemAnnounce("add",sel.value,j.id,f.name,f.mimeType); }); })
       .then(function(){ w.innerHTML='<small>✓ פורסם ב'+esc(nmSecName(sel.value))+'</small>'; if (done) done(); }).catch(function(e){ ok.disabled=false; ok.textContent="✓ לפרסם במדור הזה"; alert(e.message); }); }; };
   return w; }
 async function pubView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="nma-note">טוען מה מפורסם בכל מדור…</p>';
@@ -1027,8 +1051,8 @@ async function pubView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='
     all.forEach(function(x){ var sec=x[0], files=x[1]; var h=el('<h3>'+esc((/^x:/.test(sec[0])?"":sec[0]+" ")+sec[1])+' <small>('+files.length+')</small></h3>'); box.appendChild(h);
       files.forEach(function(f){ var row=el('<div class="nma-row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(f.name.replace(/\.[^.]+$/,""))+'</b><br><small>'+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small></div><div class="nma-acts nma-bar"></div></div>'), bar=row.querySelector(".nma-bar");
         var sel=nmSecSelect(sec[0]), mv=document.createElement("button"); mv.type="button"; mv.textContent="להעביר"; var rm=document.createElement("button"); rm.type="button"; rm.textContent="להוריד מהקהילה";
-        mv.onclick=function(){ if (!sel.value||sel.value===sec[0]) return; mv.disabled=true; dApi("/files/"+f.id+"?addParents="+nmSecFolder(sel.value)+"&removeParents="+sec[2]+"&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(){ row.querySelector("small").textContent="✓ הועבר ל"+nmSecName(sel.value); bar.remove(); }).catch(function(e){ mv.disabled=false; alert(e.message); }); };
-        rm.onclick=function(){ if (!rm.dataset.sure){ rm.dataset.sure=1; rm.textContent="בטוח? ללחוץ שוב"; return; } rm.disabled=true; dApi("/files/"+f.id+"?addParents="+REMOVED+"&removeParents="+sec[2]+"&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(){ row.querySelector("small").textContent="✓ הורד מהקהילה"; bar.remove(); }).catch(function(e){ rm.disabled=false; alert(e.message); }); };
+        mv.onclick=function(){ if (!sel.value||sel.value===sec[0]) return; mv.disabled=true; dApi("/files/"+f.id+"?addParents="+nmSecFolder(sel.value)+"&removeParents="+sec[2]+"&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(){ nmItemAnnounce("move",sel.value,f.id,f.name,""); row.querySelector("small").textContent="✓ הועבר ל"+nmSecName(sel.value); bar.remove(); }).catch(function(e){ mv.disabled=false; alert(e.message); }); };
+        rm.onclick=function(){ if (!rm.dataset.sure){ rm.dataset.sure=1; rm.textContent="בטוח? ללחוץ שוב"; return; } rm.disabled=true; dApi("/files/"+f.id+"?addParents="+REMOVED+"&removeParents="+sec[2]+"&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(){ nmItemAnnounce("del",sec[0],f.id,f.name,""); row.querySelector("small").textContent="✓ הורד מהקהילה"; bar.remove(); }).catch(function(e){ rm.disabled=false; alert(e.message); }); };
         bar.append(sel,mv,rm); box.appendChild(row); }); });
   }catch(e){ box.innerHTML='<p class="nma-note">⚠️ '+esc(e.message)+'</p>'; } }
 function parseCsv(t){ var rows=[],r=[],f="",q=false; for (var i=0;i<t.length;i++){ var c=t[i]; if (q){ if (c==='"'){ if (t[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; } else if (c==='"') q=true; else if (c===","){ r.push(f); f=""; } else if (c==="\n"){ r.push(f); rows.push(r); r=[]; f=""; } else if (c!=="\r") f+=c; } if (f||r.length){ r.push(f); rows.push(r); } return rows; }
@@ -1073,8 +1097,16 @@ async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='
   if (location.hash==="#admin") setTimeout(function(){ NMADMIN.open(); },300);
   /* content sections: each opens its own public Drive folder (what Nechami published there) */
   var topic=document.getElementById("topic"), tf=document.getElementById("topicFrame");
+  /* real gallery: picture + title for every published item; tap = play */
+  var play=document.createElement("div"); play.id="nmPlay"; play.hidden=true; play.innerHTML='<b></b><iframe allow="autoplay; fullscreen" allowfullscreen></iframe><button type="button">✕ סגירה</button>'; document.body.appendChild(play);
+  play.querySelector("button").onclick=function(){ play.hidden=true; play.querySelector("iframe").src="about:blank"; };
+  function gallery(box,frameBox,sec){ var list=(NMITEMS&&NMITEMS[sec])||[]; box.innerHTML=""; frameBox.hidden=!!list.length&&true; if (!list.length){ frameBox.hidden=false; return; }
+    list.forEach(function(it){ var b=document.createElement("button"); b.type="button"; b.innerHTML='<div class="im"><span>'+(/^image/.test(it.m)?"🔍":"▶")+'</span></div><b></b>';
+      b.querySelector(".im").style.backgroundImage='url("https://drive.google.com/thumbnail?id='+it.id+'&sz=w600")'; b.querySelector("b").textContent=it.n;
+      b.onclick=function(){ NMTRACK("page","play-"+sec); play.querySelector("b").textContent=it.n; play.querySelector("iframe").src="https://drive.google.com/file/d/"+it.id+"/preview"; play.hidden=false; }; box.appendChild(b); }); }
   function topicRoute(){ var h=location.hash, m=h.match(/^#t-(1\.1\.\d+|more)$/); if (m){ var sec=null; NMSEC.forEach(function(x){ if (x[0]===m[1]) sec=x; }); if (m[1]==="more") sec=["more","📂 כל המדורים",NMSEC_PARENT];
-      if (sec){ document.getElementById("topicT").textContent=sec[0].indexOf("1.1.")===0&&nmSecNum(sec[0])>=15?sec[0]+" "+sec[1].replace(/^🆕\s*/,""):sec[1]; var src="https://drive.google.com/embeddedfolderview?id="+sec[2]+"#grid"; if (tf.getAttribute("src")!==src) tf.setAttribute("src",src); topic.classList.add("show"); topic.scrollTop=0; document.body.style.overflow="hidden"; return; } }
+      if (sec){ gallery(document.getElementById("topicGal"),document.getElementById("topicFrameBox"),sec[0]); if (NMITEMS===null||Date.now()-(window.__nmItAt||0)>60000){ window.__nmItAt=Date.now(); nmItemsLoad().then(function(){ if (location.hash==="#t-"+sec[0]) gallery(document.getElementById("topicGal"),document.getElementById("topicFrameBox"),sec[0]); }); }
+        document.getElementById("topicT").textContent=sec[0].indexOf("1.1.")===0&&nmSecNum(sec[0])>=15?sec[0]+" "+sec[1].replace(/^🆕\s*/,""):sec[1]; var src="https://drive.google.com/embeddedfolderview?id="+sec[2]+"#grid"; if (tf.getAttribute("src")!==src) tf.setAttribute("src",src); topic.classList.add("show"); topic.scrollTop=0; document.body.style.overflow="hidden"; return; } }
     topic.classList.remove("show"); }
   window.addEventListener("hashchange",topicRoute); topicRoute();
   document.getElementById("backTopic").onclick=function(){ NMNAV.goBack("content"); };
@@ -1089,6 +1121,9 @@ async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='
       if (lastMap){ var li=document.createElement("li"); li.innerHTML='<button class="mnode" data-go="'+x[0]+'"><span class="n">'+x[0]+'</span><span class="mic"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="t"><b></b></span><span class="go"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span></button>'; li.querySelector("b").textContent=nm;
         li.querySelector("button").onclick=NMNAV.go[x[0]]; lastMap.after(li); lastMap=li; } }); }
   nmSecPublic().then(function(){ addDynSections(); topicRoute(); });
+  nmItemsLoad().then(function(){ window.__nmItAt=Date.now(); topicRoute(); nmRoute(); });
+  function nmRoute(){ if (location.hash==="#nechamit") gallery(document.getElementById("nmGal"),document.getElementById("nmFrameBox"),"1.1.11"); }
+  window.addEventListener("hashchange",nmRoute);
   var mi=document.querySelector("#menu .menu-in"); if (mi){ var a=document.createElement("button"); a.type="button"; a.textContent="🔐 כניסת מנהל"; a.style.cssText="display:block;margin:28px auto 8px;background:rgba(240,213,143,.08);border:1px solid rgba(240,213,143,.45);border-radius:14px;padding:10px 18px;color:#f0d58f;font:inherit;font-size:15px;cursor:pointer"; a.onclick=function(){ NMADMIN.open(); }; mi.appendChild(a); }
 })();
 </script>
