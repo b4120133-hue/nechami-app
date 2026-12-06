@@ -947,7 +947,7 @@ function nmSecSelect(guess,api){ var s=document.createElement("select"); s.setAt
   if (api){ var on=document.createElement("option"); on.value="__new"; on.textContent="➕ לפתוח מדור חדש…"; s.appendChild(on); var prev=s.value;
     s.addEventListener("change",function(){ if (s.value!=="__new"){ prev=s.value; return; } s.value=prev;
       var box=document.createElement("span"); box.style.cssText="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center"; var inp=document.createElement("input"); inp.placeholder="שם המדור החדש (למשל: חנוכה)"; inp.style.minWidth="160px";
-      var ok=document.createElement("button"); ok.type="button"; ok.textContent="✓ לפתוח"; ok.className="btn btn-gold btn-small gold"; var no=document.createElement("button"); no.type="button"; no.textContent="ביטול"; no.className="btn btn-ghost btn-small";
+      var ok=document.createElement("button"); ok.type="button"; ok.textContent="✓ לפתוח"; ok.className="btn btn-gold btn-small nma-gold"; var no=document.createElement("button"); no.type="button"; no.textContent="ביטול"; no.className="btn btn-ghost btn-small";
       box.append(inp,ok,no); s.after(box); s.hidden=true; inp.focus(); no.onclick=function(){ box.remove(); s.hidden=false; };
       ok.onclick=async function(){ var nm=inp.value.trim(); if (!nm){ inp.focus(); return; } if (NMSEC.some(function(x){ return x[1].replace(/^\S+\s/,"")===nm; })){ inp.value=""; inp.placeholder="כבר יש מדור כזה – בוחרים אותו מהרשימה"; return; }
         ok.disabled=true; ok.textContent="פותח…"; try{ await nmSecPublic(); var key=nmSecNext(); var f=await (await api("/files?fields=id,name",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:key+" "+nm,mimeType:"application/vnd.google-apps.folder",parents:[NMSEC_PARENT]})})).json();
@@ -991,49 +991,49 @@ function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){ retu
 
 /* ---------- panel ---------- */
 var css=".nmA{position:fixed;inset:0;z-index:100000;background:#1b0a2e;color:#f4efe6;overflow:auto;font-family:Heebo,Assistant,system-ui,sans-serif;direction:rtl;padding:calc(14px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 40px max(14px,env(safe-area-inset-left,0px))}"+
-".nmA h2{margin:0 0 6px;color:#e8c468;font-size:22px}.nmA .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 14px}.nmA button,.nmA a.b{font:inherit;font-weight:700;border-radius:12px;padding:9px 14px;border:1.5px solid #c9a24a;background:#2e1350;color:#f4efe6;cursor:pointer;text-decoration:none}"+
-".nmA button.on,.nmA .gold{background:linear-gradient(#f3d58a,#d4a94a);color:#2a1240}.nmA .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}.nmA .k{background:#2a1049;border:1px solid #5a3a85;border-radius:14px;padding:12px}"+
-".nmA .k b{display:block;font-size:28px;color:#f3d58a}.nmA .row{display:flex;gap:10px;align-items:center;border-bottom:1px solid #3d2363;padding:8px 0}.nmA .row img{width:56px;height:56px;object-fit:cover;border-radius:10px}.nmA small{color:#c7b6dd}"+
-".nmA .bars{display:flex;align-items:flex-end;gap:4px;height:120px;border-bottom:1px solid #5a3a85;margin:8px 0 4px}.nmA .bars div{flex:1;background:#d4a94a;border-radius:4px 4px 0 0;min-height:2px;position:relative}.nmA .bars span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:#f3d58a}"+
-".nmA .note{color:#c7b6dd;margin:4px 0}.nmA .hd{position:sticky;top:calc(-14px - env(safe-area-inset-top,0px));margin:calc(-14px - env(safe-area-inset-top,0px)) -14px 10px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px;background:#1b0a2e;border-bottom:1px solid #3d2363;display:flex;align-items:center;gap:10px;z-index:2}"+
-".nmA .hd h2{flex:1;margin:0;font-size:20px}.nmA .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 14px}.nmA .tabs button,.nmA .tabs a{text-align:center;padding:12px 8px;font-size:16px}"+
-".nmA .row{flex-wrap:wrap}.nmA .row>div{min-width:0}.nmA .acts{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:6px}.nmA .acts select{flex:1 1 100%;min-height:42px;font:inherit;border-radius:10px;padding:6px;background:#2a1049;color:#f4efe6;border:1px solid #c9a24a}"+
-".nmA .acts button,.nmA .acts a{flex:1 1 auto;text-align:center;min-height:42px}.nmA h3{margin:18px 0 6px;color:#f3d58a}.nmA .big{font-size:18px;padding:14px 22px}";
+".nmA h2{margin:0 0 6px;color:#e8c468;font-size:22px}.nmA .nma-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 14px}.nmA button,.nmA a.nma-b{font:inherit;font-weight:700;border-radius:12px;padding:9px 14px;border:1.5px solid #c9a24a;background:#2e1350;color:#f4efe6;cursor:pointer;text-decoration:none}"+
+".nmA button.nma-on,.nmA .nma-gold{background:linear-gradient(#f3d58a,#d4a94a);color:#2a1240}.nmA .nma-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}.nmA .nma-k{background:#2a1049;border:1px solid #5a3a85;border-radius:14px;padding:12px}"+
+".nmA .nma-k b{display:block;font-size:28px;color:#f3d58a}.nmA .nma-row{display:flex;gap:10px;align-items:center;border-bottom:1px solid #3d2363;padding:8px 0}.nmA .nma-row img{width:56px;height:56px;object-fit:cover;border-radius:10px}.nmA small{color:#c7b6dd}"+
+".nmA .nma-bars{display:flex;align-items:flex-end;gap:4px;height:120px;border-bottom:1px solid #5a3a85;margin:8px 0 4px}.nmA .nma-bars div{flex:1;background:#d4a94a;border-radius:4px 4px 0 0;min-height:2px;position:relative}.nmA .nma-bars span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:#f3d58a}"+
+".nmA .nma-note{color:#c7b6dd;margin:4px 0}.nmA .nma-hd{position:sticky;top:calc(-14px - env(safe-area-inset-top,0px));margin:calc(-14px - env(safe-area-inset-top,0px)) -14px 10px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px;background:#1b0a2e;border-bottom:1px solid #3d2363;display:flex;align-items:center;gap:10px;z-index:2}"+
+".nmA .nma-hd h2{flex:1;margin:0;font-size:20px}.nmA .nma-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 14px}.nmA .nma-tabs button,.nmA .nma-tabs a{text-align:center;padding:12px 8px;font-size:16px}"+
+".nmA .nma-row{flex-wrap:wrap}.nmA .nma-row>div{min-width:0}.nmA .nma-acts{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:6px}.nmA .nma-acts select{flex:1 1 100%;min-height:42px;font:inherit;border-radius:10px;padding:6px;background:#2a1049;color:#f4efe6;border:1px solid #c9a24a}"+
+".nmA .nma-acts button,.nmA .nma-acts a{flex:1 1 auto;text-align:center;min-height:42px}.nmA h3{margin:18px 0 6px;color:#f3d58a}.nmA .nma-big{font-size:18px;padding:14px 22px}";
 var root=null;
 function el(h){ var d=document.createElement("div"); d.innerHTML=h; return d.firstElementChild; }
 function close(){ if (root){ root.remove(); root=null; } }
 window.NMADMIN={ open:function(){ if (root) return; var st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
-  root=el('<div class="nmA" role="dialog" aria-label="מנהל"><div class="hd"><h2>🔐 מנהל</h2><button class="x" type="button">✕ סגירה</button></div><div id="nmAbody"></div></div>'); document.body.appendChild(root);
-  root.querySelector(".x").onclick=close; signInView(); }, track:window.NMTRACK };
+  root=el('<div class="nmA" role="dialog" aria-label="מנהל"><div class="nma-hd"><h2>🔐 מנהל</h2><button class="nma-x" type="button">✕ סגירה</button></div><div id="nmAbody"></div></div>'); document.body.appendChild(root);
+  root.querySelector(".nma-x").onclick=close; signInView(); }, track:window.NMTRACK };
 function body(){ return root.querySelector("#nmAbody"); }
-function signInView(){ var b=body(); b.innerHTML='<p class="note">כניסה רק לנחמי וליודי, עם חשבון הגוגל.</p><div class="bar"><button class="gold big" type="button" id="nmAin">🔐 כניסה עם Google</button></div><p class="note" id="nmAout"></p><p class="note">נפתח חלון של גוגל: בוחרים את החשבון שלך ← אם כתוב „Google לא אימתה” לוחצים „המשך” ← מאשרים. בפעם הבאה זה כמעט מיידי.</p>';
+function signInView(){ var b=body(); b.innerHTML='<p class="nma-note">כניסה רק לנחמי וליודי, עם חשבון הגוגל.</p><div class="nma-bar"><button class="nma-gold nma-big" type="button" id="nmAin">🔐 כניסה עם Google</button></div><p class="nma-note" id="nmAout"></p><p class="nma-note">נפתח חלון של גוגל: בוחרים את החשבון שלך ← אם כתוב „Google לא אימתה” לוחצים „המשך” ← מאשרים. בפעם הבאה זה כמעט מיידי.</p>';
   if (isAdmin()&&GT.tok) return mainView();
   b.querySelector("#nmAin").onclick=function(){ var o=b.querySelector("#nmAout"); o.textContent="פותח את גוגל…";
     gToken(isAdmin()?"":"select_account").then(async function(t){ var u=await (await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+t}})).json(); var h=await sha256(u.email||"");
       if (OK_H.indexOf(h)<0){ o.textContent="החשבון "+(u.email||"")+" לא מורשה."; GT.tok=null; return; }
       ls("nmAdmin",JSON.stringify({exp:Date.now()+180*864e5})); mainView(); }).catch(function(e){ o.textContent=e.message; }); }; }
-function mainView(){ var b=body(); b.innerHTML='<div class="tabs"><button type="button" data-t="stats" class="on">📊 כניסות</button><button type="button" data-t="lib">📚 כל הספרייה</button><button type="button" data-t="pub">🌐 מה מפורסם</button><a class="b" href="https://b4120133-hue.github.io/nechami-studio/" target="_blank" rel="noopener">🎬 הסטודיו</a><a class="b" href="https://b4120133-hue.github.io/nechami-sifriya/" target="_blank" rel="noopener">🗂️ הספרייה</a></div><div id="nmAin2"></div>';
-  b.querySelectorAll("[data-t]").forEach(function(x){ x.onclick=function(){ b.querySelectorAll("[data-t]").forEach(function(y){ y.classList.toggle("on",y===x); }); ({stats:statsView,lib:libView,pub:pubView})[x.dataset.t](); }; }); statsView(); }
+function mainView(){ var b=body(); b.innerHTML='<div class="nma-tabs"><button type="button" data-t="stats" class="nma-on">📊 כניסות</button><button type="button" data-t="lib">📚 כל הספרייה</button><button type="button" data-t="pub">🌐 מה מפורסם</button><a class="nma-b" href="https://b4120133-hue.github.io/nechami-studio/" target="_blank" rel="noopener">🎬 הסטודיו</a><a class="nma-b" href="https://b4120133-hue.github.io/nechami-sifriya/" target="_blank" rel="noopener">🗂️ הספרייה</a></div><div id="nmAin2"></div>';
+  b.querySelectorAll("[data-t]").forEach(function(x){ x.onclick=function(){ b.querySelectorAll("[data-t]").forEach(function(y){ y.classList.toggle("nma-on",y===x); }); ({stats:statsView,lib:libView,pub:pubView})[x.dataset.t](); }; }); statsView(); }
 /* publish chooser: section select (smart guess) + confirm */
-function pubChooser(f,hint,done){ var w=document.createElement("span"); w.className="acts"; w.style.margin="0"; var bt=document.createElement("button"); bt.type="button"; bt.textContent="📤 לפרסם בקהילה"; w.appendChild(bt);
-  bt.onclick=async function(){ bt.disabled=true; await nmSecRefresh(dApi); bt.remove(); var sel=nmSecSelect(nmSecGuess(hint),dApi), ok=document.createElement("button"); ok.type="button"; ok.className="gold"; ok.textContent="✓ לפרסם במדור הזה"; w.append(sel,ok);
+function pubChooser(f,hint,done){ var w=document.createElement("span"); w.className="nma-acts"; w.style.margin="0"; var bt=document.createElement("button"); bt.type="button"; bt.textContent="📤 לפרסם בקהילה"; w.appendChild(bt);
+  bt.onclick=async function(){ bt.disabled=true; await nmSecRefresh(dApi); bt.remove(); var sel=nmSecSelect(nmSecGuess(hint),dApi), ok=document.createElement("button"); ok.type="button"; ok.className="nma-gold"; ok.textContent="✓ לפרסם במדור הזה"; w.append(sel,ok);
     ok.onclick=function(){ if (!sel.value){ sel.focus(); return; } ok.disabled=true; ok.textContent="מפרסם…"; var fo=nmSecFolder(sel.value);
       dApi("/files?fields=files(id)&q="+encodeURIComponent(dq(fo)+" in parents and name="+dq(f.name)+" and trashed=false")).then(function(r){ return r.json(); }).then(function(ex){ return (ex.files&&ex.files.length)?null:dApi("/files/"+f.id+"/copy?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,parents:[fo]})}); })
       .then(function(){ w.innerHTML='<small>✓ פורסם ב'+esc(nmSecName(sel.value))+'</small>'; if (done) done(); }).catch(function(e){ ok.disabled=false; ok.textContent="✓ לפרסם במדור הזה"; alert(e.message); }); }; };
   return w; }
-async function pubView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="note">טוען מה מפורסם בכל מדור…</p>';
+async function pubView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="nma-note">טוען מה מפורסם בכל מדור…</p>';
   try{ await nmSecRefresh(dApi); var all=[]; for (var i=0;i<NMSEC.length;i++){ var sec=NMSEC[i]; var r=await (await dApi("/files?pageSize=300&orderBy=createdTime desc&fields=files(id,name,thumbnailLink,webViewLink,createdTime)&q="+encodeURIComponent(dq(sec[2])+" in parents and trashed=false"))).json(); all.push([sec,r.files||[]]); }
-    box.innerHTML='<p class="note">כל מה שהציבור רואה, לפי מדור. אפשר להעביר למדור אחר או להוריד מהקהילה (הקובץ נשמר בספרייה ב״🗑️ הורד מהקהילה״).</p>';
+    box.innerHTML='<p class="nma-note">כל מה שהציבור רואה, לפי מדור. אפשר להעביר למדור אחר או להוריד מהקהילה (הקובץ נשמר בספרייה ב״🗑️ הורד מהקהילה״).</p>';
     all.forEach(function(x){ var sec=x[0], files=x[1]; var h=el('<h3>'+esc((/^x:/.test(sec[0])?"":sec[0]+" ")+sec[1])+' <small>('+files.length+')</small></h3>'); box.appendChild(h);
-      files.forEach(function(f){ var row=el('<div class="row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(f.name.replace(/\.[^.]+$/,""))+'</b><br><small>'+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small></div><div class="acts bar"></div></div>'), bar=row.querySelector(".bar");
+      files.forEach(function(f){ var row=el('<div class="nma-row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(f.name.replace(/\.[^.]+$/,""))+'</b><br><small>'+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small></div><div class="nma-acts nma-bar"></div></div>'), bar=row.querySelector(".nma-bar");
         var sel=nmSecSelect(sec[0]), mv=document.createElement("button"); mv.type="button"; mv.textContent="להעביר"; var rm=document.createElement("button"); rm.type="button"; rm.textContent="להוריד מהקהילה";
         mv.onclick=function(){ if (!sel.value||sel.value===sec[0]) return; mv.disabled=true; dApi("/files/"+f.id+"?addParents="+nmSecFolder(sel.value)+"&removeParents="+sec[2]+"&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(){ row.querySelector("small").textContent="✓ הועבר ל"+nmSecName(sel.value); bar.remove(); }).catch(function(e){ mv.disabled=false; alert(e.message); }); };
         rm.onclick=function(){ if (!rm.dataset.sure){ rm.dataset.sure=1; rm.textContent="בטוח? ללחוץ שוב"; return; } rm.disabled=true; dApi("/files/"+f.id+"?addParents="+REMOVED+"&removeParents="+sec[2]+"&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(){ row.querySelector("small").textContent="✓ הורד מהקהילה"; bar.remove(); }).catch(function(e){ rm.disabled=false; alert(e.message); }); };
         bar.append(sel,mv,rm); box.appendChild(row); }); });
-  }catch(e){ box.innerHTML='<p class="note">⚠️ '+esc(e.message)+'</p>'; } }
+  }catch(e){ box.innerHTML='<p class="nma-note">⚠️ '+esc(e.message)+'</p>'; } }
 function parseCsv(t){ var rows=[],r=[],f="",q=false; for (var i=0;i<t.length;i++){ var c=t[i]; if (q){ if (c==='"'){ if (t[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; } else if (c==='"') q=true; else if (c===","){ r.push(f); f=""; } else if (c==="\n"){ r.push(f); rows.push(r); r=[]; f=""; } else if (c!=="\r") f+=c; } if (f||r.length){ r.push(f); rows.push(r); } return rows; }
 function pd(s){ var m=String(s).match(/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+)/); return m?new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5]):null; }
-async function statsView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="note">טוען…</p>';
+async function statsView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="nma-note">טוען…</p>';
   try{ var csv=await (await dApi("/files/"+SHEET+"/export?mimeType=text%2Fcsv")).text(); var rows=parseCsv(csv).slice(1), ev=[];
     rows.forEach(function(r){ var d=pd(r[0]); try{ var j=JSON.parse(r[1]); if (d&&j&&j.t!=="test") ev.push(Object.assign({d:d},j)); }catch(e){} });
     var now=new Date(), day0=new Date(now.getFullYear(),now.getMonth(),now.getDate()), ago=function(n){ return new Date(day0.getTime()-n*864e5); };
@@ -1044,13 +1044,13 @@ async function statsView(){ var box=root.querySelector("#nmAin2"); box.innerHTML
     var pages={}; ev.filter(function(e){ return e.t==="page"&&e.d>=ago(29); }).forEach(function(e){ var k=PAGES[e.p]||(/^t-/.test(e.p)?"מדור "+nmSecName(e.p.slice(2)).replace(/^\S+\s/,""):e.p); pages[k]=(pages[k]||0)+1; });
     var top=Object.keys(pages).sort(function(a,b){ return pages[b]-pages[a]; }).slice(0,12);
     var sends={}; ev.filter(function(e){ return e.t==="send"&&e.d>=ago(29); }).forEach(function(e){ var k=PAGES[e.p]||e.p; sends[k]=(sends[k]||0)+1; });
-    box.innerHTML='<div class="kp"><div class="k"><b>'+today.length+'</b>כניסות היום<br><small>'+uniq(today)+' אנשים שונים</small></div><div class="k"><b>'+w7.length+'</b>ב-7 ימים<br><small>'+uniq(w7)+' אנשים שונים</small></div><div class="k"><b>'+m30.length+'</b>ב-30 יום<br><small>'+uniq(m30)+' אנשים שונים</small></div><div class="k"><b>'+uniq(visits)+'</b>אנשים מאז שהתחלנו לספור</div></div>'+
-      '<h3>כניסות ב-14 הימים האחרונים</h3><div class="bars">'+bars+'</div><small>מימין: לפני שבועיים · משמאל: היום</small>'+
-      '<h3>מה אנשים פתחו (30 יום)</h3>'+(top.length?top.map(function(k){ return '<div class="row"><b style="flex:1">'+esc(k)+'</b><span>'+pages[k]+'</span></div>'; }).join(""):'<p class="note">עוד אין נתונים.</p>')+
-      (Object.keys(sends).length?'<h3>טפסים שנשלחו (30 יום)</h3>'+Object.keys(sends).map(function(k){ return '<div class="row"><b style="flex:1">'+esc(k)+'</b><span>'+sends[k]+'</span></div>'; }).join(""):"")+
-      '<p class="note">הספירה אנונימית: בלי שמות ובלי מספרי טלפון. כשאת/ה מחובר/ת כמנהל – הכניסות שלך לא נספרות.</p>';
-  }catch(e){ box.innerHTML='<p class="note">⚠️ '+esc(e.message)+'</p>'; } }
-async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="note">טוען את הספרייה…</p>';
+    box.innerHTML='<div class="nma-kp"><div class="nma-k"><b>'+today.length+'</b>כניסות היום<br><small>'+uniq(today)+' אנשים שונים</small></div><div class="nma-k"><b>'+w7.length+'</b>ב-7 ימים<br><small>'+uniq(w7)+' אנשים שונים</small></div><div class="nma-k"><b>'+m30.length+'</b>ב-30 יום<br><small>'+uniq(m30)+' אנשים שונים</small></div><div class="nma-k"><b>'+uniq(visits)+'</b>אנשים מאז שהתחלנו לספור</div></div>'+
+      '<h3>כניסות ב-14 הימים האחרונים</h3><div class="nma-bars">'+bars+'</div><small>מימין: לפני שבועיים · משמאל: היום</small>'+
+      '<h3>מה אנשים פתחו (30 יום)</h3>'+(top.length?top.map(function(k){ return '<div class="nma-row"><b style="flex:1">'+esc(k)+'</b><span>'+pages[k]+'</span></div>'; }).join(""):'<p class="nma-note">עוד אין נתונים.</p>')+
+      (Object.keys(sends).length?'<h3>טפסים שנשלחו (30 יום)</h3>'+Object.keys(sends).map(function(k){ return '<div class="nma-row"><b style="flex:1">'+esc(k)+'</b><span>'+sends[k]+'</span></div>'; }).join(""):"")+
+      '<p class="nma-note">הספירה אנונימית: בלי שמות ובלי מספרי טלפון. כשאת/ה מחובר/ת כמנהל – הכניסות שלך לא נספרות.</p>';
+  }catch(e){ box.innerHTML='<p class="nma-note">⚠️ '+esc(e.message)+'</p>'; } }
+async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="nma-note">טוען את הספרייה…</p>';
   try{ var folders={}; folders[LIBROOT]={path:""}; var q=[LIBROOT];
     while (q.length){ var ch=q.splice(0,25); var r=await (await dApi("/files?pageSize=1000&fields=files(id,name,parents)&q="+encodeURIComponent("("+ch.map(function(id){ return dq(id)+" in parents"; }).join(" or ")+") and mimeType='application/vnd.google-apps.folder' and trashed=false"))).json();
       (r.files||[]).forEach(function(f){ var p=folders[f.parents[0]]; folders[f.id]={path:(p&&p.path?p.path+" › ":"")+f.name}; q.push(f.id); }); }
@@ -1058,12 +1058,12 @@ async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='
     for (var i=0;i<ids.length;i+=25){ var r2=await (await dApi("/files?pageSize=1000&fields=files(id,name,mimeType,thumbnailLink,webViewLink,parents,createdTime,description)&q="+encodeURIComponent("("+ids.slice(i,i+25).map(function(id){ return dq(id)+" in parents"; }).join(" or ")+") and mimeType!='application/vnd.google-apps.folder' and trashed=false"))).json(); files=files.concat(r2.files||[]); }
     await nmSecRefresh(dApi); var pubN={}; for (var si=0;si<NMSEC.length;si++){ var pr=await (await dApi("/files?pageSize=1000&fields=files(name)&q="+encodeURIComponent(dq(NMSEC[si][2])+" in parents and trashed=false"))).json(); (pr.files||[]).forEach(function(f){ pubN[f.name]=NMSEC[si][1]; }); }
     files.sort(function(a,b){ return (b.createdTime||"").localeCompare(a.createdTime||""); });
-    box.innerHTML='<p class="note">'+files.length+' קבצים, החדשים למעלה. „📤 לפרסם בקהילה” – רק מה שלוחצים עליו מופיע לציבור.</p>';
+    box.innerHTML='<p class="nma-note">'+files.length+' קבצים, החדשים למעלה. „📤 לפרסם בקהילה” – רק מה שלוחצים עליו מופיע לציבור.</p>';
     files.forEach(function(f){ var path=(folders[f.parents&&f.parents[0]]||{}).path||"", nm=((f.description||"").match(/^name:(.+)$/m)||[])[1]||f.name.replace(/\.[^.]+$/,"");
-      var row=el('<div class="row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(nm)+'</b><br><small>'+esc(path||"בתיקייה הראשית")+' · '+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small></div><div class="acts bar"><a class="b" target="_blank" rel="noopener" href="'+esc(f.webViewLink)+'">▶ פתיחה</a></div></div>');
-      if (/^(video|image)\//.test(f.mimeType)){ if (pubN[f.name]) row.querySelector(".bar").appendChild(el('<small>✓ מפורסם ב'+esc(pubN[f.name])+'</small>')); else row.querySelector(".bar").appendChild(pubChooser(f,path+" "+nm)); }
+      var row=el('<div class="nma-row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(nm)+'</b><br><small>'+esc(path||"בתיקייה הראשית")+' · '+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small></div><div class="nma-acts nma-bar"><a class="nma-b" target="_blank" rel="noopener" href="'+esc(f.webViewLink)+'">▶ פתיחה</a></div></div>');
+      if (/^(video|image)\//.test(f.mimeType)){ if (pubN[f.name]) row.querySelector(".nma-bar").appendChild(el('<small>✓ מפורסם ב'+esc(pubN[f.name])+'</small>')); else row.querySelector(".nma-bar").appendChild(pubChooser(f,path+" "+nm)); }
       box.appendChild(row); });
-  }catch(e){ box.innerHTML='<p class="note">⚠️ '+esc(e.message)+'</p>'; } }
+  }catch(e){ box.innerHTML='<p class="nma-note">⚠️ '+esc(e.message)+'</p>'; } }
 })();
 
 (function(){ /* anonymous counting + hidden admin entry */
