@@ -311,7 +311,7 @@ h1 span{color:var(--gold-soft)}
 .nmg .empty{grid-column:1/-1;text-align:center;color:#d9c9ef;padding:20px}
 #nmPlay{position:fixed;inset:0;z-index:9999;background:rgba(10,3,20,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 #nmPlay[hidden]{display:none}#nmPlay iframe{width:min(100%,460px);aspect-ratio:9/16;max-height:78vh;border:0;border-radius:16px;background:#000}
-#nmPlay b{color:#f0d58f;font-size:18px;text-align:center}#nmPlay button{font:inherit;font-weight:700;border-radius:14px;padding:10px 22px;border:1.5px solid #d4a94a;background:#2e1350;color:#fff}
+#nmPlay{overflow:auto}#nmPlay.adm iframe{max-height:52vh}#nmPlay .nmPAdm{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(100%,460px)}#nmPlay .nmPAdm:empty{display:none}#nmPlay .nmPAdm select{flex:1 1 100%;min-height:42px;font:inherit;border-radius:12px;padding:6px;background:#2a1049;color:#fff;border:1px solid #d4a94a}#nmPlay b{color:#f0d58f;font-size:18px;text-align:center}#nmPlay button{font:inherit;font-weight:700;border-radius:14px;padding:10px 22px;border:1.5px solid #d4a94a;background:#2e1350;color:#fff}
 </style>
 </head>
 <body>
@@ -1050,13 +1050,13 @@ function signInView(){ var b=body(); b.innerHTML='<p class="nma-note">כניסה
     gToken(isAdmin()?"":"select_account").then(async function(t){ var u=await (await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+t}})).json(); var h=await sha256(u.email||"");
       if (OK_H.indexOf(h)<0){ o.textContent="החשבון "+(u.email||"")+" לא מורשה."; GT.tok=null; return; }
       ls("nmAdmin",JSON.stringify({exp:Date.now()+180*864e5})); mainView(); }).catch(function(e){ o.textContent=e.message; }); }; }
-function mainView(){ var b=body(); b.innerHTML='<div class="nma-tabs"><button type="button" data-t="stats" class="nma-on">📊 כניסות</button><button type="button" data-t="lib">📚 כל הספרייה</button><button type="button" data-t="pub">🌐 מה מפורסם</button><a class="nma-b" href="https://b4120133-hue.github.io/nechami-studio/" target="_blank" rel="noopener">🎬 הסטודיו</a><a class="nma-b" href="https://b4120133-hue.github.io/nechami-sifriya/" target="_blank" rel="noopener">🗂️ הספרייה</a></div><div id="nmAin2"></div>';
-  b.querySelectorAll("[data-t]").forEach(function(x){ x.onclick=function(){ b.querySelectorAll("[data-t]").forEach(function(y){ y.classList.toggle("nma-on",y===x); }); ({stats:statsView,lib:libView,pub:pubView})[x.dataset.t](); }; }); statsView(); }
+function mainView(){ var b=body(); b.innerHTML='<div class="nma-tabs"><button type="button" data-t="stats" class="nma-on">📊 כניסות</button><button type="button" data-t="lib">📚 כל הספרייה</button><button type="button" data-t="pub">🌐 מה מפורסם</button><button type="button" data-t="undo">↩️ ביטול פעולות</button><a class="nma-b" href="https://b4120133-hue.github.io/nechami-studio/" target="_blank" rel="noopener">🎬 הסטודיו</a><a class="nma-b" href="https://b4120133-hue.github.io/nechami-sifriya/" target="_blank" rel="noopener">🗂️ הספרייה</a></div><div id="nmAin2"></div>';
+  b.querySelectorAll("[data-t]").forEach(function(x){ x.onclick=function(){ b.querySelectorAll("[data-t]").forEach(function(y){ y.classList.toggle("nma-on",y===x); }); ({stats:statsView,lib:libView,pub:pubView,undo:undoView})[x.dataset.t](); }; }); statsView(); }
 /* publish chooser: section select (smart guess) + confirm */
 function pubChooser(f,hint,done){ var w=document.createElement("span"); w.className="nma-acts"; w.style.margin="0"; var bt=document.createElement("button"); bt.type="button"; bt.textContent="📤 לפרסם בקהילה"; w.appendChild(bt);
   bt.onclick=async function(){ bt.disabled=true; await nmSecRefresh(dApi); bt.remove(); var sel=nmSecSelect(nmSecGuess(hint),dApi), ok=document.createElement("button"); ok.type="button"; ok.className="nma-gold"; ok.textContent="✓ לפרסם במדור הזה"; w.append(sel,ok);
     ok.onclick=function(){ if (!sel.value){ sel.focus(); return; } ok.disabled=true; ok.textContent="מפרסם…"; var fo=nmSecFolder(sel.value);
-      dApi("/files?fields=files(id)&q="+encodeURIComponent(dq(fo)+" in parents and name="+dq(f.name)+" and trashed=false")).then(function(r){ return r.json(); }).then(function(ex){ return (ex.files&&ex.files.length)?null:dApi("/files/"+f.id+"/copy?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,parents:[fo]})}).then(function(r){ return r.json(); }).then(function(j){ if (j&&j.id) nmItemAnnounce("add",sel.value,j.id,f.name,f.mimeType); }); })
+      dApi("/files?fields=files(id)&q="+encodeURIComponent(dq(fo)+" in parents and name="+dq(f.name)+" and trashed=false")).then(function(r){ return r.json(); }).then(function(ex){ return (ex.files&&ex.files.length)?null:dApi("/files/"+f.id+"/copy?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,parents:[fo]})}).then(function(r){ return r.json(); }).then(function(j){ if (j&&j.id){ nmItemAnnounce("add",sel.value,j.id,f.name,f.mimeType); NMUNDO.push("„"+f.name.replace(/\.[^.]+$/,"")+"” פורסם ב"+nmSecName(sel.value),[{k:"pub",id:j.id,f:fo,s:sel.value,n:f.name}]); } }); })
       .then(function(){ w.innerHTML='<small>✓ פורסם ב'+esc(nmSecName(sel.value))+'</small>'; if (done) done(); }).catch(function(e){ ok.disabled=false; ok.textContent="✓ לפרסם במדור הזה"; alert(e.message); }); }; };
   return w; }
 async function pubView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="nma-note">טוען מה מפורסם בכל מדור…</p>';
@@ -1064,9 +1064,9 @@ async function pubView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='
     box.innerHTML='<p class="nma-note">כל מה שהציבור רואה, לפי מדור. אפשר להעביר למדור אחר או להוריד מהקהילה (הקובץ נשמר בספרייה ב״🗑️ הורד מהקהילה״).</p>';
     all.forEach(function(x){ var sec=x[0], files=x[1]; var h=el('<h3>'+esc((/^x:/.test(sec[0])?"":sec[0]+" ")+sec[1])+' <small>('+files.length+')</small></h3>'); box.appendChild(h);
       files.forEach(function(f){ var row=el('<div class="nma-row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(f.name.replace(/\.[^.]+$/,""))+'</b><br><small>'+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small></div><div class="nma-acts nma-bar"></div></div>'), bar=row.querySelector(".nma-bar");
-        var sel=nmSecSelect(sec[0]), mv=document.createElement("button"); mv.type="button"; mv.textContent="להעביר"; var rm=document.createElement("button"); rm.type="button"; rm.textContent="להוריד מהקהילה";
-        mv.onclick=function(){ if (!sel.value||sel.value===sec[0]) return; mv.disabled=true; dApi("/files/"+f.id+"?addParents="+nmSecFolder(sel.value)+"&removeParents="+sec[2]+"&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(){ nmItemAnnounce("move",sel.value,f.id,f.name,""); row.querySelector("small").textContent="✓ הועבר ל"+nmSecName(sel.value); bar.remove(); }).catch(function(e){ mv.disabled=false; alert(e.message); }); };
-        rm.onclick=function(){ if (!rm.dataset.sure){ rm.dataset.sure=1; rm.textContent="בטוח? ללחוץ שוב"; return; } rm.disabled=true; dApi("/files/"+f.id+"?addParents="+REMOVED+"&removeParents="+sec[2]+"&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(){ nmItemAnnounce("del",sec[0],f.id,f.name,""); row.querySelector("small").textContent="✓ הורד מהקהילה"; bar.remove(); }).catch(function(e){ rm.disabled=false; alert(e.message); }); };
+        var cur={k:sec[0],f:sec[2]}; var sel=nmSecSelect(sec[0]), mv=document.createElement("button"); mv.type="button"; mv.textContent="להעביר"; var rm=document.createElement("button"); rm.type="button"; rm.textContent="להוריד מהקהילה";
+        mv.onclick=function(){ if (!sel.value||sel.value===cur.k) return; mv.disabled=true; patchMv(dApi,f.id,nmSecFolder(sel.value)).then(function(){ nmItemAnnounce("move",sel.value,f.id,f.name,""); NMUNDO.push("„"+f.name.replace(/\.[^.]+$/,"")+"” הועבר למדור "+nmSecName(sel.value),[{k:"mvsec",id:f.id,from:cur.f,to:nmSecFolder(sel.value),fs:cur.k,ts:sel.value,n:f.name}]); row.querySelector("small").textContent="✓ הועבר ל"+nmSecName(sel.value)+" – אפשר להעביר שוב"; cur={k:sel.value,f:nmSecFolder(sel.value)}; mv.disabled=false; }).catch(function(e){ mv.disabled=false; alert(e.message); }); };
+        rm.onclick=function(){ if (!rm.dataset.sure){ rm.dataset.sure=1; rm.textContent="בטוח? ללחוץ שוב"; return; } rm.disabled=true; patchMv(dApi,f.id,REMOVED).then(function(){ nmItemAnnounce("del",cur.k,f.id,f.name,""); NMUNDO.push("„"+f.name.replace(/\.[^.]+$/,"")+"” הורד מהקהילה",[{k:"unpub",id:f.id,f:cur.f,s:cur.k,n:f.name,m:f.mimeType||""}]); row.querySelector("small").textContent="✓ הורד מהקהילה"; bar.remove(); }).catch(function(e){ rm.disabled=false; alert(e.message); }); };
         bar.append(sel,mv,rm); box.appendChild(row); }); });
   }catch(e){ box.innerHTML='<p class="nma-note">⚠️ '+esc(e.message)+'</p>'; } }
 function parseCsv(t){ var rows=[],r=[],f="",q=false; for (var i=0;i<t.length;i++){ var c=t[i]; if (q){ if (c==='"'){ if (t[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; } else if (c==='"') q=true; else if (c===","){ r.push(f); f=""; } else if (c==="\n"){ r.push(f); rows.push(r); r=[]; f=""; } else if (c!=="\r") f+=c; } if (f||r.length){ r.push(f); rows.push(r); } return rows; }
@@ -1111,6 +1111,60 @@ async function libUpload(api,blob,name,folder){ var bd="nmb"+Date.now(), meta=JS
   var body=new Blob(["--"+bd+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+meta+"\r\n--"+bd+"\r\nContent-Type: "+(blob.type||"application/octet-stream")+"\r\n\r\n",blob,"\r\n--"+bd+"--"]);
   return (await (await api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+bd},body:body})).json()); }
 window.NMLIB={select:libSelect,upload:libUpload,tree:libTree};
+/* ===== undo: every move / save / publish is remembered (last 20) and can be reversed =====
+   ops: mv {id,from,to}            – moved inside the library        → move back
+        mvsec {id,from,to,fs,ts,n} – moved between community sections → move back + announce
+        pub {id,f,s,n}             – a copy published to a section   → take it down (to „הורד מהקהילה”)
+        unpub {id,f,s,n,m}         – taken down from the community   → put back + announce
+        up {id}                    – a new file saved to the library → to Drive's trash (can be restored there) */
+function undoList(){ try{ return JSON.parse(ls("nmUndo")||"[]"); }catch(e){ return []; } }
+/* move = put in `add` and take out of wherever it is NOW (read fresh, so moving again after an undo is always right) */
+async function patchMv(api,id,add){ var rem=""; try{ var j=await (await api("/files/"+id+"?fields=parents")).json(); rem=(j.parents||[]).filter(function(p){ return p!==add; }).join(","); }catch(e){}
+  await api("/files/"+id+"?addParents="+add+(rem?"&removeParents="+rem:"")+"&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"}); return rem.split(",")[0]; }
+async function undoRun(api,op){
+  if (op.k==="mv") await patchMv(api,op.id,op.from,op.to);
+  else if (op.k==="mvsec"){ await patchMv(api,op.id,op.from,op.to); nmItemAnnounce("move",op.fs,op.id,op.n,""); }
+  else if (op.k==="pub"){ await patchMv(api,op.id,REMOVED,op.f); nmItemAnnounce("del",op.s,op.id,op.n,""); }
+  else if (op.k==="unpub"){ await patchMv(api,op.id,op.f,REMOVED); nmItemAnnounce("add",op.s,op.id,op.n,op.m||""); }
+  else if (op.k==="up") await api("/files/"+op.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); }
+var toastEl=null, toastT=0;
+function undoToast(rec,api){ if (toastEl) toastEl.remove(); clearTimeout(toastT);
+  var t=document.createElement("div"); t.setAttribute("role","status"); t.style.cssText="position:fixed;z-index:100002;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(94vw,460px);box-sizing:border-box;background:#2e1350;color:#f4efe6;border:1.5px solid #c9a24a;border-radius:16px;padding:10px 12px;display:flex;gap:10px;align-items:center;direction:rtl;font:600 15px Heebo,Assistant,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45)";
+  var s=document.createElement("span"); s.style.flex="1"; s.textContent="✓ "+rec.label; var b=document.createElement("button"); b.type="button"; b.textContent="↩️ לבטל"; b.style.cssText="font:inherit;font-weight:800;border-radius:12px;padding:9px 14px;border:0;background:linear-gradient(#f3d58a,#d4a94a);color:#2a1240;cursor:pointer;white-space:nowrap";
+  var x=document.createElement("button"); x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","סגירה"); x.style.cssText="font:inherit;border:0;background:none;color:#c7b6dd;cursor:pointer;padding:6px";
+  t.append(s,b,x); document.body.appendChild(t); toastEl=t; x.onclick=function(){ t.remove(); };
+  b.onclick=async function(){ b.disabled=true; b.textContent="מבטל…"; clearTimeout(toastT); var r=await NMUNDO.undo(rec.at,api); s.textContent=r; b.remove(); toastT=setTimeout(function(){ t.remove(); },5000); };
+  toastT=setTimeout(function(){ t.remove(); },20000); }
+window.NMUNDO={
+  push:function(label,ops,api){ var rec={at:Date.now(),label:label,ops:ops}; var l=undoList(); l.unshift(rec); ls("nmUndo",JSON.stringify(l.slice(0,20))); try{ undoToast(rec,api||dApi); }catch(e){} return rec; },
+  list:undoList,
+  undo:async function(at,api){ api=api||dApi; var l=undoList(), rec=l.find(function(r){ return r.at===at; }); if (!rec) return "כבר בוטל";
+    try{ for (var i=rec.ops.length-1;i>=0;i--) await undoRun(api,rec.ops[i]); ls("nmUndo",JSON.stringify(undoList().filter(function(r){ return r.at!==at; }))); return "↩️ בוטל: "+rec.label; }
+    catch(e){ return "⚠️ לא הצלחתי לבטל ("+e.message+")"; } } };
+function undoView(){ var box=root.querySelector("#nmAin2"), l=undoList();
+  box.innerHTML='<p class="nma-note">כל מה שעשית לאחרונה – העברה, שמירה או פרסום. „↩️ לבטל” מחזיר בדיוק למצב הקודם.</p>'+(l.length?"":'<p class="nma-note">עוד אין פעולות.</p>');
+  l.forEach(function(rec){ var row=el('<div class="nma-row"><div style="flex:1"><b>'+esc(rec.label)+'</b><br><small>'+new Date(rec.at).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})+'</small></div><div class="nma-acts"><button type="button">↩️ לבטל</button></div></div>');
+    var b=row.querySelector("button"); b.onclick=async function(){ b.disabled=true; b.textContent="מבטל…"; var r=await NMUNDO.undo(rec.at,dApi); row.querySelector(".nma-acts").innerHTML='<small>'+esc(r)+'</small>'; }; box.appendChild(row); }); }
+/* move one file to another library folder – the button stays, so it can be moved again */
+function moveBtn(f,api,onMoved,cls){ var w=document.createElement("span"); w.className="nma-acts"; w.style.cssText="margin:0;display:flex;gap:6px;flex-wrap:wrap;width:100%"; var b=document.createElement("button"); b.type="button"; if (cls) b.className=cls; b.textContent="📁 להעביר לתיקייה אחרת"; w.appendChild(b);
+  b.onclick=function(){ var bx=document.createElement("span"); bx.style.cssText="display:flex;gap:6px;flex-wrap:wrap;width:100%"; b.hidden=true; w.appendChild(bx);
+    libSelect(bx,"",api,async function(fid,p2){ var from=await patchMv(api,f.id,fid); if (!from||from===fid){ bx.remove(); b.hidden=false; return; } f.parents=[fid];
+      NMUNDO.push("„"+String(f.name).replace(/\.[^.]+$/,"")+"” הועבר ל„"+p2+"”",[{k:"mv",id:f.id,from:from,to:fid}],api); bx.remove(); b.hidden=false; if (onMoved) onMoved(p2); },"✓ להעביר לכאן"); };
+  return w; }
+NMLIB.moveBtn=moveBtn;
+/* community app: when an admin is signed in, every published item gets „move to another section” / „take down” right in the player */
+function secMove(it,sec,toSec){ var L=window.NMITEMS; if (!L) return; L[sec]=(L[sec]||[]).filter(function(x){ return x.id!==it.id; }); if (toSec) (L[toSec]=L[toSec]||[]).unshift(it); }
+NMADMIN.isIn=isAdmin;
+NMADMIN.itemTools=function(box,it,sec,done){ box.innerHTML=""; if (!isAdmin()) return; var cur=sec;
+  var mv=document.createElement("button"); mv.type="button"; mv.textContent="📁 להעביר למדור אחר"; var rm=document.createElement("button"); rm.type="button"; rm.textContent="🗑️ להוריד מהקהילה"; var st=document.createElement("small"); st.style.cssText="width:100%;text-align:center;color:#f0d58f"; box.append(mv,rm,st);
+  mv.onclick=async function(){ mv.disabled=true; try{ await gToken(); await nmSecRefresh(dApi); }catch(e){ mv.disabled=false; st.textContent=e.message; return; } mv.hidden=true;
+    var sel=nmSecSelect(cur,dApi), ok=document.createElement("button"); ok.type="button"; ok.textContent="✓ להעביר לכאן"; box.insertBefore(sel,rm); box.insertBefore(ok,rm);
+    ok.onclick=async function(){ if (!sel.value||sel.value===cur){ sel.focus(); return; } ok.disabled=true; try{ var to=nmSecFolder(sel.value), from=(await patchMv(dApi,it.id,to))||nmSecFolder(cur); nmItemAnnounce("move",sel.value,it.id,it.n,it.m);
+        NMUNDO.push("„"+it.n+"” הועבר למדור "+nmSecName(sel.value),[{k:"mvsec",id:it.id,from:from,to:to,fs:cur,ts:sel.value,n:it.n}]); secMove(it,cur,sel.value); cur=sel.value; sel.remove(); ok.remove(); mv.hidden=false; mv.disabled=false; st.textContent="✓ עבר למדור "+nmSecName(cur); if (done) done(); }
+      catch(e){ ok.disabled=false; st.textContent="⚠️ "+e.message; } }; };
+  rm.onclick=async function(){ if (!rm.dataset.sure){ rm.dataset.sure=1; rm.textContent="בטוח? ללחוץ שוב"; return; } rm.disabled=true;
+    try{ await gToken(); var from=(await patchMv(dApi,it.id,REMOVED))||nmSecFolder(cur); nmItemAnnounce("del",cur,it.id,it.n,""); NMUNDO.push("„"+it.n+"” הורד מהקהילה",[{k:"unpub",id:it.id,f:from,s:cur,n:it.n,m:it.m||""}]); secMove(it,cur,null); st.textContent="✓ הורד מהקהילה (נשמר בספרייה)"; mv.remove(); rm.remove(); if (done) done(); }
+    catch(e){ rm.disabled=false; st.textContent="⚠️ "+e.message; } }; };
 async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="nma-note">טוען את הספרייה…</p>';
   try{ var folders={}; folders[LIBROOT]={path:""}; var q=[LIBROOT];
     while (q.length){ var ch=q.splice(0,25); var r=await (await dApi("/files?pageSize=1000&fields=files(id,name,parents)&q="+encodeURIComponent("("+ch.map(function(id){ return dq(id)+" in parents"; }).join(" or ")+") and mimeType='application/vnd.google-apps.folder' and trashed=false"))).json();
@@ -1121,11 +1175,10 @@ async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='
     files.sort(function(a,b){ return (b.createdTime||"").localeCompare(a.createdTime||""); });
     box.innerHTML='<p class="nma-note">'+files.length+' קבצים, החדשים למעלה. „📤 לפרסם בקהילה” – רק מה שלוחצים עליו מופיע לציבור. „📁 להעביר” – רק מסדר בספרייה.</p>';
     var up=el('<div class="nma-row"><div style="flex:1"><b>⬆️ לשמור קובץ בספרייה (בלי לפרסם)</b><br><small>תמונה / סרטון / כל קובץ מהטלפון</small></div><div class="nma-acts"><input type="file" style="flex:1 1 100%"></div><div class="nma-acts nmUpTo"></div></div>'); box.appendChild(up);
-    up.querySelector("input").onchange=function(){ var fl=this.files[0]; if (!fl) return; var to=up.querySelector(".nmUpTo"); libSelect(to,fl.name,dApi,async function(fid,path){ await libUpload(dApi,fl,fl.name,fid); to.innerHTML='<small>✓ נשמר בספרייה ב„'+esc(path)+'”</small>'; },"✓ לשמור בספרייה"); };
+    up.querySelector("input").onchange=function(){ var fl=this.files[0]; if (!fl) return; var to=up.querySelector(".nmUpTo"); libSelect(to,fl.name,dApi,async function(fid,path){ var j=await libUpload(dApi,fl,fl.name,fid); if (j&&j.id) NMUNDO.push("„"+fl.name+"” נשמר בספרייה ב„"+path+"”",[{k:"up",id:j.id}]); to.innerHTML='<small>✓ נשמר בספרייה ב„'+esc(path)+'”</small>'; },"✓ לשמור בספרייה"); };
     files.forEach(function(f){ var path=(folders[f.parents&&f.parents[0]]||{}).path||"", nm=((f.description||"").match(/^name:(.+)$/m)||[])[1]||f.name.replace(/\.[^.]+$/,"");
       var row=el('<div class="nma-row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(nm)+'</b><br><small>'+esc(path||"בתיקייה הראשית")+' · '+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small></div><div class="nma-acts nma-bar"><a class="nma-b" target="_blank" rel="noopener" href="'+esc(f.webViewLink)+'">▶ פתיחה</a></div></div>');
-      var mvb=document.createElement("button"); mvb.type="button"; mvb.textContent="📁 להעביר לתיקייה"; row.querySelector(".nma-bar").appendChild(mvb);
-      mvb.onclick=function(){ var bx=document.createElement("div"); bx.className="nma-acts"; mvb.replaceWith(bx); libSelect(bx,"",dApi,async function(fid,p2){ await dApi("/files/"+f.id+"?addParents="+fid+"&removeParents="+(f.parents&&f.parents[0])+"&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"}); bx.innerHTML='<small>✓ הועבר ל„'+esc(p2)+'”</small>'; },"✓ להעביר לכאן"); };
+      row.querySelector(".nma-bar").appendChild(moveBtn(f,dApi,function(p2){ row.querySelector("small").textContent=p2+" · הועבר עכשיו"; }));
       if (/^(video|image)\//.test(f.mimeType)){ if (pubN[f.name]) row.querySelector(".nma-bar").appendChild(el('<small>✓ מפורסם ב'+esc(pubN[f.name])+'</small>')); else row.querySelector(".nma-bar").appendChild(pubChooser(f,path+" "+nm)); }
       box.appendChild(row); });
   }catch(e){ box.innerHTML='<p class="nma-note">⚠️ '+esc(e.message)+'</p>'; } }
@@ -1139,13 +1192,13 @@ async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='
   /* content sections: each opens its own public Drive folder (what Nechami published there) */
   var topic=document.getElementById("topic"), tf=document.getElementById("topicFrame");
   /* real gallery: picture + title for every published item; tap = play */
-  var play=document.createElement("div"); play.id="nmPlay"; play.hidden=true; play.innerHTML='<b></b><iframe allow="autoplay; fullscreen" allowfullscreen></iframe><button type="button">✕ סגירה</button>'; document.body.appendChild(play);
-  play.querySelector("button").onclick=function(){ play.hidden=true; play.querySelector("iframe").src="about:blank"; };
+  var play=document.createElement("div"); play.id="nmPlay"; play.hidden=true; play.innerHTML='<b></b><iframe allow="autoplay; fullscreen" allowfullscreen></iframe><div class="nmPAdm"></div><button type="button" class="nmPx">✕ סגירה</button>'; document.body.appendChild(play);
+  play.querySelector(".nmPx").onclick=function(){ play.hidden=true; play.querySelector("iframe").src="about:blank"; };
   function gallery(box,frameBox,sec){ var list=(NMITEMS&&NMITEMS[sec])||[]; box.innerHTML=""; frameBox.hidden=true;
     if (!list.length){ if (NMITEMS!==null&&!nmSecKids(sec).length) box.innerHTML='<p class="empty">עוד אין כאן תכנים – בקרוב יעלו 🙂</p>'; return; }
     list.forEach(function(it){ var b=document.createElement("button"); b.type="button"; b.innerHTML='<div class="im"><span>'+(/^image/.test(it.m)?"🔍":"▶")+'</span></div><b></b>';
       b.querySelector(".im").style.backgroundImage='url("https://drive.google.com/thumbnail?id='+it.id+'&sz=w600")'; b.querySelector("b").textContent=it.n;
-      b.onclick=function(){ NMTRACK("page","play-"+sec); play.querySelector("b").textContent=it.n; play.querySelector("iframe").src="https://drive.google.com/file/d/"+it.id+"/preview"; play.hidden=false; }; box.appendChild(b); }); }
+      b.onclick=function(){ NMTRACK("page","play-"+sec); play.querySelector("b").textContent=it.n; play.querySelector("iframe").src="https://drive.google.com/file/d/"+it.id+"/preview"; play.hidden=false; NMADMIN.itemTools(play.querySelector(".nmPAdm"),it,sec,function(){ gallery(box,frameBox,sec); }); play.classList.toggle("adm",!!play.querySelector(".nmPAdm").children.length); }; box.appendChild(b); }); }
   function topicRoute(){ var h=location.hash, m=h.match(/^#t-(1\.1(?:\.\d+)+|more)$/); if (m){ var sec=null; NMSEC.forEach(function(x){ if (x[0]===m[1]) sec=x; }); if (m[1]==="more") sec=["more","📂 כל המדורים",NMSEC_PARENT];
       if (sec){ var subs=document.getElementById("topicSubs"); subs.innerHTML=""; nmSecKids(sec[0]).forEach(function(k){ var sb=document.createElement("button"); sb.type="button"; sb.innerHTML='<span>📂</span><b></b><i></i>'; sb.querySelector("b").textContent=k[1].replace(/^🆕\s*/,""); sb.querySelector("i").textContent=k[0]; sb.onclick=function(){ NMNAV.nav("t-"+k[0]); }; subs.appendChild(sb); });
         gallery(document.getElementById("topicGal"),document.getElementById("topicFrameBox"),sec[0]); if (NMITEMS===null||Date.now()-(window.__nmItAt||0)>60000){ window.__nmItAt=Date.now(); nmItemsLoad().then(function(){ if (location.hash==="#t-"+sec[0]) gallery(document.getElementById("topicGal"),document.getElementById("topicFrameBox"),sec[0]); }); }
