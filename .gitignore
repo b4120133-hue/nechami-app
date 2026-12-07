@@ -30,3 +30,8 @@ dist-ssr
 
 # בדיקות מובייל/נגישות מקומיות (סקריפטים וצילומי מסך) – לא עולות
 .ux-audit/
+# בדיקות קצה-לקצה (Playwright) – תוצאות ודוחות לא נכנסים ל-git
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
