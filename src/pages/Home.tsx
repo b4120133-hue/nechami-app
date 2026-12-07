@@ -51,7 +51,10 @@ export default function Home() {
               </section>
             )}
             {!fresh.data && fresh.loading && (                    // טעינה ראשונה – כרטיסים מהבהבים
-              <div className="strip"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>
+              <section>                                           {/* אותו מבנה כמו למעלה (עם הכותרת) – כדי שהמסך לא יקפוץ כשהפריטים מגיעים */}
+                <h2 className="section-title">✨ חדש</h2>
+                <div className="strip"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>
+              </section>
             )}
 
             <h2 className="section-title">הפינות</h2>

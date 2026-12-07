@@ -1,24 +1,41 @@
 // מפת המסכים של האפליקציה: איזו כתובת פותחת איזה מסך.
-import { lazy, Suspense } from 'react';                          // טעינת מסכים רק כשצריך (פתיחה מהירה)
+import { lazy, Suspense, type ComponentType } from 'react'; // טעינת מסכים רק כשצריך (פתיחה מהירה)
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'; // ניתוב לפי # (עובד ב-GitHub Pages בלי הגדרות)
 import Home from './pages/Home';                                 // הבית נטען מיד – הוא המסך הראשון
 import { AuthProvider } from './lib/auth';                       // מי מחובר (קהל / נחמי / עורך)
 import { LinkNotice } from './components/LinkNotice';           // הודעה כשקישור כניסה ישן
 import { LoadBoundary } from './components/LoadFailed';         // מסך שלא נטען → הודעה עם רענון (לא מסך ריק)
 
-const CornerPage = lazy(() => import('./pages/CornerPage'));    // מסך פינה
-const ItemPage = lazy(() => import('./pages/ItemPage'));        // מסך פריט
-const Advertise = lazy(() => import('./pages/Advertise'));      // "פרסום בקהילה" – כל הטפסים
-const RequestForm = lazy(() => import('./pages/RequestForm'));  // טופס אחד
-const LegacyCorner = lazy(() => import('./pages/LegacyCorner')); // קישורים ישנים מהאפליקציה הקודמת
-const Login = lazy(() => import('./pages/Login'));              // כניסת צוות
-const Review = lazy(() => import('./pages/admin/Review'));      // מחכה לאישור (נחמי)
-const Upload = lazy(() => import('./pages/admin/Upload'));      // להעלות (צוות)
-const Library = lazy(() => import('./pages/admin/Library'));    // ספרייה (צוות)
-const Requests = lazy(() => import('./pages/admin/Requests'));  // בקשות מהקהל (נחמי)
-const Stats = lazy(() => import('./pages/admin/Stats'));        // כמה נכנסו (נחמי)
-const Team = lazy(() => import('./pages/admin/Team'));          // צוות + קישורי כניסה בוואטסאפ
-const Help = lazy(() => import('./pages/admin/Help'));          // "איך זה עובד" – הסבר לצוות
+// מסך שנטען בעצלתיים. אם הקובץ שלו כבר לא קיים בשרת (עלתה גרסה חדשה בזמן שהאפליקציה פתוחה) –
+// טוענים את הדף מחדש פעם אחת, וכך מקבלים את הגרסה החדשה במקום מסך לבן.
+const RELOADED = 'nm2:chunkReload';                              // מתי טענו מחדש בגלל זה בפעם האחרונה
+function page(load: () => Promise<{ default: ComponentType }>) {
+  return lazy(() => load().catch((err) => {
+    let last = 0;                                                // הטעינה-מחדש הקודמת
+    try { last = Number(sessionStorage.getItem(RELOADED)) || 0; } catch { /* זיכרון חסום */ }
+    if (Date.now() - last > 30_000) {                            // לא טענו מחדש בחצי הדקה האחרונה (מונע לולאה בלי רשת)
+      try { sessionStorage.setItem(RELOADED, String(Date.now())); } catch { /* זיכרון חסום */ }
+      location.reload();                                         // טוענים מחדש → גרסה עדכנית
+      return new Promise<never>(() => {});                       // ובינתיים "טוען…"
+    }
+    throw err;                                                   // כבר ניסינו – מציגים הודעה (למטה)
+  }));
+}
+
+
+const CornerPage = page(() => import('./pages/CornerPage'));    // מסך פינה
+const ItemPage = page(() => import('./pages/ItemPage'));        // מסך פריט
+const Advertise = page(() => import('./pages/Advertise'));      // "פרסום בקהילה" – כל הטפסים
+const RequestForm = page(() => import('./pages/RequestForm'));  // טופס אחד
+const LegacyCorner = page(() => import('./pages/LegacyCorner')); // קישורים ישנים מהאפליקציה הקודמת
+const Login = page(() => import('./pages/Login'));              // כניסת צוות
+const Review = page(() => import('./pages/admin/Review'));      // מחכה לאישור (נחמי)
+const Upload = page(() => import('./pages/admin/Upload'));      // להעלות (צוות)
+const Library = page(() => import('./pages/admin/Library'));    // ספרייה (צוות)
+const Requests = page(() => import('./pages/admin/Requests'));  // בקשות מהקהל (נחמי)
+const Stats = page(() => import('./pages/admin/Stats'));        // כמה נכנסו (נחמי)
+const Team = page(() => import('./pages/admin/Team'));          // צוות + קישורי כניסה בוואטסאפ
+const Help = page(() => import('./pages/admin/Help'));          // "איך זה עובד" – הסבר לצוות
 
 export default function App() {
   return (

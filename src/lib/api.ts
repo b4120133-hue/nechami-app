@@ -1,11 +1,13 @@
 // כל הקריאות למסד במקום אחד. מסך לא מדבר עם המסד ישירות – רק דרך הפונקציות כאן.
-import { supabase } from './supabase';                                     // החיבור למסד
+import { hasStoredSession, supabase } from './supabase';                   // החיבור למסד (נטען רק כשצריך)
+import { HOME_URLS, ITEM_FIELDS, getJson, restUrl, rpcBeacon } from './rest'; // קריאות קלות לקהל (בלי ספריית Supabase)
 import type { Corner, Item } from './types';                               // תיאורי הנתונים
 import type { RequestKind, Values } from './forms';                         // סוגי הטפסים
 
-const ITEM_FIELDS = 'id,corner_id,advertiser_id,title,kind,body,url,drive_file_id,mime,size_bytes,duration_s,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to'; // רק השדות שצריך (בלי אינדקס החיפוש)
+const anon = () => !hasStoredSession();                                    // קהל (לא מחובר)? → קריאה ישירה וקלה. צוות → דרך Supabase עם ההרשאות שלו
 
 export async function getCorners(): Promise<Corner[]> {                    // כל הפינות הגלויות
+  if (anon()) return getJson<Corner[]>(HOME_URLS.corners);                 // קהל: אותה כתובת ש-index.html כבר התחיל להביא
   const { data, error } = await supabase.from('corners').select('*').order('sort'); // לפי הסדר שנקבע
   if (error) throw error;                                                  // שגיאה – למעלה למסך
   return (data ?? []) as Corner[];                                         // רשימה (או ריקה)
@@ -14,6 +16,8 @@ export async function getCorners(): Promise<Corner[]> {                    // כ
 const live = () => `expires_at.is.null,expires_at.gt."${new Date().toISOString()}"`; // בלי פרסומים שתאריך הסיום שלהם עבר (גם במצב "כמו הקהל")
 
 export async function getNewItems(limit = 12): Promise<Item[]> {            // "חדש השבוע" – הכי חדשים
+  if (anon()) return getJson<Item[]>(limit === 12 ? HOME_URLS.fresh          // קהל: המסד כבר מסתיר מה שפג תוקפו (RLS)
+    : restUrl('items', { select: ITEM_FIELDS, status: 'eq.published', order: 'published_at.desc', limit: String(limit) }));
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
     .eq('status', 'published').or(live())                                  // רק מפורסמים ובתוקף
     .order('published_at', { ascending: false })                           // החדש קודם
@@ -24,6 +28,10 @@ export async function getNewItems(limit = 12): Promise<Item[]> {            // "
 
 export async function getCornerItems(cornerId: string, page = 0, size = 24): Promise<Item[]> { // פריטים של פינה, בעמודים
   const from = page * size;                                                // מאיזה פריט להתחיל
+  if (anon()) return getJson<Item[]>(restUrl('items', {                    // קהל: קריאה ישירה
+    select: ITEM_FIELDS, corner_id: `eq.${cornerId}`, status: 'eq.published', // הפינה הזו, רק מפורסמים (ובתוקף – לפי המסד)
+    order: 'published_at.desc', offset: String(from), limit: String(size), // החדש קודם, עמוד אחד
+  }));
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
     .eq('corner_id', cornerId).eq('status', 'published').or(live())        // הפינה הזו, רק מפורסמים ובתוקף
     .order('published_at', { ascending: false })                           // החדש קודם
@@ -33,6 +41,7 @@ export async function getCornerItems(cornerId: string, page = 0, size = 24): Pro
 }
 
 export async function getItem(id: string): Promise<Item | null> {           // פריט אחד לפי מזהה
+  if (anon()) return (await getJson<Item[]>(restUrl('items', { select: ITEM_FIELDS, id: `eq.${id}`, limit: '1' })))[0] ?? null; // קהל: אחד או כלום
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS).eq('id', id).maybeSingle(); // אחד או כלום
   if (error) throw error;
   return (data as Item | null) ?? null;
@@ -41,6 +50,11 @@ export async function getItem(id: string): Promise<Item | null> {           // �
 export async function searchItems(q: string): Promise<Item[]> {             // חיפוש בכל הפינות
   const term = q.trim();                                                   // מנקה רווחים
   if (term.length < 2) return [];                                          // מילה קצרה מדי – לא מחפשים
+  if (anon()) return getJson<Item[]>(restUrl('items', {                    // קהל: קריאה ישירה
+    select: ITEM_FIELDS, status: 'eq.published',                           // רק מפורסמים (ובתוקף – לפי המסד)
+    title: `ilike.%${term.replace(/[%_]/g, '')}%`,                          // הכותרת מכילה את מה שהוקלד
+    order: 'published_at.desc', limit: '40',                               // עד 40 תוצאות
+  }));
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
     .eq('status', 'published').or(live())                                  // רק מפורסמים ובתוקף
     .ilike('title', `%${term.replace(/[%_]/g, '')}%`)                      // הכותרת מכילה את מה שהוקלד
@@ -65,16 +79,11 @@ export async function sendRequest(r: {                                      // �
 }
 
 const seen = new Set<string>();                                             // מה כבר נספר בביקור הזה
-function staffSignedIn(): boolean {                                         // רק צוות מתחבר, אז "מחובר" = צוות
-  try { return Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token')); } // החיבור של Supabase שמור כאן
-  catch { return false; }                                                   // זיכרון חסום – סופרים כרגיל
-}
-
 export function track(itemId?: string) {                                    // "נכנסו לאפליקציה" / "צפו בפריט"
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return; // בדיקות במחשב – לא נספרות
-  if (staffSignedIn()) return;                                              // נחמי/יודי/עורכים – לא נספרים כקהל
+  if (hasStoredSession()) return;                                              // נחמי/יודי/עורכים – לא נספרים כקהל
   const key = itemId ?? 'open';                                             // מה סופרים
   try { if (sessionStorage.getItem('nm2:t:' + key)) return; sessionStorage.setItem('nm2:t:' + key, '1'); } // פעם אחת לביקור
   catch { if (seen.has(key)) return; seen.add(key); }                       // (אם הזיכרון חסום – בזיכרון הדף)
-  supabase.rpc('track', itemId ? { p_item: itemId } : {}).then(() => {}, () => {}); // שולחים ולא מחכים – לא מאט כלום
+  rpcBeacon('track', itemId ? { p_item: itemId } : {});                     // שולחים ולא מחכים – בלי לטעון את ספריית Supabase
 }
