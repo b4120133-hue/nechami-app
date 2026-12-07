@@ -8,7 +8,8 @@ export function ItemCard({ item }: { item: Item }) {
   return (
     <Link to={`/i/${item.id}`} className="card" aria-label={item.title}> {/* לחיצה → מסך הפריט */}
       {thumb ? (
-        <div className="thumb" style={{ backgroundImage: `url("${thumb}")` }}> {/* תמונה כרקע (נטענת בעצלתיים) */}
+        <div className="thumb">                                           {/* מסגרת בגודל קבוע = בלי קפיצות */}
+          <img src={thumb} alt="" loading="lazy" decoding="async" crossOrigin="anonymous" referrerPolicy="no-referrer" /> {/* נטענת רק כשמגיעה למסך; crossOrigin = ה-SW יכול לשמור אותה לפעם הבאה ובלי רשת; בלי "הגעתי מ…" – גוגל מגבילה תמונות דרייב לפי האתר המפנה (נבדק: 429) */}
           {isNew(item) && <span className="badge">חדש</span>}            {/* תגית "חדש" לשבוע */}
           {item.kind === 'video' && <span className="play" aria-hidden>▶</span>} {/* סימן נגן לסרטון */}
         </div>

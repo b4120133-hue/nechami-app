@@ -4,7 +4,7 @@ import { SUPABASE_URL as SUPA } from '../config';                       // כת�
 
 export function thumbUrl(item: Item): string | null {                    // התמונה הממוזערת של פריט
   if (item.thumb_path) return `${SUPA}/storage/v1/object/public/thumbs/${item.thumb_path}`; // שמורה אצלנו – הכי מהיר
-  if (item.drive_file_id) return `https://lh3.googleusercontent.com/d/${item.drive_file_id}=w480`; // גיבוי: ישר מהשרת של גוגל (בלי הפניה של דרייב – חוסך זמן)
+  if (item.drive_file_id) return `https://lh3.googleusercontent.com/d/${item.drive_file_id}=w480-rw`; // גיבוי: ישר מהשרת של גוגל (בלי הפניה של דרייב). ‎-rw = בפורמט WebP, כשליש פחות משקל
   return null;                                                           // אין תמונה (למשל טקסט)
 }
 

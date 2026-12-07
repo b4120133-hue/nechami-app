@@ -1,52 +1,120 @@
-// Service Worker: עובד ברקע בטלפון. שומר את קבצי האפליקציה כדי שתיפתח מיד, גם בלי רשת.
-// באותו שם קובץ כמו באפליקציה הישנה – כך הטלפונים מחליפים אותה לבד לגרסה החדשה.
-const VERSION = 'nm2-v1';                                     // ⚠️ להעלות מספר בכל שחרור, כדי שהטלפונים יתעדכנו
-const SHELL = `shell-${VERSION}`;                             // שם המגירה של קבצי האפליקציה
-const THUMBS = 'thumbs-v1';                                   // מגירה לתמונות ממוזערות
+// Service Worker: עובד ברקע בטלפון. שומר את קבצי האפליקציה כדי שתיפתח מיד, גם ברשת חלשה וגם בלי רשת.
+// באותו שם קובץ כמו באפליקציה הישנה (nechami-v16) – כך הטלפונים מחליפים אותה לבד לגרסה החדשה, והמגירה הישנה נמחקת.
+//
+// איך מתעדכנים בלי שאף אחד יעשה כלום:
+//   כל בנייה כותבת כאן (vite.config.ts) את רשימת הקבצים שלה ו-VERSION חדש → הקובץ משתנה → הדפדפן מזהה גרסה חדשה בפתיחה הבאה,
+//   מוריד אותה ברקע למגירה חדשה, ובפתיחה שאחריה היא זו שנפתחת. אם האפליקציה פתוחה – מופיע פס עדין "יש גרסה חדשה".
+// למה אין מסך לבן: index.html והקבצים שהוא מפנה אליהם יושבים תמיד באותה מגירה (של אותה גרסה), ונבדק שהם מתאימים זה לזה.
+const VERSION = 'dev';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
+const ENTRY = '';                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
+const PRECACHE = [];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
+const SHELL = `shell-${VERSION}`;                             // המגירה של הגרסה הזו
+const THUMBS = 'thumbs-v1';                                   // מגירה לתמונות ממוזערות (משותפת לכל הגרסאות)
+const MAX_THUMBS = 150;                                       // כמה תמונות שומרים לכל היותר (שלא יתמלא הטלפון)
+const SCOPE = new URL(self.registration.scope).pathname;      // ‎/nechami-app/
+const SHELL_PATHS = [SCOPE, `${SCOPE}index.html`];            // כתובות שהן "פתיחת האפליקציה" (כל השאר – למשל yafa/, crm/ – לא)
 
-self.addEventListener('install', () => self.skipWaiting());   // גרסה חדשה נכנסת מיד, בלי לחכות
+self.addEventListener('install', (e) => {                     // גרסה חדשה מגיעה
+  self.skipWaiting();                                         // נכנסת לתוקף מיד כשההורדה מצליחה
+  e.waitUntil(precache().catch(async (err) => {               // נכשל באמצע →
+    await caches.delete(SHELL);                               // לא משאירים מגירה חצי-מלאה
+    throw err;                                                // וההתקנה נכשלת: נשארים בגרסה הקודמת, ננסה שוב בפתיחה הבאה
+  }));
+});
 
-self.addEventListener('activate', (e) => {                    // אחרי התקנה
+async function precache() {                                   // מוריד את הגרסה החדשה למגירה שלה
+  const cache = await caches.open(SHELL);                   // מגירה חדשה
+  const res = await fetch(new Request('./', { cache: 'no-cache' })); // index.html טרי מהשרת (לא מהזיכרון של הדפדפן)
+  if (!res.ok) throw new Error('index ' + res.status);      // נכשל → ההתקנה נכשלת, נשארים בגרסה הקודמת וננסה שוב
+  if (ENTRY && !(await res.clone().text()).includes(ENTRY)) // השרת עוד מגיש index ישן (שרת התוכן מתעדכן לאט)?
+    throw new Error('index לא תואם לגרסה');                 // לא שומרים זוג לא תואם – ננסה שוב בפתיחה הבאה
+  await cache.put('./', res);                               // שומרים את index.html
+  await Promise.all(PRECACHE.map(async (u) => {             // וכל קובץ שהוא צריך
+    const r = await fetch(new Request(u, { cache: /\/assets\//.test(new URL(u, self.location).pathname) ? 'default' : 'no-cache' })); // קבצים עם חתימה בשם – גם מהזיכרון; אחרים – בבדיקה מול השרת
+    if (!good(r)) throw new Error(u + ' ' + r.status);      // חסר קובץ → לא מתקינים גרסה חצי-שבורה
+    await cache.put(u, r);
+  }));
+}
+
+function good(res) {                                          // תשובה ששווה לשמור: הצליחה, ואינה דף HTML במקום קובץ קוד
+  return res.ok && !(/\.(js|css)$/.test(new URL(res.url || 'x:/').pathname) && (res.headers.get('content-type') || '').includes('text/html')); // (יש שרתים שמחזירים את index.html לכל קובץ חסר)
+}
+
+self.addEventListener('activate', (e) => {                    // הגרסה החדשה נכנסת
   e.waitUntil((async () => {
-    for (const k of await caches.keys())                      // עובר על כל המגירות הישנות
-      if (k !== SHELL && k !== THUMBS) await caches.delete(k); // מוחק מה שלא שייך לגרסה הזו (כולל האפליקציה הישנה)
-    await self.clients.claim();                               // משתלט על כל החלונות הפתוחים
+    for (const k of await caches.keys())                      // עובר על כל המגירות
+      if (k !== SHELL && k !== THUMBS) await caches.delete(k); // מוחק מה שלא שייך לגרסה הזו (כולל nechami-v16 של האפליקציה הישנה)
+    await self.clients.claim();                               // משתלט על החלונות הפתוחים (הם יקבלו פס "יש גרסה חדשה")
   })());
 });
 
-self.addEventListener('fetch', (e) => {                       // כל בקשה שהאפליקציה שולחת
-  const url = new URL(e.request.url);                         // הכתובת המבוקשת
-  if (e.request.method !== 'GET') return;                     // שליחות (טפסים) – לא נוגעים
-
-  if (url.pathname.includes('/storage/v1/object/public/thumbs/')) { // תמונה ממוזערת
-    e.respondWith(cacheFirst(THUMBS, e.request));             // מהזיכרון אם יש – הכי מהיר
-    return;
-  }
-  if (url.origin !== location.origin) return;                 // מסד נתונים/דרייב – תמיד טרי, לא שומרים
-
-  if (e.request.mode === 'navigate') {                        // פתיחת האפליקציה עצמה
-    e.respondWith(networkFirst(SHELL, e.request));            // קודם מהרשת (גרסה עדכנית), בלי רשת – מהזיכרון
-    return;
-  }
-  e.respondWith(cacheFirst(SHELL, e.request));                // קבצי קוד/עיצוב – השמות שלהם משתנים בכל גרסה, אז בטוח לשמור
+self.addEventListener('message', (e) => {                     // הדף שואל "עם איזה קובץ קוד אתה עובד?"
+  if (e.data === 'entry' && e.ports[0]) e.ports[0].postMessage(ENTRY); // עונים – כך הדף יודע אם הוא ישן
 });
 
-async function cacheFirst(name, req) {                        // "מהזיכרון קודם"
-  const cache = await caches.open(name);                      // פותח מגירה
-  const hit = await cache.match(req);                         // יש שמור?
-  if (hit) return hit;                                        // כן – מחזיר מיד
-  const res = await fetch(req);                               // לא – מביא מהרשת
-  if (res.ok) cache.put(req, res.clone());                    // ושומר לפעם הבאה
-  return res;
+self.addEventListener('fetch', (e) => {                       // כל בקשה שהאפליקציה שולחת
+  const req = e.request;
+  if (req.method !== 'GET') return;                           // שליחות (טפסים) – לא נוגעים
+  const url = new URL(req.url);                               // הכתובת המבוקשת
+
+  if (isThumb(url)) { e.respondWith(thumb(req)); return; }    // תמונה ממוזערת – מהזיכרון אם יש
+  if (url.origin !== location.origin) return;                 // מסד נתונים/כניסה/דרייב – תמיד מהרשת, אף פעם לא נשמר כאן
+
+  if (req.mode === 'navigate') {                              // פתיחת דף
+    if (SHELL_PATHS.includes(url.pathname)) e.respondWith(openApp(req)); // האפליקציה – מהמגירה (מיידי)
+    else if (url.pathname.startsWith(`${SCOPE}crm/`)) e.respondWith(networkFirst(req)); // ניהול לקוחות – מהרשת, בלי רשת מהזיכרון
+    return;                                                   // כל דף אחר (למשל yafa/) – כרגיל, בלי התערבות
+  }
+  if (url.pathname.startsWith(`${SCOPE}assets/`)) { e.respondWith(asset(req)); return; } // קבצי קוד/עיצוב עם חתימה בשם
+  if (PRECACHE.some((u) => new URL(u, self.location).pathname === url.pathname)) // לוגו/אייקונים/מניפסט
+    e.respondWith(caches.match(req, { cacheName: SHELL, ignoreSearch: true, ignoreVary: true }).then((hit) => hit || fetch(req)));
+});
+
+async function openApp(req) {                                 // פתיחת האפליקציה: מהמגירה אם הגרסה שלמה, אחרת מהרשת
+  const cache = await caches.open(SHELL);
+  const hit = await cache.match('./', { ignoreVary: true });  // index.html של הגרסה הזו (בלי ?t= / ?code= – האפליקציה קוראת אותם בעצמה)
+  if (hit && (!ENTRY || (await cache.match(ENTRY, { ignoreVary: true })))) return hit; // יש index וגם הקובץ הראשי שלו → פותחים מיד
+  try {                                                       // אין (התקנה עוד לא הסתיימה / נמחק) → מהרשת
+    return await fetch(req, { cache: 'no-cache' });           // index טרי (לא מהזיכרון של הדפדפן – שלא יפנה לקבצים שנמחקו)
+  } catch {
+    return hit || Response.error();                           // אין רשת – מה שיש
+  }
 }
 
-async function networkFirst(name, req) {                      // "מהרשת קודם"
-  const cache = await caches.open(name);                      // פותח מגירה
+async function asset(req) {                                   // קובץ עם חתימה בשם: התוכן לעולם לא משתנה → מהזיכרון קודם
+  const hit = await caches.match(req, { ignoreVary: true });  // בכל המגירות. ignoreVary: שרתים ששולחים Vary: Origin לא יגרמו לפספוס (נבדק: בלי זה לא נפתח בלי רשת)
+  if (hit) return hit;                                        // יש – מיידי
+  const res = await fetch(req);                               // אין – מהרשת (מסך שנפתח לראשונה, או מסך צוות)
+  if (good(res)) { const c = await caches.open(SHELL); await c.put(req, res.clone()); } // ושומרים לגרסה הזו (לפעם הבאה / בלי רשת)
+  return res;                                                 // קובץ שנמחק מהשרת → 404 → האפליקציה טוענת את עצמה מחדש לגרסה החדשה
+}
+
+async function networkFirst(req) {                            // "מהרשת קודם" (ניהול לקוחות)
+  const cache = await caches.open(SHELL);
   try {
-    const res = await fetch(req);                             // מנסה רשת
-    if (res.ok) cache.put(req, res.clone());                  // מצליח – שומר עותק
+    const res = await fetch(req, { cache: 'no-cache' });      // מנסה רשת
+    if (res.ok) await cache.put(req, res.clone());            // מצליח – שומר עותק
     return res;
   } catch {
-    return (await cache.match(req)) || (await cache.match('./')) || Response.error(); // אין רשת – העותק השמור
+    return (await cache.match(req, { ignoreSearch: true, ignoreVary: true })) || Response.error(); // אין רשת – העותק השמור
   }
+}
+
+function isThumb(url) {                                       // תמונה ממוזערת? (מהאחסון שלנו או מגוגל)
+  return url.pathname.includes('/storage/v1/object/public/thumbs/') ||
+    (url.hostname === 'lh3.googleusercontent.com' && url.pathname.startsWith('/d/'));
+}
+
+async function thumb(req) {                                   // תמונות: מהזיכרון קודם, עם תקרת כמות
+  const cache = await caches.open(THUMBS);
+  const hit = await cache.match(req, { ignoreVary: true });
+  if (hit) return hit;                                        // יש – מיידי וגם בלי רשת
+  const res = await fetch(req);                               // אין – מהרשת
+  if (res.ok && res.type !== 'opaque') {                      // שומרים רק תשובה "שקופה" (crossOrigin): תשובה אטומה תופסת בזיכרון פי מאות מגודלה
+    cache.put(req, res.clone()).then(async () => {            // שומרים ברקע (לא מעכבים את התמונה)
+      const keys = await cache.keys();                        // כמה יש עכשיו
+      for (const k of keys.slice(0, Math.max(0, keys.length - MAX_THUMBS))) await cache.delete(k); // הכי ישנות יוצאות
+    }).catch(() => {});                                       // זיכרון מלא – לא קריטי
+  }
+  return res;
 }
