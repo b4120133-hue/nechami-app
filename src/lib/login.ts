@@ -5,10 +5,12 @@ import { supabase } from './supabase';                                      // �
 export async function sendLoginCode(email: string) {                        // שליחת קוד כניסה למייל
   const { error } = await supabase.auth.signInWithOtp({                     // Supabase שולח מייל עם קישור (ועם קוד – אם הוגדר שרת מיילים)
     email: email.trim().toLowerCase(),
-    options: { emailRedirectTo: location.origin + location.pathname },       // הקישור במייל מחזיר בדיוק לאפליקציה הזאת
+    options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false }, // חוזר לאפליקציה; לא פותח חשבון למייל זר
   });
   if (error) throw new Error(/rate|seconds/i.test(error.message)             // חסימה זמנית של Supabase על הרבה מיילים
     ? 'נשלחו יותר מדי מיילים. נסו שוב בעוד כמה דקות'
+    : /signup|not allowed|not found/i.test(error.message)                     // למייל הזה אין חשבון (עוד לא נכנס אף פעם)
+    ? 'למייל הזה עוד אין כניסה. מבקשים מנחמי קישור כניסה בוואטסאפ'
     : 'לא הצלחנו לשלוח מייל. בדקו את הכתובת ונסו שוב');
 }
 

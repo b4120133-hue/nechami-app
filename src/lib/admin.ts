@@ -133,8 +133,13 @@ export async function team(): Promise<Member[]> {                          // ר
   if (error) throw error;
   return (data ?? []) as Member[];
 }
-export async function saveMember(m: Pick<Member, 'email' | 'display_name' | 'role' | 'can_crm'>) { // הוספה / עדכון (רק נחמי – המסד בודק)
-  const { error } = await supabase.from('staff_invites').upsert({ ...m, email: m.email.trim().toLowerCase() });
+export async function saveMember(m: Pick<Member, 'email' | 'display_name' | 'role' | 'can_crm'>, isNew = false) { // הוספה / עדכון (רק נחמי – המסד בודק)
+  const row = { ...m, email: m.email.trim().toLowerCase() };               // מייל תמיד באותיות קטנות
+  const { data, error } = isNew
+    ? await supabase.from('staff_invites').insert(row).select('email')     // חדש: לא דורסים מישהו שכבר קיים
+    : await supabase.from('staff_invites').update(row).eq('email', row.email).select('email'); // קיים: רק מעדכנים
+  if (!error && !data?.length) throw new Error('השמירה לא הצליחה – רק נחמי יכולה לשנות את הצוות'); // חסום = לא נשמר כלום (בלי שגיאה)
+  if (error?.code === '23505') throw new Error('כבר יש בצוות מישהו עם המייל הזה. מחפשים אותו ברשימה ולוחצים "עריכה"');
   if (error) throw new Error('השמירה לא הצליחה' + (error.code === '42501' ? ' – רק נחמי יכולה לשנות את הצוות' : ''));
 }
 export async function removeMember(email: string) {                        // הסרה מהצוות (מאבד גישה מיד)

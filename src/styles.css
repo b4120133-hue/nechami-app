@@ -161,6 +161,7 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .price > div { display: flex; justify-content: space-between; padding: 3px 0; }
 .price .total { border-top: 1px solid #ffffff2e; margin-top: 6px; padding-top: 8px; font-weight: 800; color: var(--gold-soft); font-size: 18px; }
 .err { color: #ffb4b4; background: #ff4d4d1f; border-radius: 12px; padding: 8px 12px; }
+.note.ok { color: #b8f0cc; background: #2e7d4f33; border-radius: 12px; padding: 8px 12px; } /* הודעת הצלחה (ירוק, לא אדום) */
 .done { text-align: center; font-size: 46px; padding: 40px 0; }
 .done p { font-size: 19px; }
 .small, .note.small { font-size: 14px; }

@@ -5,6 +5,7 @@ import { TopBar } from '../../components/TopBar';                          // ה
 import { StaffOnly } from '../../components/StaffOnly';                    // רק צוות
 import { useAuth } from '../../lib/auth';                                  // מי אני
 import { loginLink, NO_EMAIL, newTeamEmail, removeMember, saveMember, team, type Member } from '../../lib/admin';
+import { LoadFailed } from '../../components/LoadFailed';               // "לא הצלחנו לטעון"
 
 export default function Team() {
   return <StaffOnly><TeamInner /></StaffOnly>;
@@ -21,15 +22,24 @@ function TeamInner() {
   const [tick, setTick] = useState(0);                                     // רענון אחרי שינוי
   const [edit, setEdit] = useState<Member | 'new' | null>(null);           // מה פתוח לעריכה
   const [link, setLink] = useState<{ link: string; name: string } | null>(null); // קישור שנוצר עכשיו
-  const [msg, setMsg] = useState<string | null>(null);                     // הודעה
+  const [msg, setMsg] = useState<{ text: string; ok?: boolean } | null>(null); // הודעה (ok = הצלחה, לא שגיאה)
+  const [failed, setFailed] = useState(false);                             // הרשימה לא נטענה
   const [busy, setBusy] = useState<string | null>(null);                   // על מי עובדים עכשיו
 
-  useEffect(() => { team().then(setList, () => setList([])); }, [tick]);   // טוענים את הרשימה
+  useEffect(() => {                                                        // טוענים את הרשימה
+    let alive = true; setFailed(false);
+    team().then((l) => { if (alive) setList(l); }, () => { if (alive) { setList(null); setFailed(true); } }); // נכשל → הודעה, לא רשימה ריקה
+    return () => { alive = false; };
+  }, [tick]);
+  const adminIn = !!list?.some((x) => x.role === 'admin' && x.joined);     // נחמי כבר נכנסה?
+  const canLink = (m: Member) => isAdmin || m.email === me                 // מי רשאי לשלוח קישור (כמו בשרת):
+    || (m.role === 'editor' && !m.can_crm && !m.last_seen)                 // עורך רגיל שעוד לא נכנס
+    || (m.role === 'admin' && !adminIn);                                   // הכניסה הראשונה של נחמי
 
   async function makeLink(m: Member) {                                     // "קישור כניסה"
     setBusy(m.email); setMsg(null); setLink(null);
     try { setLink(await loginLink(m.email)); }
-    catch (x) { setMsg((x as Error).message); }
+    catch (x) { setMsg({ text: (x as Error).message }); }
     finally { setBusy(null); }
   }
 
@@ -38,7 +48,7 @@ function TeamInner() {
       <TopBar title="צוות" />
       <main className="page">
         <p className="note small">כל אחד כאן נכנס לניהול עם קישור אישי שנשלח אליו בוואטסאפ. הקישור עובד פעם אחת ובמשך שעה, ואחרי הכניסה הטלפון נשאר מחובר.</p>
-        {msg && <p className="note err" role="alert">{msg}</p>}
+        {msg && <p className={'note' + (msg.ok ? ' ok' : ' err')} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
 
         {link && (                                                         // הקישור מוכן – שולחים
           <div className="card team-link" role="status">
@@ -46,13 +56,13 @@ function TeamInner() {
             <div className="req-actions">
               <a className="btn small" target="_blank" rel="noopener"
                 href={`https://wa.me/?text=${encodeURIComponent(`${link.name}, זה הקישור שלך לכניסה לניהול "הקהילה של נחמי". לוחצים פעם אחת – ונכנסים:\n${link.link}\n\n(אייפון עם האפליקציה מותקנת על המסך: לא ללחוץ – לחיצה ארוכה על הקישור ← העתקה, ואז באפליקציה: ☰ ← כניסת צוות ← להדביק)`)}`}>שליחה בוואטסאפ</a>
-              <button className="btn ghost small" onClick={() => navigator.clipboard.writeText(link.link).then(() => setMsg('הקישור הועתק'), () => setMsg('לא הצלחנו להעתיק'))}>העתקה</button>
+              <button className="btn ghost small" onClick={() => navigator.clipboard.writeText(link.link).then(() => setMsg({ text: 'הקישור הועתק ✓', ok: true }), () => setMsg({ text: 'לא הצלחנו להעתיק' }))}>העתקה</button>
               <button className="btn ghost small" onClick={() => setLink(null)}>סגירה</button>
             </div>
           </div>
         )}
 
-        {!list ? <p className="note">טוען…</p> : (
+        {failed ? <LoadFailed onRetry={() => setTick((t) => t + 1)} /> : !list ? <p className="note">טוען…</p> : (
           <ul className="rows team">
             {list.map((m) => (
               <li key={m.email}>
@@ -61,7 +71,7 @@ function TeamInner() {
                   <small>{ROLE[m.role]}{m.can_crm || m.role === 'admin' ? ' · לקוחות' : ''} · {seen(m.last_seen)}</small>
                 </div>
                 <div className="req-actions">
-                  {(isAdmin || m.email === me || !m.last_seen) &&               // עורך – רק לעצמו או למי שעוד לא נכנס
+                  {canLink(m) &&                                              // עורך – לעצמו, לעורך חדש, או לכניסה הראשונה של נחמי
                     <button className="btn small" disabled={busy === m.email} onClick={() => makeLink(m)}>{busy === m.email ? 'רגע…' : '🔗 קישור כניסה'}</button>}
                   {isAdmin && m.email !== me && <button className="btn ghost small" onClick={() => setEdit(m)}>עריכה</button>}
                 </div>
@@ -94,7 +104,7 @@ function Editor({ m, onClose, onDone }: { m: Member | null; onClose: () => void;
       can_crm: f.get('crm') === 'on',                                      // גישה ללקוחות
     };
     setBusy(true); setErr(null);
-    try { await saveMember(row); onDone(m ? undefined : { ...row, joined: false, last_seen: null }); } // חדש → מיד מכינים לו קישור
+    try { await saveMember(row, !m); onDone(m ? undefined : { ...row, joined: false, last_seen: null }); } // חדש → מיד מכינים לו קישור
     catch (x) { setErr((x as Error).message); setBusy(false); }
   }
 

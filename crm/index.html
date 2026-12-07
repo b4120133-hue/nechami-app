@@ -408,7 +408,7 @@ async function initStorage(){
   if(API_URL){const k=getKey();if(k)startCloud(k);else showLogin();return}
   setBanner();let fell=false;
   const fallback=()=>{if(fell||mode==='db')return;fell=true;mode='local';lsLoad().then(()=>{purgeDemo();setBanner();render()});};
-  const timer=setTimeout(fallback,10000);
+  const timer=setTimeout(fallback,120000);
   try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
   try{assets=window.claude&&window.claude.use?await window.claude.use('assets'):null}catch(e){assets=null}
   if(!db){clearTimeout(timer);fallback();return}

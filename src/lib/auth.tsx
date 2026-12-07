@@ -35,9 +35,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!session) return;                                                   // לא מחובר = קהל, אין מה לבדוק
     let alive = true;                                                       // מגן מעדכון מאוחר
     const uid = session.user.id;                                            // מי זה
-    supabase.from('staff').select('role,display_name,can_crm').eq('user_id', uid).maybeSingle() // מה התפקיד שלי?
-      .then(({ data }) => { if (alive) setStaff({ uid, role: (data?.role as Role) ?? null, name: data?.display_name ?? null, crm: data?.role === 'admin' || !!data?.can_crm }); }); // לא ברשימה = כמו קהל
-    return () => { alive = false; };
+    const key = 'nm2:staff:' + uid;                                         // התשובה האחרונה (לפתיחה בלי רשת)
+    let timer: ReturnType<typeof setTimeout> | undefined;                   // ניסיון חוזר
+    const load = (wait: number) => {
+      supabase.from('staff').select('role,display_name,can_crm').eq('user_id', uid).maybeSingle() // מה התפקיד שלי?
+        .then(({ data, error }) => {
+          if (!alive) return;
+          if (error) {                                                      // תקלה (בלי רשת וכו') – לא "לא בצוות"!
+            try { const c = localStorage.getItem(key); if (c) setStaff(JSON.parse(c)); } catch { /* אין */ } // בינתיים – מה שידענו
+            timer = setTimeout(() => load(Math.min(wait * 2, 30000)), wait);  // ומנסים שוב (3, 6, 12… עד 30 שניות)
+            return;
+          }
+          const s = { uid, role: (data?.role as Role) ?? null, name: data?.display_name ?? null, crm: data?.role === 'admin' || !!data?.can_crm }; // לא ברשימה = כמו קהל
+          setStaff(s);
+          try { localStorage.setItem(key, JSON.stringify(s)); } catch { /* לא קריטי */ }
+        });
+    };
+    load(3000);
+    return () => { alive = false; clearTimeout(timer); };
   }, [session]);
 
   const mine = session && staff?.uid === session.user.id ? staff : null;    // התפקיד רק אם הוא של המחובר הנוכחי
@@ -49,7 +64,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {                                             // יציאה מהחשבון
+    const uid = session?.user.id;                                           // מי יוצא
     await supabase.auth.signOut(); setAsPublic(false);
+    try { if (uid) localStorage.removeItem('nm2:staff:' + uid); } catch { /* אין */ } // שוכחים את התפקיד שנשמר
     try { indexedDB.deleteDatabase('nechami-crm-sb'); } catch { /* אין */ } // מוחקים את העותק של הלקוחות מהטלפון
   };
 

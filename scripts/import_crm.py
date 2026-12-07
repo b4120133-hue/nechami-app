@@ -33,6 +33,8 @@ swap('<header id="hdr">\n',
      'color:var(--gold-l);font:700 14px Heebo,sans-serif;text-decoration:none;padding:6px 10px;border:1px solid var(--goldline);'
      'border-radius:999px;z-index:5">↩ לאפליקציה</a>\n', "כותרת")                               # 4. כפתור חזרה לאפליקציה הראשית
 swap('<title>הקהילה של נחמי – ניהול לקוחות</title>', '<title>לקוחות · הקהילה של נחמי</title>', "כותרת חלון")
+swap("const timer=setTimeout(fallback,10000);", "const timer=setTimeout(fallback,120000);",
+     "המתנה למסד")                                                                            # 5. קליטה חלשה: מחכים למסד (הגשר תמיד עונה) ולא עוברים לעותק הישן בטלפון
 
 OUT.parent.mkdir(exist_ok=True)                                          # יוצרים את התיקייה אם צריך
 OUT.write_text(html, encoding="utf-8")                                   # כותבים
