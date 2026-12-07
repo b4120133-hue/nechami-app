@@ -1194,7 +1194,12 @@ async function stDone(api,files){ var p=files[0].appProperties, ops=[];
     if (p.rep==="once"){ await api("/files/"+f.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); ops.push({k:"untrash",id:f.id}); }
     else { var nx=stNext(p); await api("/files/"+f.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({appProperties:{at:nx}})}); ops.push({k:"stat",id:f.id,at:p.at}); } }
   return ops; }
-window.NMSTATUS={add:stAdd,list:stList,done:stDone,when:stWhen,parse:stParse,next:stNext,cal:stCal,split:stSplit,sheet:stSheet,folder:stFolder,styles:{GOLD:GOLD,GHOST:GHOST,INP:INP}};
+/* after something was saved to the library: ask right away whether it should also go up to the status */
+function stAsk(src,api){ if (src.mime&&!/^(video|image)\//.test(src.mime)) return; var sh=stSheet(), box=sh.firstElementChild;
+  box.innerHTML='<b style="font-size:21px;color:#f3d58a;text-align:center">📱 להעלות את זה גם לסטטוס?</b><p style="margin:0;text-align:center">'+esc(String(src.name||"").replace(/\.[^.]+$/,""))+'</p>'+
+    '<button type="button" class="y" style="'+GOLD+'font-size:19px">כן – לבחור יום ושעה</button><button type="button" class="n" style="'+GHOST+'">לא, תודה</button>';
+  box.querySelector(".n").onclick=function(){ sh.hidden=true; }; box.querySelector(".y").onclick=function(){ stAdd(src,api||dApi); }; }
+window.NMSTATUS={ask:stAsk,add:stAdd,list:stList,done:stDone,when:stWhen,parse:stParse,next:stNext,cal:stCal,split:stSplit,sheet:stSheet,folder:stFolder,styles:{GOLD:GOLD,GHOST:GHOST,INP:INP}};
 
 /* ===== undo: every move / save / publish is remembered (last 20) and can be reversed =====
    ops: mv {id,from,to}            – moved inside the library        → move back
@@ -1262,7 +1267,7 @@ async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='
     files.sort(function(a,b){ return (b.createdTime||"").localeCompare(a.createdTime||""); });
     box.innerHTML='<p class="nma-note">'+files.length+' קבצים, החדשים למעלה. „📤 לפרסם בקהילה” – רק מה שלוחצים עליו מופיע לציבור. „📁 להעביר” – רק מסדר בספרייה.</p>';
     var up=el('<div class="nma-row"><div style="flex:1"><b>⬆️ לשמור קובץ בספרייה (בלי לפרסם)</b><br><small>תמונה / סרטון / כל קובץ מהטלפון</small></div><div class="nma-acts"><input type="file" style="flex:1 1 100%"></div><div class="nma-acts nmUpTo"></div></div>'); box.appendChild(up);
-    up.querySelector("input").onchange=function(){ var fl=this.files[0]; if (!fl) return; var to=up.querySelector(".nmUpTo"); libSelect(to,fl.name,dApi,async function(fid,path){ var j=await libUpload(dApi,fl,fl.name,fid); if (j&&j.id) NMUNDO.push("„"+fl.name+"” נשמר בספרייה ב„"+path+"”",[{k:"up",id:j.id}]); to.innerHTML='<small>✓ נשמר בספרייה ב„'+esc(path)+'”</small>'; },"✓ לשמור בספרייה"); };
+    up.querySelector("input").onchange=function(){ var fl=this.files[0]; if (!fl) return; var to=up.querySelector(".nmUpTo"); libSelect(to,fl.name,dApi,async function(fid,path){ var j=await libUpload(dApi,fl,fl.name,fid); if (j&&j.id) NMUNDO.push("„"+fl.name+"” נשמר בספרייה ב„"+path+"”",[{k:"up",id:j.id}]); if (j&&j.id) setTimeout(function(){ stAsk({fileId:j.id,name:fl.name,mime:fl.type,blob:/^video/.test(fl.type)?fl:null},dApi); },300); to.innerHTML='<small>✓ נשמר בספרייה ב„'+esc(path)+'”</small>'; },"✓ לשמור בספרייה"); };
     files.forEach(function(f){ var path=(folders[f.parents&&f.parents[0]]||{}).path||"", nm=((f.description||"").match(/^name:(.+)$/m)||[])[1]||f.name.replace(/\.[^.]+$/,"");
       var row=el('<div class="nma-row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(nm)+'</b><br><small>'+esc(path||"בתיקייה הראשית")+' · '+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small></div><div class="nma-acts nma-bar"><a class="nma-b" target="_blank" rel="noopener" href="'+esc(f.webViewLink)+'">▶ פתיחה</a></div></div>');
       row.querySelector(".nma-bar").appendChild(moveBtn(f,dApi,function(p2){ row.querySelector("small").textContent=p2+" · הועבר עכשיו"; }));
