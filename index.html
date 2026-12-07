@@ -1060,14 +1060,14 @@ function pubChooser(f,hint,done){ var w=document.createElement("span"); w.classN
       .then(function(){ w.innerHTML='<small>✓ פורסם ב'+esc(nmSecName(sel.value))+'</small>'; if (done) done(); }).catch(function(e){ ok.disabled=false; ok.textContent="✓ לפרסם במדור הזה"; alert(e.message); }); }; };
   return w; }
 async function pubView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="nma-note">טוען מה מפורסם בכל מדור…</p>';
-  try{ await nmSecRefresh(dApi); var all=[]; for (var i=0;i<NMSEC.length;i++){ var sec=NMSEC[i]; var r=await (await dApi("/files?pageSize=300&orderBy=createdTime desc&fields=files(id,name,thumbnailLink,webViewLink,createdTime)&q="+encodeURIComponent(dq(sec[2])+" in parents and trashed=false"))).json(); all.push([sec,r.files||[]]); }
-    box.innerHTML='<p class="nma-note">כל מה שהציבור רואה, לפי מדור. אפשר להעביר למדור אחר או להוריד מהקהילה (הקובץ נשמר בספרייה ב״🗑️ הורד מהקהילה״).</p>';
+  try{ await nmSecRefresh(dApi); var all=[]; for (var i=0;i<NMSEC.length;i++){ var sec=NMSEC[i]; var r=await (await dApi("/files?pageSize=300&orderBy=createdTime desc&fields=files(id,name,mimeType,thumbnailLink,webViewLink,createdTime,videoMediaMetadata)&q="+encodeURIComponent(dq(sec[2])+" in parents and trashed=false"))).json(); all.push([sec,r.files||[]]); }
+    box.innerHTML='<p class="nma-note">כל מה שהציבור רואה, לפי מדור. לכל סרטון: להעביר למדור אחר · 📚 לספרייה · 📱 לסטטוס · 🗑️ למחוק.</p>';
     all.forEach(function(x){ var sec=x[0], files=x[1]; var h=el('<h3>'+esc((/^x:/.test(sec[0])?"":sec[0]+" ")+sec[1])+' <small>('+files.length+')</small></h3>'); box.appendChild(h);
       files.forEach(function(f){ var row=el('<div class="nma-row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(f.name.replace(/\.[^.]+$/,""))+'</b><br><small>'+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small></div><div class="nma-acts nma-bar"></div></div>'), bar=row.querySelector(".nma-bar");
         var cur={k:sec[0],f:sec[2]}; var sel=nmSecSelect(sec[0]), mv=document.createElement("button"); mv.type="button"; mv.textContent="להעביר"; var rm=document.createElement("button"); rm.type="button"; rm.textContent="להוריד מהקהילה";
         mv.onclick=function(){ if (!sel.value||sel.value===cur.k) return; mv.disabled=true; patchMv(dApi,f.id,nmSecFolder(sel.value)).then(function(){ nmItemAnnounce("move",sel.value,f.id,f.name,""); NMUNDO.push("„"+f.name.replace(/\.[^.]+$/,"")+"” הועבר למדור "+nmSecName(sel.value),[{k:"mvsec",id:f.id,from:cur.f,to:nmSecFolder(sel.value),fs:cur.k,ts:sel.value,n:f.name}]); row.querySelector("small").textContent="✓ הועבר ל"+nmSecName(sel.value)+" – אפשר להעביר שוב"; cur={k:sel.value,f:nmSecFolder(sel.value)}; mv.disabled=false; }).catch(function(e){ mv.disabled=false; alert(e.message); }); };
         rm.onclick=function(){ if (!rm.dataset.sure){ rm.dataset.sure=1; rm.textContent="בטוח? ללחוץ שוב"; return; } rm.disabled=true; patchMv(dApi,f.id,REMOVED).then(function(){ nmItemAnnounce("del",cur.k,f.id,f.name,""); NMUNDO.push("„"+f.name.replace(/\.[^.]+$/,"")+"” הורד מהקהילה",[{k:"unpub",id:f.id,f:cur.f,s:cur.k,n:f.name,m:f.mimeType||""}]); row.querySelector("small").textContent="✓ הורד מהקהילה"; bar.remove(); }).catch(function(e){ rm.disabled=false; alert(e.message); }); };
-        bar.append(sel,mv,rm); box.appendChild(row); }); });
+        bar.append(sel,mv,toLibBtn(f,dApi),toStBtn(f,dApi),delBtn(f,dApi,{get sec(){ return cur.k; },onDone:function(){ row.style.opacity=".4"; row.querySelector("small").textContent="🗑️ נמחק – ירד מהקהילה"; }})); box.appendChild(row); }); });
   }catch(e){ box.innerHTML='<p class="nma-note">⚠️ '+esc(e.message)+'</p>'; } }
 function parseCsv(t){ var rows=[],r=[],f="",q=false; for (var i=0;i<t.length;i++){ var c=t[i]; if (q){ if (c==='"'){ if (t[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; } else if (c==='"') q=true; else if (c===","){ r.push(f); f=""; } else if (c==="\n"){ r.push(f); rows.push(r); r=[]; f=""; } else if (c!=="\r") f+=c; } if (f||r.length){ r.push(f); rows.push(r); } return rows; }
 function pd(s){ var m=String(s).match(/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+)/); return m?new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5]):null; }
@@ -1217,6 +1217,7 @@ async function undoRun(api,op){
   else if (op.k==="pub"){ await patchMv(api,op.id,REMOVED,op.f); nmItemAnnounce("del",op.s,op.id,op.n,""); }
   else if (op.k==="unpub"){ await patchMv(api,op.id,op.f,REMOVED); nmItemAnnounce("add",op.s,op.id,op.n,op.m||""); }
   else if (op.k==="up") await api("/files/"+op.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})});
+  else if (op.k==="reann") nmItemAnnounce("add",op.s,op.id,op.n,op.m||"");
   else if (op.k==="untrash") await api("/files/"+op.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:false})});
   else if (op.k==="stat") await api("/files/"+op.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({appProperties:{at:op.at}})}); }
 var toastEl=null, toastT=0;
@@ -1244,18 +1245,39 @@ function moveBtn(f,api,onMoved,cls){ var w=document.createElement("span"); w.cla
       NMUNDO.push("„"+String(f.name).replace(/\.[^.]+$/,"")+"” הועבר ל„"+p2+"”",[{k:"mv",id:f.id,from:from,to:fid}],api); bx.remove(); b.hidden=false; if (onMoved) onMoved(p2); },"✓ להעביר לכאן"); };
   return w; }
 NMLIB.moveBtn=moveBtn;
+/* the four actions every video gets (except the one for where it already is): 📚 to the library · 🌐 to the community · 📱 to the status · 🗑️ delete */
+function toLibBtn(f,api,cls){ var w=document.createElement("span"); w.style.cssText="display:flex;gap:6px;flex-wrap:wrap;width:100%"; var b=document.createElement("button"); b.type="button"; if (cls) b.className=cls; b.textContent="📚 לספרייה"; w.appendChild(b);
+  b.onclick=function(){ b.hidden=true; var bx=document.createElement("span"); bx.style.cssText="display:flex;gap:6px;flex-wrap:wrap;width:100%"; w.appendChild(bx);
+    libSelect(bx,f.name,api,async function(fid,path){ var c=await (await api("/files/"+f.id+"/copy?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,parents:[fid],description:"name:"+String(f.name).replace(/\.[^.]+$/,"")})})).json();
+      NMUNDO.push("„"+String(f.name).replace(/\.[^.]+$/,"")+"” נשמר בספרייה ב„"+path+"”",[{k:"up",id:c.id}],api); bx.innerHTML='<small>✓ נשמר בספרייה ב„'+esc(path)+'” (וגם נשאר כאן)</small>'; },"✓ לשמור כאן"); };
+  return w; }
+function delBtn(f,api,opts,cls){ opts=opts||{}; var b=document.createElement("button"); b.type="button"; if (cls) b.className=cls; b.textContent="🗑️ למחוק";
+  b.onclick=async function(){ if (!b.dataset.sure){ b.dataset.sure=1; b.textContent="בטוח? ללחוץ שוב למחיקה"; setTimeout(function(){ if (!b.disabled){ b.dataset.sure=""; b.textContent="🗑️ למחוק"; } },6000); return; }
+    b.disabled=true; try{ await api("/files/"+f.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})});
+      var ops=[{k:"untrash",id:f.id}]; if (opts.sec){ nmItemAnnounce("del",opts.sec,f.id,f.name,""); ops.push({k:"reann",s:opts.sec,id:f.id,n:f.name,m:f.mimeType||""}); }
+      NMUNDO.push("„"+String(f.name).replace(/\.[^.]+$/,"")+"” נמחק"+(opts.sec?" (ירד מהקהילה)":""),ops,api); if (opts.onDone) opts.onDone(); }
+    catch(e){ b.disabled=false; b.textContent="⚠️ "+e.message; } };
+  return b; }
+function toStBtn(f,api,cls){ var b=document.createElement("button"); b.type="button"; if (cls) b.className=cls; b.textContent="📱 לסטטוס";
+  b.onclick=function(){ NMSTATUS.add({fileId:f.id,name:f.name,durMs:f.videoMediaMetadata&&+f.videoMediaMetadata.durationMillis},api); }; return b; }
+NMLIB.toLibBtn=toLibBtn; NMLIB.delBtn=delBtn; NMLIB.toStBtn=toStBtn;
 /* community app: when an admin is signed in, every published item gets „move to another section” / „take down” right in the player */
 function secMove(it,sec,toSec){ var L=window.NMITEMS; if (!L) return; L[sec]=(L[sec]||[]).filter(function(x){ return x.id!==it.id; }); if (toSec) (L[toSec]=L[toSec]||[]).unshift(it); }
 NMADMIN.isIn=isAdmin;
 NMADMIN.itemTools=function(box,it,sec,done){ box.innerHTML=""; if (!isAdmin()) return; var cur=sec;
-  var mv=document.createElement("button"); mv.type="button"; mv.textContent="📁 להעביר למדור אחר"; var rm=document.createElement("button"); rm.type="button"; rm.textContent="🗑️ להוריד מהקהילה"; var st=document.createElement("small"); st.style.cssText="width:100%;text-align:center;color:#f0d58f"; box.append(mv,rm,st);
+  var mv=document.createElement("button"); mv.type="button"; mv.textContent="📁 להעביר למדור אחר"; var rm=document.createElement("button"); rm.type="button"; rm.textContent="🗑️ למחוק"; var st=document.createElement("small"); st.style.cssText="width:100%;text-align:center;color:#f0d58f";
+  var F={id:it.id,name:it.n,mimeType:it.m}; var lb=toLibBtn(F,dApi), sb=toStBtn(F,dApi);
+  lb.querySelector("button").addEventListener("click",function(e){ if (!GT.tok){ e.stopImmediatePropagation(); gToken().then(function(){ lb.querySelector("button").click(); }).catch(function(x){ st.textContent=x.message; }); } },true);
+  sb.addEventListener("click",function(e){ if (!GT.tok){ e.stopImmediatePropagation(); gToken().then(function(){ sb.click(); }).catch(function(x){ st.textContent=x.message; }); } },true);
+  box.append(mv,lb,sb,rm,st);
   mv.onclick=async function(){ mv.disabled=true; try{ await gToken(); await nmSecRefresh(dApi); }catch(e){ mv.disabled=false; st.textContent=e.message; return; } mv.hidden=true;
     var sel=nmSecSelect(cur,dApi), ok=document.createElement("button"); ok.type="button"; ok.textContent="✓ להעביר לכאן"; box.insertBefore(sel,rm); box.insertBefore(ok,rm);
     ok.onclick=async function(){ if (!sel.value||sel.value===cur){ sel.focus(); return; } ok.disabled=true; try{ var to=nmSecFolder(sel.value), from=(await patchMv(dApi,it.id,to))||nmSecFolder(cur); nmItemAnnounce("move",sel.value,it.id,it.n,it.m);
         NMUNDO.push("„"+it.n+"” הועבר למדור "+nmSecName(sel.value),[{k:"mvsec",id:it.id,from:from,to:to,fs:cur,ts:sel.value,n:it.n}]); secMove(it,cur,sel.value); cur=sel.value; sel.remove(); ok.remove(); mv.hidden=false; mv.disabled=false; st.textContent="✓ עבר למדור "+nmSecName(cur); if (done) done(); }
       catch(e){ ok.disabled=false; st.textContent="⚠️ "+e.message; } }; };
-  rm.onclick=async function(){ if (!rm.dataset.sure){ rm.dataset.sure=1; rm.textContent="בטוח? ללחוץ שוב"; return; } rm.disabled=true;
-    try{ await gToken(); var from=(await patchMv(dApi,it.id,REMOVED))||nmSecFolder(cur); nmItemAnnounce("del",cur,it.id,it.n,""); NMUNDO.push("„"+it.n+"” הורד מהקהילה",[{k:"unpub",id:it.id,f:from,s:cur,n:it.n,m:it.m||""}]); secMove(it,cur,null); st.textContent="✓ הורד מהקהילה (נשמר בספרייה)"; mv.remove(); rm.remove(); if (done) done(); }
+  rm.onclick=async function(){ if (!rm.dataset.sure){ rm.dataset.sure=1; rm.textContent="בטוח? ללחוץ שוב למחיקה"; return; } rm.disabled=true;
+    try{ await gToken(); await dApi("/files/"+it.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); nmItemAnnounce("del",cur,it.id,it.n,"");
+      NMUNDO.push("„"+it.n+"” נמחק (ירד מהקהילה)",[{k:"untrash",id:it.id},{k:"reann",s:cur,id:it.id,n:it.n,m:it.m||""}]); secMove(it,cur,null); st.textContent="✓ נמחק וירד מהקהילה"; mv.remove(); rm.remove(); lb.remove(); sb.remove(); if (done) done(); }
     catch(e){ rm.disabled=false; st.textContent="⚠️ "+e.message; } }; };
 async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='<p class="nma-note">טוען את הספרייה…</p>';
   try{ var folders={}; folders[LIBROOT]={path:""}; var q=[LIBROOT];
@@ -1271,7 +1293,8 @@ async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='
     files.forEach(function(f){ var path=(folders[f.parents&&f.parents[0]]||{}).path||"", nm=((f.description||"").match(/^name:(.+)$/m)||[])[1]||f.name.replace(/\.[^.]+$/,"");
       var row=el('<div class="nma-row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(nm)+'</b><br><small>'+esc(path||"בתיקייה הראשית")+' · '+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small></div><div class="nma-acts nma-bar"><a class="nma-b" target="_blank" rel="noopener" href="'+esc(f.webViewLink)+'">▶ פתיחה</a></div></div>');
       row.querySelector(".nma-bar").appendChild(moveBtn(f,dApi,function(p2){ row.querySelector("small").textContent=p2+" · הועבר עכשיו"; }));
-      if (/^video\//.test(f.mimeType)){ var sb=document.createElement("button"); sb.type="button"; sb.textContent="📱 לסטטוס"; sb.onclick=function(){ NMSTATUS.add({fileId:f.id,name:f.name,durMs:f.videoMediaMetadata&&+f.videoMediaMetadata.durationMillis},dApi); }; row.querySelector(".nma-bar").appendChild(sb); }
+      if (/^(video|image)\//.test(f.mimeType)) row.querySelector(".nma-bar").appendChild(toStBtn(f,dApi));
+      row.querySelector(".nma-bar").appendChild(delBtn(f,dApi,{onDone:function(){ row.style.opacity=".4"; row.querySelector("small").textContent="🗑️ נמחק"; }}));
       if (/^(video|image)\//.test(f.mimeType)){ if (pubN[f.name]) row.querySelector(".nma-bar").appendChild(el('<small>✓ מפורסם ב'+esc(pubN[f.name])+'</small>')); else row.querySelector(".nma-bar").appendChild(pubChooser(f,path+" "+nm)); }
       box.appendChild(row); });
   }catch(e){ box.innerHTML='<p class="nma-note">⚠️ '+esc(e.message)+'</p>'; } }
