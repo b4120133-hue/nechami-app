@@ -1,0 +1,25 @@
+// כרטיס של פריט אחד בגלריה: תמונה, כותרת, ו"חדש" אם צריך.
+import { Link } from 'react-router-dom';                   // מעבר בין מסכים בלי לטעון מחדש
+import type { Item } from '../lib/types';                  // תיאור פריט
+import { isNew, thumbUrl } from '../lib/media';            // תמונה ממוזערת + בדיקת "חדש"
+
+export function ItemCard({ item }: { item: Item }) {
+  const thumb = thumbUrl(item);                            // כתובת התמונה (אם יש)
+  return (
+    <Link to={`/i/${item.id}`} className="card" aria-label={item.title}> {/* לחיצה → מסך הפריט */}
+      {thumb ? (
+        <div className="thumb" style={{ backgroundImage: `url("${thumb}")` }}> {/* תמונה כרקע (נטענת בעצלתיים) */}
+          {isNew(item) && <span className="badge">חדש</span>}            {/* תגית "חדש" לשבוע */}
+          {item.kind === 'video' && <span className="play" aria-hidden>▶</span>} {/* סימן נגן לסרטון */}
+        </div>
+      ) : (
+        <div className="thumb text">{(item.body ?? '').slice(0, 90)}</div>  // פריט טקסט: תחילת הטקסט במקום תמונה
+      )}
+      <div className="title">{item.title}</div>                           {/* כותרת */}
+    </Link>
+  );
+}
+
+export function CardSkeleton() {                                          // כרטיס "מהבהב" בזמן טעינה
+  return <div className="card"><div className="thumb skeleton" /><div className="title">&nbsp;</div></div>;
+}

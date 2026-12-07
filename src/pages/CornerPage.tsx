@@ -1,0 +1,71 @@
+// מסך פינה: פינות-משנה (אם יש) וגלריית הפריטים, בעמודים של 24.
+import { useState } from 'react';                               // כלים של React
+import { Link, useParams } from 'react-router-dom';             // קריאת מזהה הפינה מהכתובת
+import { TopBar } from '../components/TopBar';                  // הפס העליון
+import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסים
+import { useCached } from '../lib/cache';                       // טעינה מהירה
+import { getCornerItems, getCorners } from '../lib/api';        // קריאות למסד
+import type { Item } from '../lib/types';                       // תיאור פריט
+
+const PAGE = 24;                                                 // כמה פריטים בכל טעינה
+
+export default function CornerPage() {
+  const { id = '' } = useParams();                               // מזהה הפינה מהכתובת
+  return <Corner key={id} id={id} />;                            // פינה חדשה = מסך נקי (מתאפס לבד)
+}
+
+function Corner({ id }: { id: string }) {
+  const corners = useCached('corners', getCorners);              // כל הפינות (כבר בזיכרון מהבית)
+  const corner = corners.data?.find((c) => c.id === id);         // הפינה הנוכחית
+  const subs = (corners.data ?? []).filter((c) => c.parent_id === id); // פינות-משנה שלה
+
+  const first = useCached(`c:${id}`, () => getCornerItems(id, 0, PAGE)); // עמוד ראשון (מיידי מהזיכרון)
+  const [more, setMore] = useState<Item[]>([]);                  // עמודים נוספים שנטענו
+  const [page, setPage] = useState(1);                           // העמוד הבא לטעינה
+  const [done, setDone] = useState(false);                       // האם נגמרו הפריטים
+  const [busy, setBusy] = useState(false);                       // האם טוען עכשיו
+
+  async function loadMore() {                                    // "עוד"
+    setBusy(true);                                               // מסמן טעינה
+    try {
+      const next = await getCornerItems(id, page, PAGE);         // מביא את העמוד הבא
+      setMore((m) => [...m, ...next]);                           // מוסיף לרשימה
+      setPage((p) => p + 1);                                     // מתקדם עמוד
+      if (next.length < PAGE) setDone(true);                     // פחות מעמוד מלא = הגענו לסוף
+    } finally { setBusy(false); }                                // סיום טעינה
+  }
+
+  const items = [...(first.data ?? []), ...more];                // כל מה שנטען עד עכשיו
+  const hasMore = !done && (first.data?.length ?? 0) === PAGE;   // יש עוד לטעון?
+
+  return (
+    <>
+      <TopBar title={corner ? `${corner.icon ?? ''} ${corner.title}` : '…'} /> {/* שם הפינה */}
+      <main className="page">
+        {subs.length > 0 && (                                     // פינות-משנה, אם יש
+          <nav className="corners" style={{ margin: '14px 0' }} aria-label="פינות-משנה">
+            {subs.map((s) => (
+              <Link key={s.id} to={`/c/${s.id}`} className="corner"> {/* כניסה לפינת-משנה */}
+                <span className="ico" aria-hidden>{s.icon ?? '📁'}</span>{s.title}
+              </Link>
+            ))}
+          </nav>
+        )}
+
+        {!first.data && first.loading ? (                         // טעינה ראשונה
+          <div className="grid" style={{ marginTop: 14 }}>{Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}</div>
+        ) : items.length ? (
+          <div className="grid" style={{ marginTop: 14 }}>{items.map((it) => <ItemCard key={it.id} item={it} />)}</div> // הגלריה
+        ) : (
+          <p className="note">עוד אין כאן תכנים. בקרוב 💛</p>     // פינה ריקה
+        )}
+
+        {hasMore && (
+          <button className="btn ghost wide" style={{ marginTop: 16 }} onClick={loadMore} disabled={busy}> {/* טעינת עוד */}
+            {busy ? 'טוען…' : 'להציג עוד'}
+          </button>
+        )}
+      </main>
+    </>
+  );
+}
