@@ -1,0 +1,1 @@
+import{_ as e,h as t,l as n,p as r,v as i}from"./main-BzZMU8W2.js";var a=t();function o(){let{n:t=``}=i(),{data:o,loading:s}=r(`corners`,n),c=o?.find(e=>!e.parent_id&&e.sort===Number(t));return c?(0,a.jsx)(e,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(e,{to:`/`,replace:!0})}export{o as default};
