@@ -1,6 +1,6 @@
 // "ספרייה": כל התוכן, בכל השלבים. נחמי משנה שם, מעבירה פינה, קובעת תאריך סיום, מפרסמת או מורידה.
 // עורך רואה כאן רק את מה שהוא שלח, ואת ההערה של נחמי אם הוחזר לתיקון – ויכול לתקן את השם/פינה ולשלוח שוב לאישור.
-import { useEffect, useMemo, useState } from 'react';                      // כלים של React
+import { useEffect, useMemo, useRef, useState } from 'react';              // כלים של React
 import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
 import { useAuth } from '../../lib/auth';
@@ -13,6 +13,7 @@ import { thumbUrl } from '../../lib/media';
 import { useDebounced } from '../../lib/useDebounced';
 import type { Item, ItemStatus } from '../../lib/types';
 import { ShareStatus } from '../../components/ShareStatus';            // שיתוף לסטטוס
+import { useModal } from '../../lib/useModal';                          // חלון נגיש: פוקוס, Esc, הקפאת הרקע
 
 const TABS: [string, ItemStatus[]][] = [                                    // לשוניות סינון
   ['הכול', []], ['בקהילה', ['published']], ['מחכה', ['pending_review']], ['לתיקון', ['changes_requested']],
@@ -57,8 +58,8 @@ function LibraryInner() {
     <>
       <TopBar title={admin ? 'ספרייה' : 'מה שלחתי'} />
       <main className="page">
-        <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 חיפוש לפי שם" />
-        <div className="tabs">{TABS.map(([l], i) => <button key={l} className={'tab' + (i === tab ? ' on' : '')} onClick={() => setTab(i)}>{l}</button>)}</div>
+        <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 חיפוש לפי שם" aria-label="חיפוש בספרייה לפי שם" /> {/* שם לשדה גם לקורא מסך */}
+        <div className="tabs">{TABS.map(([l], i) => <button key={l} className={'tab' + (i === tab ? ' on' : '')} aria-pressed={i === tab} onClick={() => setTab(i)}>{l}</button>)}</div> {/* הלשונית הנבחרת מוכרזת */}
         {failed ? <LoadFailed onRetry={() => setTick((t) => t + 1)} /> : !items ? <p className="note">טוען…</p> : !items.length ? <p className="note">אין כאן פריטים</p> : (
           <div className="rows">
             {items.map((it) => {
@@ -93,6 +94,8 @@ function Edit({ item, admin, note, onClose, onSaved }: { item: Item; admin: bool
   const [err, setErr] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);                                 // עובד (העברה בדרייב לוקחת שנייה-שתיים)
+  const box = useRef<HTMLDivElement>(null);                                // החלון
+  useModal(true, box, onClose);                                            // פוקוס נכנס, Esc סוגר, חוזרים לשורה שנלחצה
   async function save(status?: ItemStatus) {                               // שמירה (ואולי שינוי שלב)
     if (!title.trim()) { setErr('צריך שם'); return; }
     const patch = { title: title.trim(), corner_id: corner || null,
@@ -116,15 +119,15 @@ function Edit({ item, admin, note, onClose, onSaved }: { item: Item; admin: bool
 
   return (
     <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-label="עריכה">
-        <div className="sheet-head"><b>עריכה</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="edit-title" ref={box} tabIndex={-1}> {/* חלון עריכה נגיש */}
+        <div className="sheet-head"><b id="edit-title">עריכה: {item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
         <label className="field">שם<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
         <label className="field">פינה<select value={corner} onChange={(e) => setCorner(e.target.value)}>
           <option value="">בלי פינה</option>
           {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}</select></label>
         {note && <p className="note small fixnote">הערת נחמי: {note}</p>}  {/* מה ביקשה לתקן */}
         {admin && <label className="field">עד מתי להציג (לפרסום בתשלום)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>}
-        {err && <p className="err" role="alert">{err}</p>}
+        {err && <p className="err" role="alert">{err}</p>}              {/* שגיאה מוכרזת */}
         <button className="btn wide" disabled={busy} onClick={() => save()}>{busy ? "רגע…" : "שמירה"}</button>
         {!admin && <button className="btn wide" style={{ marginTop: 10 }} disabled={busy} onClick={() => save('pending_review')}>✓ תיקנתי – לשלוח שוב לאישור</button>}
         {!admin && <p className="note small">כדי להחליף את הסרטון עצמו – מעלים קובץ חדש ב"להעלות" (בשם קצת אחר), ואת זה אפשר להשאיר.</p>}

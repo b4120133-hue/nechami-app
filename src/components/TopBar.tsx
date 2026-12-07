@@ -14,7 +14,7 @@ export function TopBar({ title, back = true }: { title: string; back?: boolean }
         <button className="as-public" onClick={() => setAsPublic(false)}>👀 את רואה כמו הקהל · לחזרה למסך שלך</button>
       )}
       <header className="top">
-        <button className="icon-btn" onClick={() => setOpen(true)} aria-label="תפריט" aria-expanded={open}>☰</button> {/* שלושת הפסים */}
+        <button className="icon-btn" onClick={() => setOpen(true)} aria-label="תפריט" aria-expanded={open} aria-controls="main-menu">☰</button> {/* שלושת הפסים (מחובר למגירה) */}
         {back && (
           <button className="icon-btn" onClick={() => (history.length > 1 ? nav(-1) : nav('/'))} aria-label="חזרה">→</button> // חזרה (או לבית)
         )}

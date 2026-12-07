@@ -1,5 +1,5 @@
 // "מחכה לאישור": כל מה שהעורכים שלחו. נחמי צופה, ולוחצת "מאשרת" או "להחזיר לתיקון" עם הערה.
-import { useEffect, useState } from 'react';                               // כלים של React
+import { useEffect, useRef, useState } from 'react';                       // כלים של React
 import { TopBar } from '../../components/TopBar';                          // הפס העליון
 import { StaffOnly } from '../../components/StaffOnly';                    // רק נחמי
 import { listItems, review } from '../../lib/admin';                       // פעולות
@@ -10,6 +10,7 @@ import type { Item } from '../../lib/types';
 import { ShareStatus } from '../../components/ShareStatus';            // שיתוף לסטטוס
 import { LoadFailed } from '../../components/LoadFailed';               // "לא הצלחנו לטעון"
 import { prepareDrive } from '../../lib/drive';                          // Google מוכן מראש (שהחלון לא ייחסם)
+import { useModal } from '../../lib/useModal';                          // חלון נגיש: פוקוס, Esc, הקפאת הרקע
 
 const DEST = [['community', 'הקהילה'], ['status', 'סטטוס'], ['facebook', 'פייסבוק'], ['instagram', 'אינסטגרם']] as const; // לאן אפשר לפרסם
 
@@ -42,7 +43,7 @@ function ReviewInner() {
               <button key={it.id} className="row" onClick={() => setOpen(it)}>
                 <span className="r-thumb" style={{ backgroundImage: thumbUrl(it) ? `url("${thumbUrl(it)}")` : undefined }} />
                 <span className="r-text"><b>{it.title}</b><small>{cname(it.corner_id)}</small></span>
-                <span className="r-go">לצפייה ←</span>
+                <span className="r-go" aria-hidden>לצפייה ←</span> {/* החץ לא מוקרא */}
               </button>
             ))}
           </div>
@@ -60,6 +61,8 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const player = playerUrl(item);
+  const box = useRef<HTMLDivElement>(null);                                // החלון
+  useModal(true, box, onClose);                                            // פוקוס נכנס, Esc סוגר, חוזרים לשורה שנלחצה
 
   async function act(d: 'approved' | 'changes') {                          // מאשרת / מחזירה
     if (d === 'changes' && !note.trim()) { setErr('כתבי מה לתקן'); return; }
@@ -69,8 +72,8 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
 
   return (
     <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-label={item.title}>
-        <div className="sheet-head"><b>{item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="decide-title" ref={box} tabIndex={-1}> {/* חלון החלטה נגיש */}
+        <div className="sheet-head"><b id="decide-title">{item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
         {player && <iframe className="viewer small" src={player} title={item.title} allow="autoplay; fullscreen" allowFullScreen />} {/* הסרטון */}
         {item.body && <div className="body-text">{item.body}</div>}
         <ShareStatus item={item} />                                       {/* לשתף לסטטוס בוואטסאפ */}
@@ -83,7 +86,7 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
               return <button key={k} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
                 onClick={() => setTo(on ? to.filter((x) => x !== k) : [...to, k])}>{l}</button>;
             })}</div>
-            {err && <p className="err">{err}</p>}
+            {err && <p className="err" role="alert">{err}</p>}          {/* שגיאה מוכרזת */}
             <div className="two">
               <button className="btn" disabled={busy || !to.length} onClick={() => act('approved')}>✓ מאשרת</button>
               <button className="btn ghost" disabled={busy} onClick={() => setMode('fix')}>להחזיר לתיקון</button>
@@ -91,8 +94,8 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
           </>
         ) : (
           <>
-            <label className="field">מה לתקן?<textarea value={note} onChange={(e) => setNote(e.target.value)} autoFocus placeholder="למשל: לקצר את הפתיחה, להחליף מוזיקה…" /></label>
-            {err && <p className="err">{err}</p>}
+            <label className="field">מה לתקן?<textarea value={note} onChange={(e) => setNote(e.target.value)} aria-invalid={!!err || undefined} aria-describedby={err ? 'fix-err' : undefined} autoFocus placeholder="למשל: לקצר את הפתיחה, להחליף מוזיקה…" /></label>
+            {err && <p className="err" role="alert" id="fix-err">{err}</p>} {/* שגיאה מוכרזת ומחוברת לשדה */}
             <div className="two">
               <button className="btn" disabled={busy} onClick={() => act('changes')}>לשלוח לתיקון</button>
               <button className="btn ghost" onClick={() => setMode('view')}>חזרה</button>

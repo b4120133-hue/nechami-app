@@ -76,7 +76,7 @@ function UploadInner() {
     <>
       <TopBar title={role === 'admin' ? 'להעלות' : 'להעלות לאישור של נחמי'} />
       <main className="page">
-        {done && <p className="pill ok">{done}</p>}
+        {done && <p className="pill ok" role="status">{done}</p>}           {/* "עלה" מוכרז לקורא מסך */}
         <label className="field photo">הקובץ
           {file ? <span className="drop">📎 {file.name} · {(file.size / 1048576).toFixed(1)}MB</span> : <span className="drop">⬆️ לבחירת סרטון / תמונה</span>}
           <input type="file" accept="video/*,image/*,application/pdf" onChange={(e) => pick(e.target.files?.[0])} /></label>
@@ -88,9 +88,9 @@ function UploadInner() {
           </select></label>
         <label className="field">טקסט (לא חובה)<textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="מתכון, הסבר, פרטי קשר…" maxLength={5000} /></label>
         <label className="field">פרסום בתשלום? עד מתי להציג (לא חובה)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
-        {corners.error && <p className="err">לא הצלחנו לטעון את רשימת הפינות. בדקו שיש אינטרנט ונסו שוב</p>}
-        {pct !== null && <div className="progress"><i style={{ width: `${Math.round(pct * 100)}%` }} /><span>{Math.round(pct * 100)}%</span></div>}
-        {msg && <p className="err">{msg}</p>}
+        {corners.error && <p className="err" role="alert">לא הצלחנו לטעון את רשימת הפינות. בדקו שיש אינטרנט ונסו שוב</p>}
+        {pct !== null && <div className="progress" role="progressbar" aria-label="העלאה" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct * 100)}><i style={{ width: `${Math.round(pct * 100)}%` }} /><span>{Math.round(pct * 100)}%</span></div>} {/* פס התקדמות שקורא מסך מבין */}
+        {msg && <p className="err" role="alert">{msg}</p>}               {/* שגיאה מוכרזת */}
         {role === 'admin' ? (
           <div className="two">
             <button className="btn" disabled={pct !== null} onClick={() => go(true)}>לפרסם בקהילה</button>

@@ -13,6 +13,9 @@ export function LinkNotice() {
   useEffect(() => { if (msg?.ok) { const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); } }, [msg]); // הודעת הצלחה נעלמת לבד
   if (!msg) return null;
   return (
-    <p className={'note link-notice' + (msg.ok ? '' : ' err')} role="status" onClick={() => setMsg(null)}>{msg.text}</p>
+    <p className={'note link-notice' + (msg.ok ? '' : ' err')} role={msg.ok ? 'status' : 'alert'} onClick={() => setMsg(null)}> {/* שגיאה מוכרזת מיד */}
+      {msg.text}
+      <button type="button" aria-label="סגירת ההודעה" onClick={() => setMsg(null)}>✕</button> {/* סגירה גם במקלדת */}
+    </p>
   );
 }

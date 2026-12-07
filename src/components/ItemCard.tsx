@@ -6,7 +6,8 @@ import { isNew, thumbUrl } from '../lib/media';            // תמונה ממו�
 export function ItemCard({ item }: { item: Item }) {
   const thumb = thumbUrl(item);                            // כתובת התמונה (אם יש)
   return (
-    <Link to={`/i/${item.id}`} className="card" aria-label={item.title}> {/* לחיצה → מסך הפריט */}
+    <Link to={`/i/${item.id}`} className="card"                          // לחיצה → מסך הפריט
+      aria-label={[item.title, item.kind === 'video' && 'סרטון', isNew(item) && 'חדש'].filter(Boolean).join(', ')}> {/* קורא מסך שומע גם "סרטון" ו"חדש" */}
       {thumb ? (
         <div className="thumb" style={{ backgroundImage: `url("${thumb}")` }}> {/* תמונה כרקע (נטענת בעצלתיים) */}
           {isNew(item) && <span className="badge">חדש</span>}            {/* תגית "חדש" לשבוע */}

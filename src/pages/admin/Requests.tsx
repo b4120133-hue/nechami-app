@@ -40,7 +40,7 @@ function RequestsInner() {
       <main className="page">
         <div className="tabs">
           {([['new', 'חדשות'], ['handled', 'טופלו'], ['spam', 'ספאם']] as const).map(([k, l]) =>
-            <button key={k} className={'tab' + (k === status ? ' on' : '')} onClick={() => { if (k !== status) { setStatus(k); setList(null); setFailed(false); } }}>{l}</button>)} {/* לשונית חדשה → "טוען…" ולא הרשימה הקודמת */}
+            <button key={k} className={'tab' + (k === status ? ' on' : '')} aria-pressed={k === status} onClick={() => { if (k !== status) { setStatus(k); setList(null); setFailed(false); } }}>{l}</button>)} {/* לשונית חדשה → "טוען…"; הנבחרת מוכרזת */}
         </div>
         {failed ? <LoadFailed what="את הבקשות" onRetry={() => { setFailed(false); setTick((t) => t + 1); }} /> // לא הצלחנו לטעון
           : !list ? <p className="note">טוען…</p> : !list.length ? <p className="note">{EMPTY[status]}</p> :

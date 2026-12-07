@@ -1,10 +1,11 @@
 // התפריט (שלושת הפסים): נפתח מצד ימין. כל אחד רואה רק את מה ששלו – קהל, נחמי או עורך.
-import { useEffect, useState } from 'react';                               // כלים של React
+import { useEffect, useRef, useState } from 'react';                       // כלים של React
 import { Link } from 'react-router-dom';                                   // מעבר בין מסכים
 import { useAuth } from '../lib/auth';                                     // מי מחובר
 import { useCached } from '../lib/cache';                                  // הפינות מהזיכרון
 import { getCorners } from '../lib/api';                                   // הפינות מהמסד
 import { supabase } from '../lib/supabase';                                // לספירת "מחכה" ו"בקשות"
+import { useModal } from '../lib/useModal';                                // פוקוס פנימה, Esc, הקפאת המסך מאחור
 
 export const STUDIO_URL = 'https://b4120133-hue.github.io/nechami-studio/';  // הסטודיו הקיים (עד שיעבור פנימה)
 const CRM_URL = `${import.meta.env.BASE_URL}crm/`;                         // ניהול הלקוחות – בתוך המערכת, מחובר למסד
@@ -16,7 +17,7 @@ function A({ href, ico, children }: { href: string; ico: string; children: strin
   return <a href={href} className="m-item"><span aria-hidden>{ico}</span>{children}</a>;
 }
 function X({ href, ico, children }: { href: string; ico: string; children: string }) {   // קישור לאפליקציה הקיימת (נפתח בלשונית חדשה)
-  return <a href={href} className="m-item" target="_blank" rel="noopener"><span aria-hidden>{ico}</span>{children}<small>↗</small></a>;
+  return <a href={href} className="m-item" target="_blank" rel="noopener"><span aria-hidden>{ico}</span>{children}<small><span aria-hidden>↗</span><span className="sr-only">(נפתח בלשונית חדשה)</span></small></a>; // קורא מסך יודע שזה נפתח בחוץ
 }
 
 export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -35,17 +36,13 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
     return () => { alive = false; };
   }, [open, role]);
 
-  useEffect(() => {                                                        // Esc סוגר את התפריט (במחשב)
-    if (!open) return;
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    addEventListener('keydown', k);
-    return () => removeEventListener('keydown', k);
-  }, [open, onClose]);
+  const box = useRef<HTMLElement>(null);                                   // המגירה עצמה
+  useModal(open, box, onClose);                                            // פוקוס נכנס, Esc סוגר, הדף מאחור קפוא, ובסגירה חוזרים ל-☰
 
   return (
     <>
-      <div className={'m-shade' + (open ? ' on' : '')} onClick={onClose} aria-hidden />  {/* רקע כהה – לחיצה סוגרת */}
-      <nav className={'menu' + (open ? ' on' : '')} aria-label="תפריט" aria-hidden={!open} inert={!open}>
+      <div className={'m-shade' + (open ? ' on' : '')} onClick={onClose} aria-hidden data-modal-keep />  {/* רקע כהה – לחיצה סוגרת (לא קופא) */}
+      <nav ref={box} id="main-menu" tabIndex={-1} className={'menu' + (open ? ' on' : '')} aria-label="תפריט" aria-hidden={!open} inert={!open}> {/* מקבל פוקוס בפתיחה */}
         <div className="m-head">
           <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" />          {/* הלוגו של נחמי */}
           <div><b>הקהילה של נחמי</b>{role && <small>שלום {name ?? ''}</small>}</div>

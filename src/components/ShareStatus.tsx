@@ -36,8 +36,8 @@ export function ShareStatus({ item }: { item: Item }) {
       {file ? <button className="btn wide" onClick={share}>📲 לשתף עכשיו לסטטוס</button>
             : <button className="btn ghost wide" onClick={prepare} disabled={pct !== null}>
                 {pct === null ? '📲 להכין לסטטוס' : `מוריד… ${Math.round(pct * 100)}%`}</button>}
-      {file && <p className="small note">בחלון שנפתח: וואטסאפ ← הסטטוס שלי</p>}
-      {err && <p className="err">{err}</p>}
+      {file && <p className="small note" role="status">בחלון שנפתח: וואטסאפ ← הסטטוס שלי</p>} {/* "מוכן" מוכרז */}
+      {err && <p className="err" role="alert">{err}</p>}                 {/* שגיאה מוכרזת */}
     </div>
   );
 }

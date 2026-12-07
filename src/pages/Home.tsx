@@ -29,7 +29,9 @@ export default function Home() {
           onChange={(e) => setQ(e.target.value)}                  // מעדכן בכל הקלדה
           placeholder="🔍 מה מחפשים? מתכון, קופון, שידוך…"        // רמז
           aria-label="חיפוש בכל האפליקציה"
+          enterKeyHint="search"                                   // במקלדת של הטלפון: כפתור "חיפוש"
         />
+        <p className="sr-only" role="status">{searching && results.data ? `נמצאו ${results.data.length} תוצאות` : ''}</p> {/* קורא מסך שומע כמה נמצאו */}
 
         {searching ? (                                            // ----- מצב חיפוש -----
           <section>
