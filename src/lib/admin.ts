@@ -101,3 +101,33 @@ export async function stats(days = 30) {                                   // כ
   }
   return { byDay, byItem };
 }
+
+// ---------- צוות: מי בפנים, מה מותר לו, וקישור כניסה בוואטסאפ ----------
+export interface Member { email: string; display_name: string; role: 'admin' | 'editor'; can_crm: boolean; joined: boolean; last_seen: string | null } // איש צוות אחד
+export const NO_EMAIL = '@team.nechami.app';                               // סיומת ל"מייל" פנימי למי שאין לו מייל (לא נשלח אליו כלום)
+
+export async function team(): Promise<Member[]> {                          // רשימת הצוות (כל איש צוות רואה)
+  const { data, error } = await supabase.rpc('team');
+  if (error) throw error;
+  return (data ?? []) as Member[];
+}
+export async function saveMember(m: Pick<Member, 'email' | 'display_name' | 'role' | 'can_crm'>) { // הוספה / עדכון (רק נחמי – המסד בודק)
+  const { error } = await supabase.from('staff_invites').upsert({ ...m, email: m.email.trim().toLowerCase() });
+  if (error) throw new Error('השמירה לא הצליחה' + (error.code === '42501' ? ' – רק נחמי יכולה לשנות את הצוות' : ''));
+}
+export async function removeMember(email: string) {                        // הסרה מהצוות (מאבד גישה מיד)
+  const { data, error } = await supabase.from('staff_invites').delete().eq('email', email).select('email'); // מחזיר מה נמחק בפועל
+  if (error || !data?.length) throw new Error('ההסרה לא הצליחה – רק נחמי יכולה לשנות את הצוות'); // אין הרשאה = לא נמחק כלום
+}
+export function newTeamEmail() {                                           // "מייל" פנימי חדש למי שנכנס רק בוואטסאפ
+  return 'm' + crypto.randomUUID().slice(0, 8) + NO_EMAIL;
+}
+export async function loginLink(email: string): Promise<{ link: string; name: string }> { // קישור כניסה חד-פעמי (נוצר בשרת)
+  const back = location.origin + location.pathname;                        // חוזר לאותה אפליקציה שממנה ביקשו
+  const { data, error } = await supabase.functions.invoke('staff-link', { body: { email, back } });
+  if (error) {                                                             // השרת סירב – מציגים את הסיבה שלו
+    const why = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    throw new Error(why?.error ?? 'לא הצלחנו ליצור קישור');
+  }
+  return data;
+}

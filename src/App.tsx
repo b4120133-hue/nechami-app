@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';                          // טעינת �
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'; // ניתוב לפי # (עובד ב-GitHub Pages בלי הגדרות)
 import Home from './pages/Home';                                 // הבית נטען מיד – הוא המסך הראשון
 import { AuthProvider } from './lib/auth';                       // מי מחובר (קהל / נחמי / עורך)
+import { LinkNotice } from './components/LinkNotice';           // הודעה כשקישור כניסה ישן
 
 const CornerPage = lazy(() => import('./pages/CornerPage'));    // מסך פינה
 const ItemPage = lazy(() => import('./pages/ItemPage'));        // מסך פריט
@@ -15,11 +16,13 @@ const Upload = lazy(() => import('./pages/admin/Upload'));      // להעלות 
 const Library = lazy(() => import('./pages/admin/Library'));    // ספרייה (צוות)
 const Requests = lazy(() => import('./pages/admin/Requests'));  // בקשות מהקהל (נחמי)
 const Stats = lazy(() => import('./pages/admin/Stats'));        // כמה נכנסו (נחמי)
+const Team = lazy(() => import('./pages/admin/Team'));          // צוות + קישורי כניסה בוואטסאפ
 
 export default function App() {
   return (
     <AuthProvider>
       <HashRouter>
+        <LinkNotice />
         <Suspense fallback={<p className="note">טוען…</p>}>       {/* מה מוצג בשבריר השנייה של הטעינה */}
           <Routes>
             <Route path="/" element={<Home />} />                  {/* בית */}
@@ -35,6 +38,7 @@ export default function App() {
             <Route path="/admin/library" element={<Library />} />
             <Route path="/admin/requests" element={<Requests />} />
             <Route path="/admin/stats" element={<Stats />} />
+            <Route path="/admin/team" element={<Team />} />          {/* צוות */}
             <Route path="*" element={<Navigate to="/" replace />} /> {/* כל כתובת אחרת → בית */}
           </Routes>
         </Suspense>

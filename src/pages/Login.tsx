@@ -34,6 +34,7 @@ export default function Login() {
       <TopBar title="כניסת צוות" />
       <main className="page">
         <form onSubmit={go} className="login">
+          <p className="note small">קיבלת קישור כניסה בוואטסאפ? פשוט לוחצים עליו – ונכנסים. אפשר גם להיכנס עם מייל:</p> {/* הדרך הרגילה: קישור ממסך "צוות" */}
           <label className="field">המייל שלך
             <input type="email" required autoComplete="email" dir="ltr" value={email} disabled={step === 'code'}
               onChange={(e) => setEmail(e.target.value)} /></label>

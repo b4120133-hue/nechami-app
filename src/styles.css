@@ -210,3 +210,15 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } } /* מכבד מי שלא רוצה אנימציות */
 .share-status { margin: 10px 0; display: grid; gap: 6px; }                /* כפתור "לשתף לסטטוס" */
+
+/* ---------- צוות ---------- */
+.team { list-style: none; padding: 0; margin: 12px 0 16px; }                  /* רשימת הצוות */
+.team li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: var(--radius); background: var(--card); border: 1px solid #ffffff1a; } /* שורה לאדם */
+.team li > div:first-child { display: grid; gap: 2px; }                     /* שם + פרטים */
+.team small { color: var(--muted); font-size: 13px; }                       /* פרטים קטנים */
+.team .req-actions { margin-top: 0; }                                        /* כפתורים בשורה */
+.team-link { padding: 14px; margin: 12px 0; overflow: visible; }            /* הקישור המוכן */
+.team-link p { margin: 0; }
+label.choice { grid-template-columns: auto 1fr; align-items: center; gap: 10px; margin-bottom: 14px; } /* תיבת סימון בטופס */
+label.choice input { width: 22px; height: 22px; }
+.link-notice { position: fixed; top: calc(64px + env(safe-area-inset-top)); inset-inline: 12px; z-index: 70; padding: 10px 14px; border-radius: 14px; background: var(--deep); border: 1px solid var(--gold-soft); text-align: center; } /* הודעה אחרי כניסה מקישור */
