@@ -45,7 +45,7 @@ function TeamInner() {
             <p><b>קישור כניסה ל{link.name} מוכן</b><br /><small>עובד פעם אחת, במשך שעה</small></p>
             <div className="req-actions">
               <a className="btn small" target="_blank" rel="noopener"
-                href={`https://wa.me/?text=${encodeURIComponent(`${link.name}, זה הקישור שלך לכניסה לניהול "הקהילה של נחמי". לוחצים פעם אחת – ונכנסים:\n${link.link}`)}`}>שליחה בוואטסאפ</a>
+                href={`https://wa.me/?text=${encodeURIComponent(`${link.name}, זה הקישור שלך לכניסה לניהול "הקהילה של נחמי". לוחצים פעם אחת – ונכנסים:\n${link.link}\n\n(אייפון עם האפליקציה מותקנת על המסך: לא ללחוץ – לחיצה ארוכה על הקישור ← העתקה, ואז באפליקציה: ☰ ← כניסת צוות ← להדביק)`)}`}>שליחה בוואטסאפ</a>
               <button className="btn ghost small" onClick={() => navigator.clipboard.writeText(link.link).then(() => setMsg('הקישור הועתק'), () => setMsg('לא הצלחנו להעתיק'))}>העתקה</button>
               <button className="btn ghost small" onClick={() => setLink(null)}>סגירה</button>
             </div>

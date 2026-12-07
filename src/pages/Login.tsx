@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';                     // כלי�
 import { Navigate } from 'react-router-dom';                          // מחובר כבר → הביתה
 import { TopBar } from '../components/TopBar';                        // הפס העליון
 import { useAuth } from '../lib/auth';                               // מי מחובר
-import { sendLoginCode, verifyLoginCode } from '../lib/login';        // קוד במייל
+import { loginWithPastedLink, sendLoginCode, verifyLoginCode } from '../lib/login'; // קוד במייל / קישור מודבק
 
 export default function Login() {
   const { session, role, ready } = useAuth();                         // האם כבר מחוברים
@@ -46,7 +46,30 @@ export default function Login() {
           <button className="btn wide" disabled={busy}>{busy ? 'רגע…' : step === 'email' ? 'שליחת מייל כניסה' : 'כניסה עם קוד'}</button>
           {step === 'code' && <button type="button" className="link" onClick={() => { setStep('email'); setMsg(null); }}>מייל אחר / קוד חדש</button>}
         </form>
+        <PasteLink />                                                    {/* אייפון: האפליקציה על המסך לא נפתחת מהקישור */}
       </main>
     </>
+  );
+}
+
+function PasteLink() {                                                  // "הדבקת קישור כניסה"
+  const [open, setOpen] = useState(false);                              // פתוח?
+  const [msg, setMsg] = useState<string | null>(null);                  // שגיאה
+  const [busy, setBusy] = useState(false);                              // עובד עכשיו?
+  async function go(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setBusy(true); setMsg(null);
+    try { await loginWithPastedLink(String(new FormData(e.currentTarget).get('link') ?? '')); } // הצליח → המסך מתחלף לבד
+    catch (x) { setMsg((x as Error).message); }
+    finally { setBusy(false); }
+  }
+  if (!open) return <p className="login"><button className="link" onClick={() => setOpen(true)}>אייפון עם האפליקציה על המסך? להדביק כאן את הקישור</button></p>;
+  return (
+    <form onSubmit={go} className="login">
+      <p className="note small">בוואטסאפ לא לוחצים על הקישור (הוא נפתח ב-Safari ונגמר). לוחצים עליו לחיצה ארוכה ← "העתקה", ומדביקים כאן:</p>
+      <label className="field">הקישור מהוואטסאפ
+        <input name="link" required dir="ltr" autoComplete="off" /></label>
+      {msg && <p className="note err" role="alert">{msg}</p>}
+      <button className="btn wide" disabled={busy}>{busy ? 'רגע…' : 'כניסה עם הקישור'}</button>
+    </form>
   );
 }
