@@ -1,0 +1,63 @@
+// מי מחובר: קהל (לא מחובר), נחמי (מנהלת) או עורך. כל מסך שואל מכאן – לא מהמסד ישירות.
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'; // כלים של React
+import type { Session } from '@supabase/supabase-js';                       // תיאור "חיבור" של Supabase
+import { supabase } from './supabase';                                      // החיבור למסד
+
+export type Role = 'admin' | 'editor' | null;                                // מנהלת / עורך / קהל
+
+interface AuthState {
+  session: Session | null;                                                  // החיבור (ריק = קהל)
+  role: Role;                                                               // התפקיד בצוות
+  name: string | null;                                                      // השם שמוצג
+  ready: boolean;                                                           // האם כבר בדקנו
+  asPublic: boolean;                                                        // "לראות כמו הקהל" פעיל?
+  setAsPublic: (v: boolean) => void;                                        // הדלקה/כיבוי של "כמו הקהל"
+  signOut: () => Promise<void>;                                             // יציאה
+}
+
+const Ctx = createContext<AuthState | null>(null);                          // "צינור" שמעביר את המידע לכל המסכים
+const AS_PUBLIC_KEY = 'nm2:asPublic';                                       // איפה נשמרת הבחירה "כמו הקהל"
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);             // החיבור הנוכחי
+  const [checked, setChecked] = useState(false);                            // האם כבר בדקנו אם מחוברים
+  const [staff, setStaff] = useState<{ uid: string; role: Role; name: string | null } | null>(null); // התפקיד (ולמי הוא שייך)
+  const [asPublic, setAsPublicState] = useState(() => localStorage.getItem(AS_PUBLIC_KEY) === '1'); // נזכר בבחירה הקודמת
+
+  useEffect(() => {                                                         // פעם אחת בפתיחה:
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setChecked(true); }); // האם כבר מחוברים?
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s)); // מאזינים לכניסה/יציאה
+    return () => data.subscription.unsubscribe();                           // מפסיקים להאזין ביציאה
+  }, []);
+
+  useEffect(() => {                                                         // כשמישהו מתחבר:
+    if (!session) return;                                                   // לא מחובר = קהל, אין מה לבדוק
+    let alive = true;                                                       // מגן מעדכון מאוחר
+    const uid = session.user.id;                                            // מי זה
+    supabase.from('staff').select('role,display_name').eq('user_id', uid).maybeSingle() // מה התפקיד שלי?
+      .then(({ data }) => { if (alive) setStaff({ uid, role: (data?.role as Role) ?? null, name: data?.display_name ?? null }); }); // לא ברשימה = כמו קהל
+    return () => { alive = false; };
+  }, [session]);
+
+  const mine = session && staff?.uid === session.user.id ? staff : null;    // התפקיד רק אם הוא של המחובר הנוכחי
+  const ready = checked && (!session || !!mine);                            // סיימנו לבדוק הכול
+
+  const setAsPublic = (v: boolean) => {                                     // מחליפים מצב "כמו הקהל"
+    setAsPublicState(v);                                                    // מעדכנים מסך
+    try { localStorage.setItem(AS_PUBLIC_KEY, v ? '1' : '0'); } catch { /* לא קריטי */ } // ונזכרים בפעם הבאה
+  };
+
+  const signOut = async () => { await supabase.auth.signOut(); setAsPublic(false); }; // יציאה מהחשבון
+
+  return (
+    <Ctx.Provider value={{ session, role: mine?.role ?? null, name: mine?.name ?? null, ready, asPublic, setAsPublic, signOut }}>
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+export function useAuth() {                                                 // כל מסך: const { role } = useAuth()
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useAuth מחוץ ל-AuthProvider');                   // הגנה מטעות בקוד
+  return v;
+}

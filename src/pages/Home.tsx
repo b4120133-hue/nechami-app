@@ -64,7 +64,7 @@ export default function Home() {
             {corners.error && !corners.data && <p className="note">אין חיבור כרגע. נסו שוב בעוד רגע</p>} {/* תקלה ואין גיבוי */}
 
             <h2 className="section-title">רוצים לפרסם?</h2>
-            <Link to="/advertise" className="btn wide">📣 בקשת פרסום בקהילה</Link>  {/* טופס פרסום */}
+            <Link to="/publish" className="btn wide">📣 פרסום בקהילה</Link>  {/* כל הטפסים */}
           </>
         )}
       </main>

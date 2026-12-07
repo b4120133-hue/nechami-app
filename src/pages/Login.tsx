@@ -1,0 +1,51 @@
+// כניסת צוות: מכניסים מייל, מקבלים קוד של 6 ספרות למייל, מקלידים – ונכנסים. בלי סיסמאות לזכור.
+import { useState, type FormEvent } from 'react';                     // כלים של React
+import { Navigate } from 'react-router-dom';                          // מחובר כבר → הביתה
+import { TopBar } from '../components/TopBar';                        // הפס העליון
+import { useAuth } from '../lib/auth';                               // מי מחובר
+import { sendLoginCode, verifyLoginCode } from '../lib/login';        // קוד במייל
+
+export default function Login() {
+  const { session, role, ready } = useAuth();                         // האם כבר מחוברים
+  const [email, setEmail] = useState('');                             // המייל
+  const [step, setStep] = useState<'email' | 'code'>('email');        // שלב: מייל או קוד
+  const [busy, setBusy] = useState(false);                            // עובד עכשיו?
+  const [msg, setMsg] = useState<string | null>(null);                // הודעה
+
+  if (ready && session) {                                             // כבר מחוברים:
+    return role ? <Navigate to="/" replace /> : (                     // מהצוות → הביתה
+      <><TopBar title="כניסת צוות" /><main className="page"><p className="note">המייל הזה עוד לא ברשימת הצוות. בקשו מנחמי להוסיף אותו</p></main></>
+    );
+  }
+
+  async function go(e: FormEvent<HTMLFormElement>) {                  // לחיצה על הכפתור
+    e.preventDefault();
+    const code = String(new FormData(e.currentTarget).get('code') ?? ''); // הקוד (בשלב 2)
+    setBusy(true); setMsg(null);
+    try {
+      if (step === 'email') { await sendLoginCode(email); setStep('code'); setMsg('שלחנו קוד למייל. מקלידים אותו כאן'); } // שלב 1
+      else await verifyLoginCode(email, code);                         // שלב 2 – אם נכון, נכנסים אוטומטית
+    } catch (x) { setMsg((x as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <>
+      <TopBar title="כניסת צוות" />
+      <main className="page">
+        <form onSubmit={go} className="login">
+          <label className="field">המייל שלך
+            <input type="email" required autoComplete="email" dir="ltr" value={email} disabled={step === 'code'}
+              onChange={(e) => setEmail(e.target.value)} /></label>
+          {step === 'code' && (
+            <label className="field">הקוד מהמייל
+              <input name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" dir="ltr" autoFocus /></label>
+          )}
+          {msg && <p className="note small" role="status">{msg}</p>}
+          <button className="btn wide" disabled={busy}>{busy ? 'רגע…' : step === 'email' ? 'שליחת קוד' : 'כניסה'}</button>
+          {step === 'code' && <button type="button" className="link" onClick={() => { setStep('email'); setMsg(null); }}>מייל אחר / קוד חדש</button>}
+        </form>
+      </main>
+    </>
+  );
+}

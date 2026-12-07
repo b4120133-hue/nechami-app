@@ -1,0 +1,58 @@
+// העלאת קבצים לגוגל דרייב מתוך האפליקציה. הקוד הועבר מאפליקציית הספרייה של יודי (אותו חיבור, אותו מפתח Google).
+// הקבצים הגדולים (סרטונים) נשארים בדרייב; במסד נשמר רק "הקישור" אליהם.
+
+const CLIENT_ID = '927937584842-r10vtf6s84u2lmfrt78j24dc3elvqn4l.apps.googleusercontent.com'; // החיבור הקיים של יודי ל-Google (ציבורי, לא סוד)
+const SCOPE = 'https://www.googleapis.com/auth/drive';                     // הרשאה לדרייב (כמו בספרייה הקיימת)
+
+type TokenClient = { requestAccessToken: (o?: { prompt?: string }) => void; callback: (r: { access_token?: string; expires_in?: number; error?: string }) => void };
+declare global { interface Window { google?: { accounts: { oauth2: { initTokenClient: (c: object) => TokenClient } } } } } // תיאור הספרייה של Google
+
+let token: { value: string; until: number } | null = null;                 // "כרטיס כניסה" לדרייב (בזיכרון בלבד)
+let client: TokenClient | null = null;                                     // מנהל ההתחברות של Google
+
+function loadGis(): Promise<void> {                                        // טוען את ספריית ההתחברות של Google (פעם אחת)
+  if (window.google?.accounts) return Promise.resolve();                   // כבר טעון
+  return new Promise((ok, fail) => {
+    const s = document.createElement('script');                            // מוסיפים את הסקריפט לדף
+    s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = () => ok(); s.onerror = () => fail(new Error('אין חיבור ל-Google כרגע'));
+    document.head.appendChild(s);
+  });
+}
+
+export async function driveToken(): Promise<string> {                      // מבקש מ-Google אישור לדרייב (חלון קופץ בפעם הראשונה)
+  if (token && token.until > Date.now() + 60_000) return token.value;      // יש כרטיס בתוקף → משתמשים בו
+  await loadGis();
+  return new Promise((ok, fail) => {
+    client ??= window.google!.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: () => {} }); // יוצרים פעם אחת
+    client.callback = (r) => {                                             // מה עושים כש-Google עונה
+      if (!r.access_token) return fail(new Error('לא התקבל אישור מ-Google'));
+      token = { value: r.access_token, until: Date.now() + (r.expires_in ?? 3000) * 1000 }; // שומרים עד שפג
+      ok(r.access_token);
+    };
+    client.requestAccessToken({ prompt: token ? '' : 'select_account' });  // פותח את חלון Google
+  });
+}
+
+export async function uploadToDrive(                                       // העלאת קובץ לתיקייה בדרייב, עם אחוזי התקדמות
+  file: Blob, name: string, folderId: string, onProgress?: (p: number) => void,
+): Promise<{ id: string; mimeType: string; size: number }> {
+  const t = await driveToken();                                            // כרטיס כניסה
+  const type = file.type || 'application/octet-stream';                    // סוג הקובץ
+  const init = await fetch(                                                // שלב 1: "אני עומד להעלות קובץ כזה"
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,mimeType,size',
+    { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json; charset=UTF-8',
+      'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(file.size) },
+      body: JSON.stringify({ name, parents: [folderId] }) });              // שם + לאיזו תיקייה
+  if (init.status === 401) { token = null; return uploadToDrive(file, name, folderId, onProgress); } // כרטיס פג → שוב
+  if (!init.ok) throw new Error('הדרייב לא אישר את ההעלאה (' + init.status + ')');
+  const loc = init.headers.get('Location')!;                               // הכתובת שאליה שולחים את הקובץ עצמו
+  return new Promise((ok, fail) => {                                       // שלב 2: שולחים את הקובץ (עם התקדמות)
+    const x = new XMLHttpRequest();
+    x.open('PUT', loc); x.setRequestHeader('Content-Type', type);
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); }; // אחוזים
+    x.onload = () => (x.status < 300 ? ok(JSON.parse(x.responseText)) : fail(new Error('ההעלאה נכשלה (' + x.status + ')')));
+    x.onerror = () => fail(new Error('הרשת נפלה באמצע. נסו שוב'));
+    x.send(file);
+  });
+}

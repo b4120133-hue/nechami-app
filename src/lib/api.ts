@@ -1,8 +1,9 @@
 // כל הקריאות למסד במקום אחד. מסך לא מדבר עם המסד ישירות – רק דרך הפונקציות כאן.
 import { supabase } from './supabase';                                     // החיבור למסד
-import type { AdRequest, Corner, Item } from './types';                    // תיאורי הנתונים
+import type { Corner, Item } from './types';                               // תיאורי הנתונים
+import type { RequestKind, Values } from './forms';                         // סוגי הטפסים
 
-const ITEM_FIELDS = 'id,corner_id,advertiser_id,title,kind,body,url,drive_file_id,mime,size_bytes,duration_s,thumb_path,status,source,created_by,published_at,created_at,updated_at'; // רק השדות שצריך (בלי אינדקס החיפוש)
+const ITEM_FIELDS = 'id,corner_id,advertiser_id,title,kind,body,url,drive_file_id,mime,size_bytes,duration_s,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to'; // רק השדות שצריך (בלי אינדקס החיפוש)
 
 export async function getCorners(): Promise<Corner[]> {                    // כל הפינות הגלויות
   const { data, error } = await supabase.from('corners').select('*').order('sort'); // לפי הסדר שנקבע
@@ -46,7 +47,25 @@ export async function searchItems(q: string): Promise<Item[]> {             // �
   return (data ?? []) as Item[];
 }
 
-export async function sendAdRequest(req: AdRequest): Promise<void> {        // שליחת בקשת פרסום מהקהל
-  const { error } = await supabase.from('ad_requests').insert(req);         // נשמר במסד (הקהל לא יכול לקרוא)
-  if (error) throw new Error('השליחה לא הצליחה – בדקו את מספר הטלפון ונסו שוב'); // הודעה ברורה
+export async function sendRequest(r: {                                      // שליחת טופס מהקהל (כל סוג)
+  kind: RequestKind; name: string; phone: string; data: Values; photo?: Blob | null;
+}): Promise<void> {
+  let photo_path: string | null = null;                                     // איפה נשמרה התמונה (אם יש)
+  if (r.photo) {                                                            // יש תמונה → קודם מעלים אותה
+    photo_path = `req/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`; // שם ייחודי לפי תאריך
+    const up = await supabase.storage.from('request-photos').upload(photo_path, r.photo, { contentType: 'image/jpeg' }); // לאחסון הסגור
+    if (up.error) throw new Error('העלאת התמונה לא הצליחה. נסו שוב');       // נכשל → לא שולחים חצי בקשה
+  }
+  const { error } = await supabase.from('requests').insert({                // שומרים את הבקשה (הקהל לא יכול לקרוא אותה)
+    kind: r.kind, name: r.name.trim(), phone: r.phone.replace(/[^\d+]/g, ''), data: r.data, photo_path,
+  });
+  if (error) throw new Error(error.message.includes('יותר מדי') ? error.message : 'השליחה לא הצליחה – בדקו את מספר הטלפון ונסו שוב'); // הודעה ברורה
+}
+
+const seen = new Set<string>();                                             // מה כבר נספר בביקור הזה
+export function track(itemId?: string) {                                    // "נכנסו לאפליקציה" / "צפו בפריט"
+  const key = itemId ?? 'open';                                             // מה סופרים
+  try { if (sessionStorage.getItem('nm2:t:' + key)) return; sessionStorage.setItem('nm2:t:' + key, '1'); } // פעם אחת לביקור
+  catch { if (seen.has(key)) return; seen.add(key); }                       // (אם הזיכרון חסום – בזיכרון הדף)
+  supabase.rpc('track', itemId ? { p_item: itemId } : {}).then(() => {}, () => {}); // שולחים ולא מחכים – לא מאט כלום
 }

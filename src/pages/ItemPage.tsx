@@ -2,12 +2,14 @@
 import { useParams } from 'react-router-dom';                   // מזהה הפריט מהכתובת
 import { TopBar } from '../components/TopBar';                  // הפס העליון
 import { useCached } from '../lib/cache';                       // טעינה מהירה
-import { getItem } from '../lib/api';                           // קריאה למסד
+import { getItem, track } from '../lib/api';                    // קריאה למסד + ספירת צפייה
+import { useEffect } from 'react';                              // פעולה כשהמסך נפתח
 import { playerUrl, thumbUrl } from '../lib/media';             // כתובות נגן ותמונה
 
 export default function ItemPage() {
   const { id = '' } = useParams();                              // מזהה הפריט
   const { data: item, loading } = useCached(`i:${id}`, () => getItem(id)); // הפריט (מיידי אם כבר נצפה)
+  useEffect(() => { if (id) track(id); }, [id]);                // סופרים צפייה (פעם אחת לביקור)
 
   if (!item) {                                                  // עוד לא נטען / לא קיים
     return (<><TopBar title="" /><p className="note">{loading ? 'טוען…' : 'הפריט לא נמצא או שהוסר'}</p></>);
@@ -37,7 +39,7 @@ export default function ItemPage() {
         {item.kind === 'link' && item.url && (
           <a className="btn wide" style={{ marginTop: 14 }} href={item.url} target="_blank" rel="noopener">לפתיחת הקישור</a> // קישור חיצוני
         )}
-        <button className="btn ghost wide" style={{ marginTop: 16 }} onClick={share}>💬 לשתף</button> {/* שיתוף */}
+        <button className="btn ghost wide" style={{ marginTop: 16 }} onClick={share}>💬 לשתף לחברה</button> {/* שיתוף */}
       </main>
     </>
   );

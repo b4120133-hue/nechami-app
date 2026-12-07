@@ -1,0 +1,114 @@
+// "ספרייה": כל התוכן, בכל השלבים. נחמי משנה שם, מעבירה פינה, קובעת תאריך סיום, מפרסמת או מורידה.
+// עורך רואה כאן רק את מה שהוא שלח, ואת ההערה של נחמי אם הוחזר לתיקון.
+import { useEffect, useMemo, useState } from 'react';                      // כלים של React
+import { TopBar } from '../../components/TopBar';
+import { StaffOnly } from '../../components/StaffOnly';
+import { useAuth } from '../../lib/auth';
+import { useCached } from '../../lib/cache';
+import { getCorners } from '../../lib/api';
+import { lastNotes, listItems, updateItem } from '../../lib/admin';
+import { thumbUrl } from '../../lib/media';
+import { useDebounced } from '../../lib/useDebounced';
+import type { Item, ItemStatus } from '../../lib/types';
+
+const TABS: [string, ItemStatus[]][] = [                                    // לשוניות סינון
+  ['הכול', []], ['בקהילה', ['published']], ['מחכה', ['pending_review']], ['לתיקון', ['changes_requested']],
+  ['בספרייה בלבד', ['draft']], ['הורד', ['archived']],
+];
+const STATUS_LABEL: Record<ItemStatus, string> = {                  // שם השלב בעברית
+  published: 'בקהילה', pending_review: 'מחכה לאישור', changes_requested: 'הוחזר לתיקון', draft: 'בספרייה', archived: 'הורד מהקהילה',
+};
+
+export default function Library() {
+  return <StaffOnly><LibraryInner /></StaffOnly>;
+}
+
+function LibraryInner() {
+  const { role, session } = useAuth();
+  const admin = role === 'admin';
+  const corners = useCached('corners', getCorners);
+  const [tab, setTab] = useState(0);                                       // איזו לשונית
+  const [q, setQ] = useState('');                                          // חיפוש
+  const term = useDebounced(q, 300);
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});          // הערות תיקון
+  const [edit, setEdit] = useState<Item | null>(null);                     // פריט בעריכה
+  const [tick, setTick] = useState(0);
+  const cname = (id: string | null) => corners.data?.find((c) => c.id === id)?.title ?? 'בלי פינה';
+
+  useEffect(() => {                                                        // טעינה לפי סינון/חיפוש
+    let alive = true;
+    listItems({ status: TABS[tab][1], q: term, mine: admin ? undefined : session?.user.id })
+      .then(async (list) => { if (!alive) return; setItems(list); setNotes(await lastNotes(list.filter((i) => i.status === 'changes_requested').map((i) => i.id))); },
+            () => alive && setItems([]));
+    return () => { alive = false; };
+  }, [tab, term, admin, session, tick]);
+
+  return (
+    <>
+      <TopBar title={admin ? 'ספרייה' : 'מה שלחתי'} />
+      <main className="page">
+        <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 חיפוש לפי שם" />
+        <div className="tabs">{TABS.map(([l], i) => <button key={l} className={'tab' + (i === tab ? ' on' : '')} onClick={() => setTab(i)}>{l}</button>)}</div>
+        {!items ? <p className="note">טוען…</p> : !items.length ? <p className="note">אין כאן פריטים</p> : (
+          <div className="rows">
+            {items.map((it) => {
+              const expired = it.expires_at && new Date(it.expires_at) < new Date();
+              return (
+                <button key={it.id} className="row" onClick={() => admin && setEdit(it)} disabled={!admin}>
+                  <span className="r-thumb" style={{ backgroundImage: thumbUrl(it) ? `url("${thumbUrl(it)}")` : undefined }} />
+                  <span className="r-text"><b>{it.title}</b>
+                    <small>{cname(it.corner_id)} · <i className={'st ' + it.status}>{STATUS_LABEL[it.status]}</i>
+                      {it.expires_at && <> · {expired ? 'הסתיים' : 'עד'} {new Date(it.expires_at).toLocaleDateString('he-IL')}</>}</small>
+                    {notes[it.id] && <small className="fixnote">הערת נחמי: {notes[it.id]}</small>}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </main>
+      {edit && <Edit item={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); setTick((t) => t + 1); }} />}
+    </>
+  );
+}
+
+function Edit({ item, onClose, onSaved }: { item: Item; onClose: () => void; onSaved: () => void }) { // חלון עריכה (נחמי)
+  const corners = useCached('corners', getCorners);
+  const options = useMemo(() => {
+    const all = corners.data ?? [];
+    return all.filter((c) => !c.parent_id).flatMap((p) => [p, ...all.filter((c) => c.parent_id === p.id)]);
+  }, [corners.data]);
+  const [title, setTitle] = useState(item.title);
+  const [corner, setCorner] = useState(item.corner_id ?? '');
+  const [until, setUntil] = useState(item.expires_at ? item.expires_at.slice(0, 10) : '');
+  const [err, setErr] = useState<string | null>(null);
+
+  async function save(status?: ItemStatus) {                               // שמירה (ואולי שינוי שלב)
+    try {
+      await updateItem(item.id, { title: title.trim(), corner_id: corner || null,
+        expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null, ...(status ? { status } : {}) });
+      onSaved();
+    } catch (e) { setErr((e as Error).message); }
+  }
+
+  return (
+    <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="sheet" role="dialog" aria-label="עריכה">
+        <div className="sheet-head"><b>עריכה</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
+        <label className="field">שם<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        <label className="field">פינה<select value={corner} onChange={(e) => setCorner(e.target.value)}>
+          <option value="">בלי פינה</option>
+          {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}</select></label>
+        <label className="field">עד מתי להציג (לפרסום בתשלום)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+        {err && <p className="err">{err}</p>}
+        <button className="btn wide" onClick={() => save()}>שמירה</button>
+        <div className="two" style={{ marginTop: 10 }}>
+          {item.status !== 'published'
+            ? <button className="btn ghost" onClick={() => save('published')}>לפרסם בקהילה</button>
+            : <button className="btn ghost" onClick={() => save('archived')}>להוריד מהקהילה</button>}
+          {item.status !== 'draft' && <button className="btn ghost" onClick={() => save('draft')}>להחזיר לספרייה</button>}
+        </div>
+      </div>
+    </div>
+  );
+}

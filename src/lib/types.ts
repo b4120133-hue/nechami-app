@@ -35,28 +35,18 @@ export interface Item {             // פריט (סרטון/תמונה/מתכו�
   published_at: string | null;      // פורסם ב-
   created_at: string;               // נוצר ב-
   updated_at: string;               // עודכן ב-
+  expires_at: string | null;        // עד מתי מוצג (פרסום בתשלום); ריק = תמיד
+  published_to: string[];           // לאן פורסם (קהילה/פייסבוק/אינסטגרם/סטטוס)
 }
 
-export interface AdRequest {        // בקשת פרסום מהקהל
-  id?: string;                      // מזהה (נוצר לבד)
+export interface PublicRequest {    // בקשה מהקהל (טופס)
+  id: string;                       // מזהה
+  kind: string;                     // איזה טופס
   name: string;                     // שם
   phone: string;                    // טלפון
-  business?: string | null;         // עסק
-  message?: string | null;          // הודעה
-}
-
-type Table<Row, Insert = Partial<Row>> = { Row: Row; Insert: Insert; Update: Partial<Row>; Relationships: [] }; // תבנית לטבלה
-
-export interface Database {         // המבנה ש-Supabase מצפה לו
-  public: {
-    Tables: {
-      corners: Table<Corner>;       // פינות
-      items: Table<Item>;           // פריטים
-      ad_requests: Table<AdRequest, AdRequest>; // בקשות פרסום
-    };
-    Views: Record<string, never>;
-    Functions: Record<string, never>;
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
-  };
+  data: Record<string, unknown>;    // שאר השדות
+  photo_path: string | null;        // תמונה מצורפת
+  for_shabbat: string | null;       // לערכת שבת: לאיזו שבת
+  status: 'new' | 'handled' | 'spam'; // מצב טיפול
+  created_at: string;               // מתי נשלח
 }
