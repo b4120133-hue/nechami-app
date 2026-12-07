@@ -5,6 +5,13 @@ import { StaffOnly } from '../../components/StaffOnly';
 import { listRequests, photoUrl, setRequestStatus } from '../../lib/admin';
 import { ILS, KIND_LABEL, type RequestKind } from '../../lib/forms';
 import type { PublicRequest } from '../../lib/types';
+import { LoadFailed } from '../../components/LoadFailed';              // הודעת "לא הצלחנו לטעון"
+
+const EMPTY = {                                                            // מה כתוב כשלשונית ריקה
+  new: 'אין בקשות חדשות כרגע 🌿 כשמישהו ישלח טופס, הוא יופיע כאן',
+  handled: 'עוד אין כאן בקשות. מה שתסמני "✓ טופל" יעבור לכאן',
+  spam: 'אין כאן כלום 👍',
+} as const;
 
 const FIELD_LABEL: Record<string, string> = {                              // שמות שדות בעברית (לתצוגה)
   months: 'חודשים', photo_shoot: 'צילום סושיאל', coverage: 'הגעה לסיקור', extras: 'תוספות', graphics: 'גרפיקה', text: 'פרטים',
@@ -20,7 +27,12 @@ function RequestsInner() {
   const [status, setStatus] = useState<'new' | 'handled' | 'spam'>('new');  // לשונית
   const [list, setList] = useState<PublicRequest[] | null>(null);
   const [tick, setTick] = useState(0);
-  useEffect(() => { listRequests(status).then(setList, () => setList([])); }, [status, tick]);
+  const [failed, setFailed] = useState(false);                             // הטעינה נכשלה?
+  useEffect(() => {                                                        // טוען את הלשונית
+    let alive = true;                                                      // מגן: תשובה של לשונית קודמת לא דורסת את החדשה
+    listRequests(status).then((v) => { if (alive) { setList(v); setFailed(false); } }, () => alive && setFailed(true)); // נכשל → הודעה עם "לנסות שוב" (ולא "אין בקשות")
+    return () => { alive = false; };                                       // עברו לשונית / יצאו מהמסך – מתעלמים מהתשובה הישנה
+  }, [status, tick]);
 
   return (
     <>
@@ -28,9 +40,10 @@ function RequestsInner() {
       <main className="page">
         <div className="tabs">
           {([['new', 'חדשות'], ['handled', 'טופלו'], ['spam', 'ספאם']] as const).map(([k, l]) =>
-            <button key={k} className={'tab' + (k === status ? ' on' : '')} onClick={() => setStatus(k)}>{l}</button>)}
+            <button key={k} className={'tab' + (k === status ? ' on' : '')} onClick={() => { if (k !== status) { setStatus(k); setList(null); setFailed(false); } }}>{l}</button>)} {/* לשונית חדשה → "טוען…" ולא הרשימה הקודמת */}
         </div>
-        {!list ? <p className="note">טוען…</p> : !list.length ? <p className="note">אין בקשות כאן</p> :
+        {failed ? <LoadFailed what="את הבקשות" onRetry={() => { setFailed(false); setTick((t) => t + 1); }} /> // לא הצלחנו לטעון
+          : !list ? <p className="note">טוען…</p> : !list.length ? <p className="note">{EMPTY[status]}</p> :
           list.map((r) => <Card key={r.id} r={r} onChange={() => setTick((t) => t + 1)} />)}
       </main>
     </>
@@ -39,8 +52,20 @@ function RequestsInner() {
 
 function Card({ r, onChange }: { r: PublicRequest; onChange: () => void }) {  // כרטיס בקשה אחת
   const [img, setImg] = useState<string | null>(null);                     // קישור לתמונה (נטען בלחיצה)
+  const [err, setErr] = useState<string | null>(null);                     // שגיאה בכרטיס הזה
+  const [busy, setBusy] = useState(false);                                 // שומר עכשיו (שלא ילחצו פעמיים)
   const phone = r.phone.replace(/^0/, '972');                              // מספר בינלאומי לוואטסאפ
-  const set = async (s: 'new' | 'handled' | 'spam') => { await setRequestStatus(r.id, s); onChange(); };
+  const set = async (s: 'new' | 'handled' | 'spam') => {                  // "טופל" / "ספאם" / "לחדשות"
+    setBusy(true); setErr(null);
+    try { await setRequestStatus(r.id, s); onChange(); }                    // הצליח → הרשימה מתרעננת
+    catch { setErr('לא נשמר. בדקי שיש אינטרנט ונסי שוב'); }                // נכשל → אומרים, ולא שותקים
+    finally { setBusy(false); }
+  };
+  const openPhoto = async () => {                                          // "להציג את התמונה"
+    setErr(null);
+    const u = await photoUrl(r.photo_path!).catch(() => null);             // קישור זמני לתמונה
+    if (u) setImg(u); else setErr('לא הצלחנו לפתוח את התמונה. נסי שוב בעוד רגע'); // לא נפתחה → אומרים
+  };
   const show = (v: unknown) => (Array.isArray(v) ? v.join(', ') : String(v)); // רשימה → "א, ב"; אחרת כמו שהוא
 
   return (
@@ -51,13 +76,14 @@ function Card({ r, onChange }: { r: PublicRequest; onChange: () => void }) {  //
       <dl>{Object.entries(r.data).filter(([, v]) => v !== '' && v != null && !(Array.isArray(v) && !v.length)).map(([k, v]) => (
         <div key={k}><dt>{FIELD_LABEL[k] ?? k}</dt><dd>{k === 'total' ? ILS(Number(v)) : show(v)}</dd></div>))}</dl>
       {r.photo_path && (img ? <img src={img} alt="התמונה שצורפה" className="req-img" />
-        : <button className="link" onClick={async () => setImg(await photoUrl(r.photo_path!))}>📷 להציג את התמונה</button>)}
+        : <button className="link" onClick={openPhoto}>📷 להציג את התמונה</button>)}
       <div className="req-actions">
         <a className="btn small" href={`https://wa.me/${phone}`} target="_blank" rel="noopener">וואטסאפ</a>
-        {r.status !== 'handled' && <button className="btn ghost small" onClick={() => set('handled')}>✓ טופל</button>}
-        {r.status !== 'new' && <button className="btn ghost small" onClick={() => set('new')}>להחזיר לחדשות</button>}
-        {r.status === 'new' && <button className="btn ghost small" onClick={() => set('spam')}>ספאם</button>}
+        {r.status !== 'handled' && <button className="btn ghost small" disabled={busy} onClick={() => set('handled')}>✓ טופל</button>}
+        {r.status !== 'new' && <button className="btn ghost small" disabled={busy} onClick={() => set('new')}>להחזיר לחדשות</button>}
+        {r.status === 'new' && <button className="btn ghost small" disabled={busy} onClick={() => set('spam')}>ספאם</button>}
       </div>
+      {err && <p className="err" role="alert">{err}</p>}                  {/* מה השתבש בכרטיס הזה */}
     </article>
   );
 }

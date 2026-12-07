@@ -63,6 +63,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <L onClose={onClose} to="/admin/team" ico="👥">צוות</L>
             <X href={STUDIO_URL} ico="🎬">סטודיו עריכה</X>
             <A href={CRM_URL} ico="💼">לקוחות</A>
+            <L onClose={onClose} to="/admin/help" ico="❓">איך זה עובד</L>  {/* הסבר קצר על כל מסך */}
           </section>
         )}
         {staffView && role === 'editor' && (                              // ----- עורך (יודי / סביון) -----
@@ -73,6 +74,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             {canCrm && <A href={CRM_URL} ico="💼">לקוחות</A>}
             <L onClose={onClose} to="/admin/team" ico="👥">צוות וקישורי כניסה</L>
             <X href={STUDIO_URL} ico="🎬">סטודיו עריכה</X>
+            <L onClose={onClose} to="/admin/help" ico="❓">איך זה עובד</L>  {/* הסבר קצר לעורכים */}
           </section>
         )}
         {role && (                                                         // מתג "לראות כמו הקהל"

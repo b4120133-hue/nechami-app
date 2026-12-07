@@ -4,6 +4,7 @@ import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
 import { listItems, stats } from '../../lib/admin';
 import type { Item } from '../../lib/types';
+import { LoadFailed } from '../../components/LoadFailed';              // הודעת "לא הצלחנו לטעון"
 
 export default function Stats() {
   return <StaffOnly admin><StatsInner /></StaffOnly>;
@@ -12,15 +13,17 @@ export default function Stats() {
 function StatsInner() {
   const [s, setS] = useState<Awaited<ReturnType<typeof stats>> | null>(null); // הנתונים
   const [items, setItems] = useState<Item[]>([]);                          // לשמות הפריטים
+  const [failed, setFailed] = useState(false);                             // העדכון האחרון נכשל?
+  const [tick, setTick] = useState(0);                                     // "לנסות שוב"
   useEffect(() => {
-    const load = () => stats(30).then(setS, () => setS({ byDay: {}, byItem: {} })); // 30 יום אחורה
+    const load = () => stats(30).then((v) => { setS(v); setFailed(false); }, () => setFailed(true)); // 30 יום אחורה; נכשל → לא מאפסים ל-0, רק מסמנים
     load();
     listItems({ status: ['published', 'archived'], limit: 500 }).then(setItems, () => {});
     const again = () => { if (document.visibilityState === 'visible') load(); }; // חוזרים לאפליקציה → מספרים עדכניים
     document.addEventListener('visibilitychange', again);
     const t = setInterval(load, 60_000);                                   // ומתעדכן לבד כל דקה כשהמסך פתוח
     return () => { document.removeEventListener('visibilitychange', again); clearInterval(t); };
-  }, []);
+  }, [tick]);
 
   const days = useMemo(() => {                                             // 30 הימים האחרונים, כולל ימים בלי כניסות
     const out: [string, number][] = [];
@@ -40,19 +43,22 @@ function StatsInner() {
     <>
       <TopBar title="כמה נכנסו" />
       <main className="page">
-        {!s ? <p className="note">טוען…</p> : (
+        {!s && failed ? <LoadFailed text="אין חיבור, נסו שוב" onRetry={() => { setFailed(false); setTick((t) => t + 1); }} /> // אין נתונים בכלל
+          : !s ? <p className="note">טוען…</p> : (
           <>
+            {failed && <p className="note small" role="status">לא הצלחנו לעדכן עכשיו – המספרים מהבדיקה הקודמת. ננסה שוב לבד בעוד דקה</p>} {/* עדכון נכשל, הנתונים הישנים נשארים */}
             <div className="kpis">
               <div><b>{today.toLocaleString('he-IL')}</b><span>היום</span></div>
               <div><b>{week.toLocaleString('he-IL')}</b><span>השבוע</span></div>
               <div><b>{month.toLocaleString('he-IL')}</b><span>30 יום</span></div>
             </div>
+            {!month && <p className="note small">עוד אין כניסות ב-30 הימים האחרונים. כשהקהל ייכנס, המספרים יופיעו כאן</p>} {/* אין עדיין נתונים */}
             <h2 className="section-title">כניסות בכל יום</h2>
             <div className="bars" role="img" aria-label={`כניסות ב-30 הימים האחרונים, סה״כ ${month}`}>
               {days.map(([d, n]) => <i key={d} style={{ height: `${(n / max) * 100}%` }} title={`${d}: ${n}`} />)}
             </div>
             <h2 className="section-title">הכי נצפים (30 יום)</h2>
-            {!top.length ? <p className="note">עוד אין צפיות</p> : (
+            {!top.length ? <p className="note">עוד אין צפיות בפריטים בחודש האחרון</p> : (
               <ol className="top">{top.map(([id, n]) => (
                 <li key={id}><span>{items.find((i) => i.id === id)?.title ?? 'פריט'}</span><b>{n.toLocaleString('he-IL')}</b></li>))}</ol>
             )}

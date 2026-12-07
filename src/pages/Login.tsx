@@ -14,7 +14,7 @@ export default function Login() {
 
   if (ready && session) {                                             // כבר מחוברים:
     return role ? <Navigate to="/" replace /> : (                     // מהצוות → הביתה
-      <><TopBar title="כניסת צוות" /><main className="page"><p className="note">המייל הזה עוד לא ברשימת הצוות. בקשו מנחמי להוסיף אותו</p></main></>
+      <><TopBar title="כניסת צוות" /><main className="page"><p className="note">החשבון הזה עוד לא ברשימת הצוות. אם אתם בצוות – בדקו שיש אינטרנט ולחצו "לרענן". אחרת בקשו מנחמי להוסיף אתכם ולשלוח קישור כניסה</p><p className="login"><button className="btn ghost wide" onClick={() => location.reload()}>🔄 לרענן</button></p></main></> // באפליקציה על המסך אין כפתור רענון – אז נותנים אחד
     );
   }
 

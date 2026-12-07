@@ -222,3 +222,22 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 label.choice { grid-template-columns: auto 1fr; align-items: center; gap: 10px; margin-bottom: 14px; } /* תיבת סימון בטופס */
 label.choice input { width: 22px; height: 22px; }
 .link-notice { position: fixed; top: calc(64px + env(safe-area-inset-top)); inset-inline: 12px; z-index: 70; padding: 10px 14px; border-radius: 14px; background: var(--deep); border: 1px solid var(--gold-soft); text-align: center; } /* הודעה אחרי כניסה מקישור */
+
+/* ===== "איך זה עובד" + הודעות "לא הצלחנו לטעון" (ענף night-help) ===== */
+.help-lead { color: var(--muted); margin: 16px 0 12px; }                     /* משפט פתיחה */
+.help-sec { background: var(--card); border: 1px solid #ffffff1a; border-radius: var(--radius); margin-bottom: 8px; overflow: hidden; } /* נושא אחד – כרטיס */
+.help-sec summary { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 16px; cursor: pointer; font-weight: 700; list-style: none; } /* השורה שלוחצים עליה (גדולה לאצבע) */
+.help-sec summary::-webkit-details-marker { display: none; }                 /* בלי המשולש של ספארי */
+.help-sec summary > span { width: 26px; text-align: center; font-size: 20px; } /* האימוג'י */
+.help-sec summary::after { content: '⌄'; margin-inline-start: auto; color: var(--gold-soft); transition: transform .2s; } /* חץ פתיחה */
+.help-sec[open] summary::after { transform: rotate(180deg); }               /* פתוח – החץ מתהפך */
+.help-sec[open] summary { color: var(--gold-soft); border-bottom: 1px solid #ffffff14; } /* הנושא הפתוח מודגש */
+.help-sec summary:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; } /* מסגרת במקלדת */
+.help-body { padding: 4px 16px 14px; line-height: 1.6; }                     /* ההסבר */
+.help-body p { margin: 10px 0; }                                            /* רווח בין פסקאות */
+.help-body ol, .help-body ul { margin: 8px 0; padding-inline-start: 22px; }  /* רשימת צעדים */
+.help-body li { margin: 6px 0; }
+.help-body .small { color: var(--muted); }                                  /* הערה צדדית */
+.help .section-title { margin-top: 26px; }                                  /* "מה עושים אם…" */
+.load-failed { display: grid; gap: 10px; justify-items: center; text-align: center; margin: 24px 0; } /* "לא הצלחנו לטעון" + כפתור */
+.note small { display: block; margin-top: 4px; font-size: 14px; }           /* שורה שנייה במצב ריק */

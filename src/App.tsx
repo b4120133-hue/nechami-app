@@ -4,6 +4,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'; // ני�
 import Home from './pages/Home';                                 // הבית נטען מיד – הוא המסך הראשון
 import { AuthProvider } from './lib/auth';                       // מי מחובר (קהל / נחמי / עורך)
 import { LinkNotice } from './components/LinkNotice';           // הודעה כשקישור כניסה ישן
+import { LoadBoundary } from './components/LoadFailed';         // מסך שלא נטען → הודעה עם רענון (לא מסך ריק)
 
 const CornerPage = lazy(() => import('./pages/CornerPage'));    // מסך פינה
 const ItemPage = lazy(() => import('./pages/ItemPage'));        // מסך פריט
@@ -17,12 +18,14 @@ const Library = lazy(() => import('./pages/admin/Library'));    // ספרייה 
 const Requests = lazy(() => import('./pages/admin/Requests'));  // בקשות מהקהל (נחמי)
 const Stats = lazy(() => import('./pages/admin/Stats'));        // כמה נכנסו (נחמי)
 const Team = lazy(() => import('./pages/admin/Team'));          // צוות + קישורי כניסה בוואטסאפ
+const Help = lazy(() => import('./pages/admin/Help'));          // "איך זה עובד" – הסבר לצוות
 
 export default function App() {
   return (
     <AuthProvider>
       <HashRouter>
         <LinkNotice />
+        <LoadBoundary>                                            {/* אם טעינת מסך נכשלה – הודעה ברורה במקום מסך ריק */}
         <Suspense fallback={<p className="note">טוען…</p>}>       {/* מה מוצג בשבריר השנייה של הטעינה */}
           <Routes>
             <Route path="/" element={<Home />} />                  {/* בית */}
@@ -39,9 +42,11 @@ export default function App() {
             <Route path="/admin/requests" element={<Requests />} />
             <Route path="/admin/stats" element={<Stats />} />
             <Route path="/admin/team" element={<Team />} />          {/* צוות */}
+            <Route path="/admin/help" element={<Help />} />          {/* איך זה עובד (בתוכו StaffOnly) */}
             <Route path="*" element={<Navigate to="/" replace />} /> {/* כל כתובת אחרת → בית */}
           </Routes>
         </Suspense>
+        </LoadBoundary>
       </HashRouter>
     </AuthProvider>
   );
