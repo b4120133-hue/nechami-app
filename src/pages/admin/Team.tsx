@@ -1,9 +1,10 @@
 // "צוות": מי נכנס לניהול, מה מותר לו, ושליחת קישור כניסה בוואטסאפ – בלי מייל ובלי סיסמה.
 // נחמי מוסיפה / משנה / מסירה. עורך רואה את הרשימה ויכול לשלוח קישור ראשון למי שעוד לא נכנס (או לעצמו, לטלפון נוסף).
-import { useEffect, useState, type FormEvent } from 'react';               // כלים של React
+import { useEffect, useRef, useState, type FormEvent } from 'react';       // כלים של React
 import { TopBar } from '../../components/TopBar';                          // הפס העליון
 import { StaffOnly } from '../../components/StaffOnly';                    // רק צוות
 import { useAuth } from '../../lib/auth';                                  // מי אני
+import { useModal } from '../../lib/useModal';                              // חלון נגיש: פוקוס, Esc, הקפאת הרקע
 import { loginLink, NO_EMAIL, newTeamEmail, removeMember, saveMember, team, type Member } from '../../lib/admin';
 
 export default function Team() {
@@ -82,6 +83,8 @@ function TeamInner() {
 function Editor({ m, onClose, onDone }: { m: Member | null; onClose: () => void; onDone: (newOne?: Member) => void }) { // הוספה / עריכה
   const [err, setErr] = useState<string | null>(null);                     // שגיאה
   const [busy, setBusy] = useState(false);                                 // שומר עכשיו
+  const box = useRef<HTMLFormElement>(null);                               // החלון
+  useModal(true, box, onClose);                                            // פוקוס נכנס, Esc סוגר, חוזרים לכפתור שפתח
 
   async function save(e: FormEvent<HTMLFormElement>) {                     // שמירה
     e.preventDefault();
@@ -106,8 +109,8 @@ function Editor({ m, onClose, onDone }: { m: Member | null; onClose: () => void;
 
   return (
     <div className="sheet-bg" onClick={onClose}>
-      <form className="sheet" onClick={(e) => e.stopPropagation()} onSubmit={save}>
-        <div className="sheet-head"><b>{m ? `עריכה: ${m.display_name}` : 'להוסיף לצוות'}</b><button type="button" className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
+      <form className="sheet" onClick={(e) => e.stopPropagation()} onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="member-title" ref={box} tabIndex={-1}> {/* חלון נגיש */}
+        <div className="sheet-head"><b id="member-title">{m ? `עריכה: ${m.display_name}` : 'להוסיף לצוות'}</b><button type="button" className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
         <label className="field">שם<input name="name" required defaultValue={m?.display_name ?? ''} /></label>
         {!m && <label className="field">מייל (לא חובה – אפשר להיכנס גם רק עם קישור בוואטסאפ)<input name="email" type="email" dir="ltr" autoComplete="off" /></label>}
         {m && !m.email.endsWith(NO_EMAIL) && <p className="note small" dir="ltr">{m.email}</p>}

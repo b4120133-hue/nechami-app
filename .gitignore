@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.local
 .playwright-mcp/
+
+# בדיקות מובייל/נגישות מקומיות (סקריפטים וצילומי מסך) – לא עולות
+.ux-audit/

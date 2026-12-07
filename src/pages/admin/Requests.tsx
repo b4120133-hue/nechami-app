@@ -28,7 +28,7 @@ function RequestsInner() {
       <main className="page">
         <div className="tabs">
           {([['new', 'חדשות'], ['handled', 'טופלו'], ['spam', 'ספאם']] as const).map(([k, l]) =>
-            <button key={k} className={'tab' + (k === status ? ' on' : '')} onClick={() => setStatus(k)}>{l}</button>)}
+            <button key={k} className={'tab' + (k === status ? ' on' : '')} aria-pressed={k === status} onClick={() => setStatus(k)}>{l}</button>)} {/* הלשונית הנבחרת מוכרזת */}
         </div>
         {!list ? <p className="note">טוען…</p> : !list.length ? <p className="note">אין בקשות כאן</p> :
           list.map((r) => <Card key={r.id} r={r} onChange={() => setTick((t) => t + 1)} />)}
