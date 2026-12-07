@@ -1111,6 +1111,91 @@ async function libUpload(api,blob,name,folder){ var bd="nmb"+Date.now(), meta=JS
   var body=new Blob(["--"+bd+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+meta+"\r\n--"+bd+"\r\nContent-Type: "+(blob.type||"application/octet-stream")+"\r\n\r\n",blob,"\r\n--"+bd+"--"]);
   return (await (await api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+bd},body:body})).json()); }
 window.NMLIB={select:libSelect,upload:libUpload,tree:libTree};
+/* ===================== 📱 STATUS QUEUE – videos waiting to go up to the WhatsApp status =====================
+   Kept in the library folder "📱 להעלאה לסטטוס" (shared by Nechami and Yudi). Every file carries appProperties:
+   nmst=1, at="YYYY-MM-DDTHH:MM" (local), rep=once|day|week, grp (same id for the parts of one video), part, parts, title. */
+var STF=null, STNAME="📱 להעלאה לסטטוס";
+async function stFolder(api){ if (STF) return STF;
+  var q="name='"+STNAME+"' and "+dq(LIBROOT)+" in parents and mimeType='application/vnd.google-apps.folder' and trashed=false";
+  var r=await (await api("/files?fields=files(id)&q="+encodeURIComponent(q))).json();
+  if (r.files&&r.files.length) return STF=r.files[0].id;
+  var f=await (await api("/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:STNAME,mimeType:"application/vnd.google-apps.folder",parents:[LIBROOT]})})).json(); return STF=f.id; }
+async function stList(api){ var fo=await stFolder(api); var r=await (await api("/files?pageSize=500&fields=files(id,name,mimeType,size,appProperties,thumbnailLink,videoMediaMetadata)&q="+encodeURIComponent(dq(fo)+" in parents and trashed=false"))).json();
+  return (r.files||[]).filter(function(f){ return f.appProperties&&f.appProperties.nmst; }).sort(function(x,y){ var a=x.appProperties, b=y.appProperties; return (a.at+(a.grp||"")+String(a.part||0).padStart(3,"0")).localeCompare(b.at+(b.grp||"")+String(b.part||0).padStart(3,"0")); }); }
+var pad2=function(n){ return String(n).padStart(2,"0"); };
+function stLocal(d){ return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes()); }
+function stParse(s){ var m=String(s).match(/(\d+)-(\d+)-(\d+)T(\d+):(\d+)/); return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]):new Date(); }
+function stNext(p){ var d=stParse(p.at), now=new Date(), step=p.rep==="week"?7:1; do{ d.setDate(d.getDate()+step); }while(d<=now); return stLocal(d); }
+var DAYS=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+function stWhen(p){ var d=stParse(p.at), t=new Date(); t.setHours(0,0,0,0); var dd=new Date(d); dd.setHours(0,0,0,0); var diff=Math.round((dd-t)/864e5);
+  var day=diff===0?"היום":diff===1?"מחר":diff===-1?"אתמול":"יום "+DAYS[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1);
+  return day+" בשעה "+pad2(d.getHours())+":"+pad2(d.getMinutes())+(p.rep==="day"?" · כל יום":p.rep==="week"?" · כל שבוע ביום "+DAYS[d.getDay()]:""); }
+/* Google Calendar reminder (opens the calendar app – she taps save, and it rings) */
+function stCal(title,p){ var d=stParse(p.at), e=new Date(d.getTime()+10*60e3), f=function(x){ return x.getFullYear()+pad2(x.getMonth()+1)+pad2(x.getDate())+"T"+pad2(x.getHours())+pad2(x.getMinutes())+"00"; };
+  var u="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("📱 להעלות לסטטוס: "+title)+"&dates="+f(d)+"/"+f(e)+"&ctz=Asia/Jerusalem&details="+encodeURIComponent("הסרטון מחכה בסטודיו של נחמי ← 📱 להעלאה לסטטוס");
+  if (p.rep==="day") u+="&recur="+encodeURIComponent("RRULE:FREQ=DAILY"); if (p.rep==="week") u+="&recur="+encodeURIComponent("RRULE:FREQ=WEEKLY"); return u; }
+/* cut a long video into parts of `secs` seconds (plays it once, quietly, and records part after part) */
+function stDur(blob){ return new Promise(function(res){ var v=document.createElement("video"); v.preload="metadata"; v.muted=true; v.src=URL.createObjectURL(blob);
+  v.onloadedmetadata=function(){ if (isFinite(v.duration)) return res(v.duration); v.currentTime=1e9; v.ontimeupdate=function(){ v.ontimeupdate=null; res(v.duration); }; }; v.onerror=function(){ res(0); }; }); }
+async function stSplit(blob,secs,onProg){ var dur=await stDur(blob); if (!(dur>secs+1)) return [blob];
+  var v=document.createElement("video"); v.playsInline=true; v.src=URL.createObjectURL(blob); v.style.cssText="position:fixed;width:2px;height:2px;opacity:0;pointer-events:none"; document.body.appendChild(v);
+  await new Promise(function(z){ v.oncanplay=z; v.load(); });
+  var ac=new (window.AudioContext||window.webkitAudioContext)(), src=ac.createMediaElementSource(v), dst=ac.createMediaStreamDestination(); src.connect(dst); /* nothing goes to the speaker */
+  var vs=(v.captureStream||v.mozCaptureStream).call(v), tracks=vs.getVideoTracks().concat(dst.stream.getAudioTracks());
+  var mime=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"].filter(function(m){ try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } })[0]||"";
+  var br=Math.max(.7e6,Math.min(5e6,(40*8*1048576)/secs-160e3)), out=[], cur=null, next=secs;
+  function mk(){ var r=new MediaRecorder(new MediaStream(tracks),mime?{mimeType:mime,videoBitsPerSecond:br,audioBitsPerSecond:128e3}:undefined), pp=[]; r.ondataavailable=function(e){ if (e.data&&e.data.size) pp.push(e.data); };
+    var p=new Promise(function(z){ r.onstop=function(){ z(new Blob(pp,{type:r.mimeType||mime||"video/webm"})); }; }); r.start(250); return {r:r,p:p}; }
+  await ac.resume(); cur=mk(); await v.play();
+  await new Promise(function(done){ var tick=function(){ var t=v.currentTime; if (onProg) onProg(t,dur);
+      if (t>=next && t<dur-1){ var old=cur; cur=mk(); old.r.stop(); out.push(old.p); next+=secs; }
+      if (v.ended||t>=dur-.05){ cur.r.stop(); out.push(cur.p); done(); return; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  var bl=await Promise.all(out); try{ ac.close(); }catch(e){} v.remove(); return bl; }
+function stSheet(){ var sh=document.getElementById("nmStSheet"); if (!sh){ sh=document.createElement("div"); sh.id="nmStSheet"; sh.setAttribute("role","dialog"); sh.setAttribute("aria-label","להעלאה לסטטוס");
+    sh.style.cssText="position:fixed;inset:0;z-index:100003;background:rgba(20,8,35,.75);display:flex;align-items:flex-start;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 14px 16px;overflow:auto;direction:rtl;font-family:Heebo,Assistant,system-ui,sans-serif";
+    document.body.appendChild(sh); } sh.hidden=false; sh.innerHTML='<div class="stBox" style="background:#2e1350;color:#f4efe6;border:1.5px solid #c9a24a;border-radius:20px;padding:18px 16px;max-width:460px;width:100%;display:grid;gap:10px;margin:auto"></div>'; return sh; }
+var BTN="font:inherit;font-weight:800;border-radius:14px;padding:12px;border:0;cursor:pointer;", GOLD=BTN+"background:linear-gradient(#f3d58a,#d4a94a);color:#2a1240;", GHOST=BTN+"background:rgba(255,255,255,.08);color:#f4efe6;border:1px solid rgba(201,162,74,.5);", INP="font:inherit;border-radius:12px;padding:10px;border:1px solid #c9a24a;background:#1d0b33;color:#fff;min-height:44px;";
+/* add to the queue: src = {blob} (made here) or {fileId} (a file already in Drive), plus name and (optional) dur */
+async function stAdd(src,api,onDone){ api=api||dApi; var sh=stSheet(), box=sh.firstElementChild, nm=String(src.name||"סרטון").replace(/\.[^.]+$/,"");
+  var dur=src.dur||(src.blob?await stDur(src.blob):(src.durMs?src.durMs/1000:0)), long=dur>91, now=new Date(); now.setMinutes(0); now.setHours(now.getHours()+1);
+  box.innerHTML='<b style="font-size:21px;color:#f3d58a;text-align:center">📱 להעלאה לסטטוס</b>'+
+   '<label>שם<input class="stN" style="'+INP+'width:100%;box-sizing:border-box" value="'+esc(nm)+'"></label>'+
+   '<label>באיזה יום?<input class="stD" type="date" style="'+INP+'width:100%;box-sizing:border-box" value="'+stLocal(now).slice(0,10)+'"></label>'+
+   '<div style="display:flex;gap:8px;align-items:end"><label style="flex:1">שעה<select class="stH" style="'+INP+'width:100%">'+Array.from({length:24},function(_,h){ return '<option value="'+h+'"'+(h===now.getHours()?" selected":"")+'>'+pad2(h)+'</option>'; }).join("")+'</select></label>'+
+   '<label style="flex:1">דקות<select class="stM" style="'+INP+'width:100%">'+[0,5,10,15,20,25,30,35,40,45,50,55].map(function(m){ return '<option value="'+m+'">'+pad2(m)+'</option>'; }).join("")+'</select></label></div>'+
+   '<label>כמה פעמים?<select class="stR" style="'+INP+'width:100%"><option value="once">פעם אחת</option><option value="day">כל יום באותה שעה</option><option value="week">כל שבוע באותו יום ושעה</option></select></label>'+
+   (long?'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="stS" checked style="width:22px;height:22px"> הסרטון ארוך ('+Math.round(dur)+' שניות): לחלק לחלקים של דקה וחצי – „חלק 1”, „חלק 2”… ('+Math.ceil(dur/90)+' חלקים)</label>':'')+
+   '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="stC" checked style="width:22px;height:22px"> 📅 גם תזכורת ביומן (מצלצלת בזמן)</label>'+
+   '<button type="button" class="stOk" style="'+GOLD+'font-size:19px">✓ להכניס למאגר הסטטוס</button><small class="stO" style="text-align:center;color:#f3d58a"></small><button type="button" class="stX" style="'+GHOST+'">ביטול</button>';
+  var q=function(c){ return box.querySelector(c); }; q(".stX").onclick=function(){ sh.hidden=true; };
+  q(".stOk").onclick=async function(){ var b=this, o=q(".stO"); var at=q(".stD").value+"T"+pad2(+q(".stH").value)+":"+pad2(+q(".stM").value), rep=q(".stR").value, title=q(".stN").value.trim()||"סרטון";
+    if (!/^\d{4}-\d\d-\d\d/.test(at)){ o.textContent="בוחרים יום."; return; } b.disabled=true;
+    var calWin=null; if (q(".stC").checked){ try{ calWin=window.open("about:blank","_blank"); }catch(e){} } /* opened now (inside the tap) – filled in at the end */
+    try{ var fo=await stFolder(api), grp="g"+Date.now().toString(36), ids=[];
+      var props=function(i,n){ return {nmst:"1",at:at,rep:rep,grp:grp,part:String(i),parts:String(n),title:title}; };
+      if (src.blob||(long&&q(".stS")&&q(".stS").checked)){
+        var blob=src.blob; if (!blob){ o.textContent="מוריד את הסרטון…"; blob=await (await api("/files/"+src.fileId+"?alt=media")).blob(); }
+        var parts=(long&&q(".stS")&&q(".stS").checked)?await stSplit(blob,90,function(t,d){ o.textContent="מחלק לחלקים של דקה וחצי… "+Math.round(t)+" מתוך "+Math.round(d)+" שניות"; }):[blob];
+        for (var i=0;i<parts.length;i++){ o.textContent="שומר במאגר"+(parts.length>1?" – חלק "+(i+1)+" מתוך "+parts.length:"")+"…";
+          var ext=/mp4/.test(parts[i].type)?"mp4":/webm/.test(parts[i].type)?"webm":"mp4", nm2=title+(parts.length>1?" – חלק "+(i+1):"")+"."+ext;
+          var bd="nmb"+Date.now(), meta=JSON.stringify({name:nm2,parents:[fo],appProperties:props(i+1,parts.length)});
+          var body=new Blob(["--"+bd+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+meta+"\r\n--"+bd+"\r\nContent-Type: "+((parts[i].type||"video/mp4").split(";")[0])+"\r\n\r\n",parts[i],"\r\n--"+bd+"--"]);
+          var j=await (await api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+bd},body:body})).json(); ids.push(j.id); } }
+      else { var c=await (await api("/files/"+src.fileId+"/copy?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:title+"."+(String(src.name).split(".").pop()||"mp4"),parents:[fo],appProperties:props(1,1)})})).json(); ids.push(c.id); }
+      NMUNDO.push("„"+title+"” נכנס למאגר הסטטוס ("+stWhen({at:at,rep:rep})+")",ids.map(function(id){ return {k:"up",id:id}; }),api);
+      var cal=stCal(title,{at:at,rep:rep}); if (calWin){ try{ calWin.location.href=cal; }catch(e){ calWin=null; } }
+      box.innerHTML='<b style="font-size:20px;color:#f3d58a;text-align:center">✓ נכנס למאגר הסטטוס</b><p style="margin:0;text-align:center">'+esc(title)+(ids.length>1?" ("+ids.length+" חלקים)":"")+'<br>'+esc(stWhen({at:at,rep:rep}))+'</p>'+
+        (q===null?'':'')+'<a href="'+esc(cal)+'" target="_blank" rel="noopener" style="'+GHOST+'text-align:center;text-decoration:none;display:block">📅 '+(calWin?"שוב לפתוח את התזכורת ביומן":"להוסיף תזכורת ביומן")+'</a><button type="button" style="'+GOLD+'">סגירה</button>';
+      box.querySelector("button").onclick=function(){ sh.hidden=true; }; if (onDone) onDone(ids);
+    }catch(e){ b.disabled=false; o.textContent="⚠️ לא הצלחתי: "+e.message; try{ if (calWin) calWin.close(); }catch(x){} } }; }
+/* after she posted it: once → out of the queue (Drive trash); repeating → moves to its next time */
+async function stDone(api,files){ var p=files[0].appProperties, ops=[];
+  for (var i=0;i<files.length;i++){ var f=files[i];
+    if (p.rep==="once"){ await api("/files/"+f.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); ops.push({k:"untrash",id:f.id}); }
+    else { var nx=stNext(p); await api("/files/"+f.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({appProperties:{at:nx}})}); ops.push({k:"stat",id:f.id,at:p.at}); } }
+  return ops; }
+window.NMSTATUS={add:stAdd,list:stList,done:stDone,when:stWhen,parse:stParse,next:stNext,cal:stCal,split:stSplit,sheet:stSheet,folder:stFolder,styles:{GOLD:GOLD,GHOST:GHOST,INP:INP}};
+
 /* ===== undo: every move / save / publish is remembered (last 20) and can be reversed =====
    ops: mv {id,from,to}            – moved inside the library        → move back
         mvsec {id,from,to,fs,ts,n} – moved between community sections → move back + announce
@@ -1126,7 +1211,9 @@ async function undoRun(api,op){
   else if (op.k==="mvsec"){ await patchMv(api,op.id,op.from,op.to); nmItemAnnounce("move",op.fs,op.id,op.n,""); }
   else if (op.k==="pub"){ await patchMv(api,op.id,REMOVED,op.f); nmItemAnnounce("del",op.s,op.id,op.n,""); }
   else if (op.k==="unpub"){ await patchMv(api,op.id,op.f,REMOVED); nmItemAnnounce("add",op.s,op.id,op.n,op.m||""); }
-  else if (op.k==="up") await api("/files/"+op.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})}); }
+  else if (op.k==="up") await api("/files/"+op.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})});
+  else if (op.k==="untrash") await api("/files/"+op.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:false})});
+  else if (op.k==="stat") await api("/files/"+op.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({appProperties:{at:op.at}})}); }
 var toastEl=null, toastT=0;
 function undoToast(rec,api){ if (toastEl) toastEl.remove(); clearTimeout(toastT);
   var t=document.createElement("div"); t.setAttribute("role","status"); t.style.cssText="position:fixed;z-index:100002;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(94vw,460px);box-sizing:border-box;background:#2e1350;color:#f4efe6;border:1.5px solid #c9a24a;border-radius:16px;padding:10px 12px;display:flex;gap:10px;align-items:center;direction:rtl;font:600 15px Heebo,Assistant,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45)";
@@ -1170,7 +1257,7 @@ async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='
     while (q.length){ var ch=q.splice(0,25); var r=await (await dApi("/files?pageSize=1000&fields=files(id,name,parents)&q="+encodeURIComponent("("+ch.map(function(id){ return dq(id)+" in parents"; }).join(" or ")+") and mimeType='application/vnd.google-apps.folder' and trashed=false"))).json();
       (r.files||[]).forEach(function(f){ var p=folders[f.parents[0]]; folders[f.id]={path:(p&&p.path?p.path+" › ":"")+f.name}; q.push(f.id); }); }
     var ids=Object.keys(folders), files=[];
-    for (var i=0;i<ids.length;i+=25){ var r2=await (await dApi("/files?pageSize=1000&fields=files(id,name,mimeType,thumbnailLink,webViewLink,parents,createdTime,description)&q="+encodeURIComponent("("+ids.slice(i,i+25).map(function(id){ return dq(id)+" in parents"; }).join(" or ")+") and mimeType!='application/vnd.google-apps.folder' and trashed=false"))).json(); files=files.concat(r2.files||[]); }
+    for (var i=0;i<ids.length;i+=25){ var r2=await (await dApi("/files?pageSize=1000&fields=files(id,name,mimeType,thumbnailLink,webViewLink,parents,createdTime,description,videoMediaMetadata)&q="+encodeURIComponent("("+ids.slice(i,i+25).map(function(id){ return dq(id)+" in parents"; }).join(" or ")+") and mimeType!='application/vnd.google-apps.folder' and trashed=false"))).json(); files=files.concat(r2.files||[]); }
     await nmSecRefresh(dApi); var pubN={}; for (var si=0;si<NMSEC.length;si++){ var pr=await (await dApi("/files?pageSize=1000&fields=files(name)&q="+encodeURIComponent(dq(NMSEC[si][2])+" in parents and trashed=false"))).json(); (pr.files||[]).forEach(function(f){ pubN[f.name]=NMSEC[si][1]; }); }
     files.sort(function(a,b){ return (b.createdTime||"").localeCompare(a.createdTime||""); });
     box.innerHTML='<p class="nma-note">'+files.length+' קבצים, החדשים למעלה. „📤 לפרסם בקהילה” – רק מה שלוחצים עליו מופיע לציבור. „📁 להעביר” – רק מסדר בספרייה.</p>';
@@ -1179,6 +1266,7 @@ async function libView(){ var box=root.querySelector("#nmAin2"); box.innerHTML='
     files.forEach(function(f){ var path=(folders[f.parents&&f.parents[0]]||{}).path||"", nm=((f.description||"").match(/^name:(.+)$/m)||[])[1]||f.name.replace(/\.[^.]+$/,"");
       var row=el('<div class="nma-row">'+(f.thumbnailLink?'<img alt="" referrerpolicy="no-referrer" src="'+esc(f.thumbnailLink)+'">':'')+'<div style="flex:1"><b>'+esc(nm)+'</b><br><small>'+esc(path||"בתיקייה הראשית")+' · '+new Date(f.createdTime).toLocaleDateString("he-IL")+'</small></div><div class="nma-acts nma-bar"><a class="nma-b" target="_blank" rel="noopener" href="'+esc(f.webViewLink)+'">▶ פתיחה</a></div></div>');
       row.querySelector(".nma-bar").appendChild(moveBtn(f,dApi,function(p2){ row.querySelector("small").textContent=p2+" · הועבר עכשיו"; }));
+      if (/^video\//.test(f.mimeType)){ var sb=document.createElement("button"); sb.type="button"; sb.textContent="📱 לסטטוס"; sb.onclick=function(){ NMSTATUS.add({fileId:f.id,name:f.name,durMs:f.videoMediaMetadata&&+f.videoMediaMetadata.durationMillis},dApi); }; row.querySelector(".nma-bar").appendChild(sb); }
       if (/^(video|image)\//.test(f.mimeType)){ if (pubN[f.name]) row.querySelector(".nma-bar").appendChild(el('<small>✓ מפורסם ב'+esc(pubN[f.name])+'</small>')); else row.querySelector(".nma-bar").appendChild(pubChooser(f,path+" "+nm)); }
       box.appendChild(row); });
   }catch(e){ box.innerHTML='<p class="nma-note">⚠️ '+esc(e.message)+'</p>'; } }
