@@ -72,12 +72,12 @@ test.describe('מסך הכניסה', () => {
     await fakeExpiredVerify(page, hits);                                       // תשובה מדומה
     await page.goto('./?t=x&ty=magiclink#/login');                             // כמו לחיצה על קישור ישן מוואטסאפ
     const notice = page.locator('.link-notice');                               // ההודעה בראש המסך
-    await expect(notice).toHaveText('קישור הכניסה כבר שומש או שעבר זמנו. בקשו קישור חדש'); // ההודעה
-    await expect(notice).toHaveAttribute('role', 'status');                    // מוכרזת לקוראי מסך
+    await expect(notice).toContainText('קישור הכניסה כבר שומש או שעבר זמנו. בקשו קישור חדש'); // ההודעה
+    await expect(notice).toHaveAttribute('role', 'alert');                     // שגיאה – מוכרזת מיד לקוראי מסך
     expect(page.url()).toMatch(/\/nechami-app\/#\/login$/);                    // נשארנו בכניסה, בלי ?t=…
     expect(new URL(page.url()).search).toBe('');                               // הכתובת נוקתה
     expect(hits).toHaveLength(1);                                              // ניסיון אימות אחד
-    await notice.click();                                                      // לחיצה סוגרת
+    await notice.getByRole('button', { name: 'סגירת ההודעה' }).click();        // ✕ סוגר (גם במקלדת)
     await expect(notice).toHaveCount(0);                                       // נעלמה
   });
 
