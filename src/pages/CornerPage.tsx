@@ -24,15 +24,17 @@ function Corner({ id }: { id: string }) {
   const [page, setPage] = useState(1);                           // העמוד הבא לטעינה
   const [done, setDone] = useState(false);                       // האם נגמרו הפריטים
   const [busy, setBusy] = useState(false);                       // האם טוען עכשיו
+  const [moreErr, setMoreErr] = useState(false);                 // "עוד" נכשל (אין רשת)
 
   async function loadMore() {                                    // "עוד"
-    setBusy(true);                                               // מסמן טעינה
+    setBusy(true); setMoreErr(false);                            // מסמן טעינה
     try {
       const next = await getCornerItems(id, page, PAGE);         // מביא את העמוד הבא
       setMore((m) => [...m, ...next]);                           // מוסיף לרשימה
       setPage((p) => p + 1);                                     // מתקדם עמוד
       if (next.length < PAGE) setDone(true);                     // פחות מעמוד מלא = הגענו לסוף
-    } finally { setBusy(false); }                                // סיום טעינה
+    } catch { setMoreErr(true); }                                // נכשל → הודעה, ואפשר ללחוץ שוב
+    finally { setBusy(false); }                                // סיום טעינה
   }
 
   const items = [...(first.data ?? []), ...more];                // כל מה שנטען עד עכשיו
@@ -62,9 +64,10 @@ function Corner({ id }: { id: string }) {
 
         {hasMore && (
           <button className="btn ghost wide" style={{ marginTop: 16 }} onClick={loadMore} disabled={busy}> {/* טעינת עוד */}
-            {busy ? 'טוען…' : 'להציג עוד'}
+            {busy ? 'טוען…' : moreErr ? 'לא נטען. לנסות שוב' : 'להציג עוד'}
           </button>
         )}
+        {moreErr && <p className="err" role="alert">לא הצלחנו לטעון עוד. בודקים שיש אינטרנט ולוחצים שוב</p>}
       </main>
     </>
   );

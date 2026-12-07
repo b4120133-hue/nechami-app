@@ -27,8 +27,9 @@ function StatsInner() {
 
   const days = useMemo(() => {                                             // 30 הימים האחרונים, כולל ימים בלי כניסות
     const out: [string, number][] = [];
+    const [y, m, dd] = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }).split('-').map(Number); // היום בישראל
     for (let i = 29; i >= 0; i--) {
-      const d = new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }); // YYYY-MM-DD
+      const d = new Date(Date.UTC(y, m - 1, dd - i)).toISOString().slice(0, 10); // לוח שנה נקי – בלי קפיצה במעבר שעון קיץ/חורף
       out.push([d, s?.byDay[d] ?? 0]);
     }
     return out;

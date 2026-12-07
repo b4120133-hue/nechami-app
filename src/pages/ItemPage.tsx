@@ -31,7 +31,7 @@ export default function ItemPage() {
     <>
       <TopBar title={item.title} />                             {/* כותרת הפריט */}
       <main className="page" style={{ paddingTop: 14 }}>
-        {item.kind === 'video' && player && (
+        {(item.kind === 'video' || item.kind === 'file') && player && ( // סרטון או קובץ (PDF) – בתצוגה של דרייב
           <iframe className="viewer" src={player} title={item.title} allow="autoplay; fullscreen" allowFullScreen loading="lazy" /> // נגן הסרטון
         )}
         {item.kind === 'image' && img && <img src={img.replace('w480', 'w1600')} alt={item.title} style={{ borderRadius: 18 }} />} {/* תמונה בגודל מלא */}

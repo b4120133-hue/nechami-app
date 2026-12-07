@@ -54,7 +54,7 @@ export async function sendRequest(r: {                                      // �
 }): Promise<void> {
   let photo_path: string | null = null;                                     // איפה נשמרה התמונה (אם יש)
   if (r.photo) {                                                            // יש תמונה → קודם מעלים אותה
-    photo_path = `req/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`; // שם ייחודי לפי תאריך
+    photo_path = `req/${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })}/${crypto.randomUUID()}.jpg`; // שם ייחודי לפי התאריך בישראל
     const up = await supabase.storage.from('request-photos').upload(photo_path, r.photo, { contentType: 'image/jpeg' }); // לאחסון הסגור
     if (up.error) throw new Error('העלאת התמונה לא הצליחה. נסו שוב');       // נכשל → לא שולחים חצי בקשה
   }
