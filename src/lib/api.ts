@@ -63,7 +63,14 @@ export async function sendRequest(r: {                                      // �
 }
 
 const seen = new Set<string>();                                             // מה כבר נספר בביקור הזה
+function staffSignedIn(): boolean {                                         // רק צוות מתחבר, אז "מחובר" = צוות
+  try { return Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token')); } // החיבור של Supabase שמור כאן
+  catch { return false; }                                                   // זיכרון חסום – סופרים כרגיל
+}
+
 export function track(itemId?: string) {                                    // "נכנסו לאפליקציה" / "צפו בפריט"
+  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return; // בדיקות במחשב – לא נספרות
+  if (staffSignedIn()) return;                                              // נחמי/יודי/עורכים – לא נספרים כקהל
   const key = itemId ?? 'open';                                             // מה סופרים
   try { if (sessionStorage.getItem('nm2:t:' + key)) return; sessionStorage.setItem('nm2:t:' + key, '1'); } // פעם אחת לביקור
   catch { if (seen.has(key)) return; seen.add(key); }                       // (אם הזיכרון חסום – בזיכרון הדף)

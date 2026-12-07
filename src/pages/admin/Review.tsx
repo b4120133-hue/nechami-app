@@ -7,6 +7,7 @@ import { playerUrl, thumbUrl } from '../../lib/media';                     // נ
 import { useCached } from '../../lib/cache';                               // שמות הפינות
 import { getCorners } from '../../lib/api';
 import type { Item } from '../../lib/types';
+import { ShareStatus } from '../../components/ShareStatus';            // שיתוף לסטטוס
 
 const DEST = [['community', 'הקהילה'], ['status', 'סטטוס'], ['facebook', 'פייסבוק'], ['instagram', 'אינסטגרם']] as const; // לאן אפשר לפרסם
 
@@ -64,6 +65,7 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
         <div className="sheet-head"><b>{item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
         {player && <iframe className="viewer small" src={player} title={item.title} allow="autoplay; fullscreen" allowFullScreen />} {/* הסרטון */}
         {item.body && <div className="body-text">{item.body}</div>}
+        <ShareStatus item={item} />                                       {/* לשתף לסטטוס בוואטסאפ */}
         {mode === 'view' ? (
           <>
             <p className="small">לפרסם ב:</p>

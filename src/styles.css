@@ -209,3 +209,4 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
   .grid { grid-template-columns: repeat(3, 1fr); }               /* 3 פריטים בשורה */
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } } /* מכבד מי שלא רוצה אנימציות */
+.share-status { margin: 10px 0; display: grid; gap: 6px; }                /* כפתור "לשתף לסטטוס" */

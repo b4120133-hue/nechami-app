@@ -34,6 +34,23 @@ export async function driveToken(): Promise<string> {                      // מ
   });
 }
 
+export async function downloadFromDrive(fileId: string, onProgress?: (p: number) => void): Promise<Blob> { // הורדת קובץ מהדרייב (לשיתוף לסטטוס)
+  const t = await driveToken();                                            // כרטיס כניסה
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
+    { headers: { Authorization: 'Bearer ' + t } });                        // מבקשים את הקובץ עצמו
+  if (res.status === 401) { token = null; return downloadFromDrive(fileId, onProgress); } // כרטיס פג → שוב
+  if (!res.ok || !res.body) throw new Error('לא הצלחנו להוריד מהדרייב (' + res.status + ')');
+  const total = Number(res.headers.get('Content-Length')) || 0;            // גודל (אם ידוע) – בשביל אחוזים
+  const reader = res.body.getReader(); const parts: BlobPart[] = []; let got = 0; // קוראים בחתיכות
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;                                // עוד חתיכה
+    if (total) onProgress?.(got / total);                                  // מעדכנים אחוזים
+  }
+  return new Blob(parts, { type: res.headers.get('Content-Type') ?? 'application/octet-stream' }); // הקובץ השלם
+}
+
 export async function uploadToDrive(                                       // העלאת קובץ לתיקייה בדרייב, עם אחוזי התקדמות
   file: Blob, name: string, folderId: string, onProgress?: (p: number) => void,
 ): Promise<{ id: string; mimeType: string; size: number }> {

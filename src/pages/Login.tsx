@@ -1,4 +1,4 @@
-// כניסת צוות: מכניסים מייל, מקבלים קוד של 6 ספרות למייל, מקלידים – ונכנסים. בלי סיסמאות לזכור.
+// כניסת צוות: מכניסים מייל, מקבלים מייל עם קישור (או קוד), לוחצים – ונכנסים. בלי סיסמאות לזכור.
 import { useState, type FormEvent } from 'react';                     // כלים של React
 import { Navigate } from 'react-router-dom';                          // מחובר כבר → הביתה
 import { TopBar } from '../components/TopBar';                        // הפס העליון
@@ -23,7 +23,7 @@ export default function Login() {
     const code = String(new FormData(e.currentTarget).get('code') ?? ''); // הקוד (בשלב 2)
     setBusy(true); setMsg(null);
     try {
-      if (step === 'email') { await sendLoginCode(email); setStep('code'); setMsg('שלחנו קוד למייל. מקלידים אותו כאן'); } // שלב 1
+      if (step === 'email') { await sendLoginCode(email); setStep('code'); setMsg('שלחנו לך מייל. לוחצים בו על הקישור – ונכנסים. אם במייל יש קוד, אפשר להקליד אותו כאן'); } // שלב 1
       else await verifyLoginCode(email, code);                         // שלב 2 – אם נכון, נכנסים אוטומטית
     } catch (x) { setMsg((x as Error).message); }
     finally { setBusy(false); }
@@ -38,11 +38,11 @@ export default function Login() {
             <input type="email" required autoComplete="email" dir="ltr" value={email} disabled={step === 'code'}
               onChange={(e) => setEmail(e.target.value)} /></label>
           {step === 'code' && (
-            <label className="field">הקוד מהמייל
+            <label className="field">קוד מהמייל (אם יש)
               <input name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" dir="ltr" autoFocus /></label>
           )}
           {msg && <p className="note small" role="status">{msg}</p>}
-          <button className="btn wide" disabled={busy}>{busy ? 'רגע…' : step === 'email' ? 'שליחת קוד' : 'כניסה'}</button>
+          <button className="btn wide" disabled={busy}>{busy ? 'רגע…' : step === 'email' ? 'שליחת מייל כניסה' : 'כניסה עם קוד'}</button>
           {step === 'code' && <button type="button" className="link" onClick={() => { setStep('email'); setMsg(null); }}>מייל אחר / קוד חדש</button>}
         </form>
       </main>

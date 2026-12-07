@@ -1,0 +1,43 @@
+// כפתור "לשתף לסטטוס": מוריד את הסרטון מהדרייב ופותח את חלון השיתוף של הטלפון (שם בוחרים וואטסאפ → הסטטוס שלי).
+// לוואטסאפ אין חיבור רשמי לסטטוס, אז זו הדרך הכי קצרה: שתי לחיצות.
+// למה שתי לחיצות? אייפון מאפשר לפתוח שיתוף רק מיד אחרי לחיצה – וההורדה לוקחת זמן. אז: לחיצה 1 מכינה, לחיצה 2 משתפת.
+import { useState } from 'react';                                          // כלים של React
+import { downloadFromDrive } from '../lib/drive';                          // הורדה מהדרייב
+import type { Item } from '../lib/types';                                  // תיאור פריט
+
+export function ShareStatus({ item }: { item: Item }) {
+  const [file, setFile] = useState<File | null>(null);                     // הקובץ המוכן לשיתוף
+  const [pct, setPct] = useState<number | null>(null);                     // אחוזי הורדה (null = לא בהורדה)
+  const [err, setErr] = useState<string | null>(null);                     // שגיאה
+  if (!item.drive_file_id || !['video', 'image'].includes(item.kind)) return null; // רק לסרטונים ותמונות
+
+  async function prepare() {                                               // לחיצה 1: מורידים
+    setErr(null); setPct(0);
+    try {
+      const blob = await downloadFromDrive(item.drive_file_id!, setPct);   // מהדרייב, עם אחוזים
+      const ext = item.kind === 'video' ? 'mp4' : (blob.type.split('/')[1] || 'jpg'); // סיומת לקובץ
+      setFile(new File([blob], `${item.title}.${ext}`.replace(/[\\/:*?"<>|]/g, ''), { type: blob.type })); // קובץ עם שם יפה
+    } catch (e) { setErr((e as Error).message); }
+    finally { setPct(null); }
+  }
+
+  async function share() {                                                 // לחיצה 2: חלון השיתוף
+    if (!file) return;
+    if (navigator.canShare?.({ files: [file] })) {                         // טלפון שתומך בשיתוף קבצים
+      try { await navigator.share({ files: [file] }); } catch { /* ביטלה – לא שגיאה */ }
+    } else {                                                               // מחשב: פשוט שומרים את הקובץ
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30_000);               // מנקים מהזיכרון אחרי חצי דקה
+    }
+  }
+
+  return (
+    <div className="share-status">
+      {file ? <button className="btn wide" onClick={share}>📲 לשתף עכשיו לסטטוס</button>
+            : <button className="btn ghost wide" onClick={prepare} disabled={pct !== null}>
+                {pct === null ? '📲 להכין לסטטוס' : `מוריד… ${Math.round(pct * 100)}%`}</button>}
+      {file && <p className="small note">בחלון שנפתח: וואטסאפ ← הסטטוס שלי</p>}
+      {err && <p className="err">{err}</p>}
+    </div>
+  );
+}

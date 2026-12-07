@@ -10,6 +10,7 @@ import { lastNotes, listItems, updateItem } from '../../lib/admin';
 import { thumbUrl } from '../../lib/media';
 import { useDebounced } from '../../lib/useDebounced';
 import type { Item, ItemStatus } from '../../lib/types';
+import { ShareStatus } from '../../components/ShareStatus';            // שיתוף לסטטוס
 
 const TABS: [string, ItemStatus[]][] = [                                    // לשוניות סינון
   ['הכול', []], ['בקהילה', ['published']], ['מחכה', ['pending_review']], ['לתיקון', ['changes_requested']],
@@ -102,6 +103,7 @@ function Edit({ item, onClose, onSaved }: { item: Item; onClose: () => void; onS
         <label className="field">עד מתי להציג (לפרסום בתשלום)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
         {err && <p className="err">{err}</p>}
         <button className="btn wide" onClick={() => save()}>שמירה</button>
+        <ShareStatus item={item} />                                       {/* לשתף לסטטוס בוואטסאפ */}
         <div className="two" style={{ marginTop: 10 }}>
           {item.status !== 'published'
             ? <button className="btn ghost" onClick={() => save('published')}>לפרסם בקהילה</button>
