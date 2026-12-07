@@ -27,3 +27,9 @@ dist-ssr
 .env
 .env.local
 .playwright-mcp/
+
+# בדיקות קצה-לקצה (Playwright) – תוצאות ודוחות לא נכנסים ל-git
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
