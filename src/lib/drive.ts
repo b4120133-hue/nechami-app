@@ -20,12 +20,20 @@ function loadGis(): Promise<void> {                                        // ט
   });
 }
 
-export async function driveToken(): Promise<string> {                      // מבקש מ-Google אישור לדרייב (חלון קופץ בפעם הראשונה)
-  if (token && token.until > Date.now() + 60_000) return token.value;      // יש כרטיס בתוקף → משתמשים בו
-  await loadGis();
+export function prepareDrive() {                                           // טוענים את Google מראש כשנכנסים למסכי הניהול –
+  loadGis().catch(() => {});                                               // כדי שהחלון ייפתח מיד בלחיצה (טלפונים חוסמים חלון שנפתח באיחור)
+}
+
+export function driveToken(): Promise<string> {                            // מבקש מ-Google אישור לדרייב (חלון קופץ בפעם הראשונה)
+  if (token && token.until > Date.now() + 60_000) return Promise.resolve(token.value); // יש כרטיס בתוקף → משתמשים בו
+  if (window.google?.accounts) return askGoogle();                         // Google כבר טעון → החלון נפתח עוד בתוך הלחיצה
+  return loadGis().then(askGoogle);                                        // אחרת: טוענים קודם (ייתכן שהחלון ייחסם – אז לוחצים שוב)
+}
+
+function askGoogle(): Promise<string> {                                    // פותח את חלון Google ומחכה לתשובה
   return new Promise((ok, fail) => {
     client = window.google!.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: () => {}, // חלון Google
-      error_callback: (e: { type?: string }) => fail(new Error(e?.type === 'popup_closed' ? 'חלון Google נסגר. נסו שוב' : 'Google חסם את החלון (בדקו שחלונות קופצים מותרים)')) }); // נסגר/נחסם → לא נתקעים
+      error_callback: (e: { type?: string }) => fail(new Error(e?.type === 'popup_closed' ? 'חלון Google נסגר. נסו שוב' : 'Google חסם את החלון. לוחצים שוב על הכפתור')) }); // נסגר/נחסם → לא נתקעים
     client.callback = (r) => {                                             // מה עושים כש-Google עונה
       if (!r.access_token) return fail(new Error('לא התקבל אישור מ-Google'));
       token = { value: r.access_token, until: Date.now() + (r.expires_in ?? 3000) * 1000 }; // שומרים עד שפג
@@ -35,7 +43,7 @@ export async function driveToken(): Promise<string> {                      // מ
   });
 }
 
-export async function moveToFolder(fileId: string, folderId: string): Promise<void> { // מעביר קובץ לתיקייה (כמו בספרייה הישנה)
+export async function moveToFolder(fileId: string, folderId: string): Promise<string[]> { // מעביר קובץ לתיקייה; מחזיר איפה היה (כדי שאפשר להחזיר)
   const t = await driveToken();                                            // כרטיס כניסה
   const api = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`;
   const h = { Authorization: 'Bearer ' + t };
@@ -43,10 +51,18 @@ export async function moveToFolder(fileId: string, folderId: string): Promise<vo
   if (cur.status === 401) { token = null; return moveToFolder(fileId, folderId); } // כרטיס פג → שוב
   if (!cur.ok) throw new Error(cur.status === 404 ? 'הקובץ לא נמצא בדרייב (אולי נמחק, או שאין לך גישה אליו)' : 'הדרייב לא ענה (' + cur.status + ')');
   const parents: string[] = (await cur.json()).parents ?? [];
-  if (parents.length === 1 && parents[0] === folderId) return;             // כבר במקום – אין מה לעשות
+  if (parents.length === 1 && parents[0] === folderId) return parents;     // כבר במקום – אין מה לעשות
   const res = await fetch(`${api}?addParents=${folderId}&removeParents=${parents.filter((p) => p !== folderId).join(',')}&supportsAllDrives=true&fields=id`,
     { method: 'PATCH', headers: h });                                      // מעבירים: מוסיפים תיקייה חדשה, מורידים את הישנה
   if (!res.ok) throw new Error(res.status === 403 ? 'אין לך הרשאה להזיז את הקובץ הזה בדרייב' : 'ההעברה בדרייב נכשלה (' + res.status + ')');
+  return parents;                                                          // התיקייה הקודמת
+}
+
+export async function trashFile(fileId: string): Promise<void> {           // לפח של הדרייב (אפשר לשחזר משם 30 יום)
+  const t = await driveToken();
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`,
+    { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
+  if (!res.ok) throw new Error('לא הצלחנו להעביר לפח (' + res.status + ')');
 }
 
 export async function downloadFromDrive(fileId: string, onProgress?: (p: number) => void): Promise<Blob> { // הורדת קובץ מהדרייב (לשיתוף לסטטוס)

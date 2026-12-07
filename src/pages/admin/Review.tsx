@@ -8,6 +8,8 @@ import { useCached } from '../../lib/cache';                               // ש
 import { getCorners } from '../../lib/api';
 import type { Item } from '../../lib/types';
 import { ShareStatus } from '../../components/ShareStatus';            // שיתוף לסטטוס
+import { LoadFailed } from '../../components/LoadFailed';               // "לא הצלחנו לטעון"
+import { prepareDrive } from '../../lib/drive';                          // Google מוכן מראש (שהחלון לא ייחסם)
 
 const DEST = [['community', 'הקהילה'], ['status', 'סטטוס'], ['facebook', 'פייסבוק'], ['instagram', 'אינסטגרם']] as const; // לאן אפשר לפרסם
 
@@ -17,18 +19,24 @@ export default function Review() {
 
 function ReviewInner() {
   const [items, setItems] = useState<Item[] | null>(null);                 // מה מחכה
+  const [failed, setFailed] = useState(false);                             // הטעינה נכשלה?
   const [open, setOpen] = useState<Item | null>(null);                     // הפריט שנפתח לצפייה
   const [tick, setTick] = useState(0);                                     // "לרענן את הרשימה"
   const corners = useCached('corners', getCorners);                        // שמות הפינות
   const cname = (id: string | null) => corners.data?.find((c) => c.id === id)?.title ?? 'בלי פינה';
 
-  useEffect(() => { listItems({ status: ['pending_review'] }).then(setItems, () => setItems([])); }, [tick]); // טוען מהמסד
+  useEffect(() => { prepareDrive(); }, []);                                // טוענים את Google מראש
+  useEffect(() => {                                                        // טוען מהמסד
+    let alive = true; setFailed(false);
+    listItems({ status: ['pending_review'] }).then((l) => alive && setItems(l), () => alive && setFailed(true));
+    return () => { alive = false; };
+  }, [tick]);
 
   return (
     <>
       <TopBar title="מחכה לאישור" />
       <main className="page">
-        {!items ? <p className="note">טוען…</p> : !items.length ? <p className="note">אין כרגע מה לאשר 🎉</p> : (
+        {failed && !items ? <LoadFailed onRetry={() => setTick((t) => t + 1)} /> : !items ? <p className="note">טוען…</p> : !items.length ? <p className="note">אין כרגע מה לאשר 🎉</p> : (
           <div className="rows">
             {items.map((it) => (                                           // שורה לכל פריט
               <button key={it.id} className="row" onClick={() => setOpen(it)}>
@@ -69,6 +77,7 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
         {mode === 'view' ? (
           <>
             <p className="small">לפרסם ב:</p>
+            {!to.includes('community') && <p className="note small">בלי "הקהילה" – הפריט נשמר בספרייה (לא גלוי לקהל). השאר רק נרשם בינתיים.</p>}
             <div className="chips">{DEST.map(([k, l]) => {                // סימון יעדים
               const on = to.includes(k);
               return <button key={k} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}

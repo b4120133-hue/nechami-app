@@ -1,6 +1,7 @@
 // staff-link: יוצר "קישור כניסה" לאיש צוות, כדי לשלוח לו בוואטסאפ – בלי מייל ובלי סיסמה.
 // רק מי שכבר בצוות יכול לבקש קישור, ורק למי שנמצא ברשימת ההזמנות (staff_invites).
-// נחמי (מנהלת) יכולה לבקש קישור לכל אחד. עורך – לעצמו (טלפון נוסף), או למי שעוד לא נכנס אף פעם (הפעם הראשונה).
+// נחמי (מנהלת) יכולה לבקש קישור לכל אחד. עורך – לעצמו (טלפון נוסף), או לעורך רגיל (בלי גישה ללקוחות) שעוד לא נכנס אף פעם.
+// יוצא מן הכלל: כשעוד אין אף מנהלת בפנים – עורך יכול לשלוח לנחמי את הקישור הראשון שלה.
 // הקישור חד-פעמי ופג תוך שעה. אחרי שנכנסים – נשארים מחוברים בטלפון.
 import { createClient } from 'npm:@supabase/supabase-js@2';                  // הספרייה של Supabase
 
@@ -30,13 +31,22 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));                             // { email, back }
   const email = String(body.email ?? '').trim().toLowerCase();
   const back = ALLOWED.includes(body.back) ? body.back : APP;                 // לאן הקישור מחזיר (רק מהרשימה)
-  const { data: inv } = await admin.from('staff_invites').select('email,role,display_name').eq('email', email).maybeSingle();
+  const { data: inv } = await admin.from('staff_invites').select('email,role,display_name,can_crm').eq('email', email).maybeSingle();
   if (!inv) return out({ error: 'האדם הזה לא ברשימת הצוות' }, 404);
 
   const self = who.user.email?.toLowerCase() === email;                       // קישור לעצמי (טלפון נוסף) – תמיד מותר
   if (me.role !== 'admin' && !self) {                                          // עורך מבקש קישור למישהו אחר:
-    const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
-    const u = list?.users.find((x) => x.email?.toLowerCase() === email);
+    const { count } = await admin.from('staff').select('user_id', { count: 'exact', head: true }).eq('role', 'admin'); // כמה מנהלות כבר בפנים
+    const firstAdmin = inv.role === 'admin' && count === 0;                    // הכניסה הראשונה של נחמי (עוד אין מנהלת בכלל)
+    if (!firstAdmin && (inv.role !== 'editor' || inv.can_crm))                 // אחרת: עורך שולח רק לעורך רגיל, בלי גישה לכסף
+      return out({ error: 'קישור למנהלת או למי שיש לו גישה ללקוחות – רק נחמי יכולה לשלוח' }, 403);
+    let u: { last_sign_in_at?: string } | undefined;                           // מחפשים את החשבון (בכל הדפים)
+    for (let page = 1; ; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) return out({ error: 'לא הצלחנו לבדוק, נסו שוב' }, 500);
+      u = data.users.find((x) => x.email?.toLowerCase() === email);
+      if (u || data.users.length < 1000) break;                               // נמצא, או שזה הדף האחרון
+    }
     if (u?.last_sign_in_at) return out({ error: 'הוא כבר נכנס בעבר. קישור חדש בשבילו – רק מנחמי' }, 403); // רק בפעם הראשונה (שאף אחד לא ייכנס בשם אחר)
   }
 

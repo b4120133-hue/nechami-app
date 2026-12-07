@@ -1,12 +1,14 @@
 // "ספרייה": כל התוכן, בכל השלבים. נחמי משנה שם, מעבירה פינה, קובעת תאריך סיום, מפרסמת או מורידה.
-// עורך רואה כאן רק את מה שהוא שלח, ואת ההערה של נחמי אם הוחזר לתיקון.
+// עורך רואה כאן רק את מה שהוא שלח, ואת ההערה של נחמי אם הוחזר לתיקון – ויכול לתקן את השם/פינה ולשלוח שוב לאישור.
 import { useEffect, useMemo, useState } from 'react';                      // כלים של React
 import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
 import { useAuth } from '../../lib/auth';
 import { useCached } from '../../lib/cache';
 import { getCorners } from '../../lib/api';
-import { lastNotes, listItems, publishItem, unpublishItem, updateItem } from '../../lib/admin';
+import { lastNotes, listItems, publishItem, resubmit, titleTaken, unpublishItem, updateItem } from '../../lib/admin';
+import { prepareDrive } from '../../lib/drive';                          // Google מוכן מראש (שהחלון לא ייחסם)
+import { LoadFailed } from '../../components/LoadFailed';               // "לא הצלחנו לטעון"
 import { thumbUrl } from '../../lib/media';
 import { useDebounced } from '../../lib/useDebounced';
 import type { Item, ItemStatus } from '../../lib/types';
@@ -35,15 +37,21 @@ function LibraryInner() {
   const [notes, setNotes] = useState<Record<string, string>>({});          // הערות תיקון
   const [edit, setEdit] = useState<Item | null>(null);                     // פריט בעריכה
   const [tick, setTick] = useState(0);
+  const [failed, setFailed] = useState(false);                             // הטעינה נכשלה?
   const cname = (id: string | null) => corners.data?.find((c) => c.id === id)?.title ?? 'בלי פינה';
 
+  useEffect(() => { if (admin) prepareDrive(); }, [admin]);               // נחמי: טוענים את Google מראש
   useEffect(() => {                                                        // טעינה לפי סינון/חיפוש
-    let alive = true;
+    let alive = true; setFailed(false);
     listItems({ status: TABS[tab][1], q: term, mine: admin ? undefined : session?.user.id })
-      .then(async (list) => { if (!alive) return; setItems(list); setNotes(await lastNotes(list.filter((i) => i.status === 'changes_requested').map((i) => i.id))); },
-            () => alive && setItems([]));
+      .then(async (list) => {
+        if (!alive) return; setItems(list);
+        const n = await lastNotes(list.filter((i) => i.status === 'changes_requested').map((i) => i.id)).catch(() => ({})); // הערות (לא קריטי)
+        if (alive) setNotes(n);
+      }, () => { if (alive) { setItems(null); setFailed(true); } });       // נכשל → הודעה, לא "אין פריטים"
     return () => { alive = false; };
   }, [tab, term, admin, session, tick]);
+  const canOpen = (it: Item) => admin || it.status === 'draft' || it.status === 'changes_requested'; // עורך – רק מה שעוד לא אושר
 
   return (
     <>
@@ -51,12 +59,12 @@ function LibraryInner() {
       <main className="page">
         <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 חיפוש לפי שם" />
         <div className="tabs">{TABS.map(([l], i) => <button key={l} className={'tab' + (i === tab ? ' on' : '')} onClick={() => setTab(i)}>{l}</button>)}</div>
-        {!items ? <p className="note">טוען…</p> : !items.length ? <p className="note">אין כאן פריטים</p> : (
+        {failed ? <LoadFailed onRetry={() => setTick((t) => t + 1)} /> : !items ? <p className="note">טוען…</p> : !items.length ? <p className="note">אין כאן פריטים</p> : (
           <div className="rows">
             {items.map((it) => {
               const expired = it.expires_at && new Date(it.expires_at) < new Date();
               return (
-                <button key={it.id} className="row" onClick={() => admin && setEdit(it)} disabled={!admin}>
+                <button key={it.id} className="row" onClick={() => canOpen(it) && setEdit(it)} disabled={!canOpen(it)}>
                   <span className="r-thumb" style={{ backgroundImage: thumbUrl(it) ? `url("${thumbUrl(it)}")` : undefined }} />
                   <span className="r-text"><b>{it.title}</b>
                     <small>{cname(it.corner_id)} · <i className={'st ' + it.status}>{STATUS_LABEL[it.status]}</i>
@@ -68,12 +76,12 @@ function LibraryInner() {
           </div>
         )}
       </main>
-      {edit && <Edit item={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); setTick((t) => t + 1); }} />}
+      {edit && <Edit item={edit} admin={admin} note={notes[edit.id]} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); setTick((t) => t + 1); }} />}
     </>
   );
 }
 
-function Edit({ item, onClose, onSaved }: { item: Item; onClose: () => void; onSaved: () => void }) { // חלון עריכה (נחמי)
+function Edit({ item, admin, note, onClose, onSaved }: { item: Item; admin: boolean; note?: string; onClose: () => void; onSaved: () => void }) { // חלון עריכה (נחמי – הכול; עורך – שם/פינה ושליחה שוב)
   const corners = useCached('corners', getCorners);
   const options = useMemo(() => {
     const all = corners.data ?? [];
@@ -86,13 +94,22 @@ function Edit({ item, onClose, onSaved }: { item: Item; onClose: () => void; onS
 
   const [busy, setBusy] = useState(false);                                 // עובד (העברה בדרייב לוקחת שנייה-שתיים)
   async function save(status?: ItemStatus) {                               // שמירה (ואולי שינוי שלב)
+    if (!title.trim()) { setErr('צריך שם'); return; }
     const patch = { title: title.trim(), corner_id: corner || null,
-      expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null };
+      ...(admin ? { expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null } : {}) }; // תאריך סיום – רק נחמי
     setBusy(true); setErr(null);
     try {
+      let warn: string | null = null;                                      // אזהרה (נשמר, אבל משהו בדרייב לא הסתדר)
       if (status === 'published') await publishItem(item, patch);          // פרסום: הקובץ עובר לתיקיית הקהילה בדרייב
-      else if (status === 'archived') await unpublishItem(item, patch);    // הורדה: לתיקיית "הורד מהקהילה"
-      else await updateItem(item.id, { ...patch, ...(status ? { status } : {}) }); // סתם שמירה / החזרה לספרייה
+      else if (status === 'archived') warn = await unpublishItem(item, patch, 'archived'); // הורדה: לתיקיית "הורד מהקהילה"
+      else if (status === 'draft' && item.status === 'published') warn = await unpublishItem(item, patch, 'draft'); // מהקהילה חזרה לספרייה: גם הקובץ יוצא מהתיקייה הגלויה
+      else if (status === 'pending_review') {                              // עורך: "תיקנתי – שליחה שוב"
+        if (await titleTaken(patch.title, patch.corner_id, item.id)) throw new Error('כבר יש פריט בשם הזה בפינה הזו. משנים קצת את השם');
+        await resubmit(item, patch);
+      }
+      else if (!status && item.status === 'published' && patch.corner_id !== item.corner_id) await publishItem(item, patch); // פינה אחרת → גם הקובץ עובר לתיקייה שלה
+      else await updateItem(item.id, { ...patch, ...(status ? { status } : {}) }); // סתם שמירה
+      if (warn) { setErr(warn); setBusy(false); return; }                  // לא סוגרים – שיראו ויוכלו לנסות שוב
       onSaved();
     } catch (e) { setErr((e as Error).message); setBusy(false); }
   }
@@ -105,16 +122,19 @@ function Edit({ item, onClose, onSaved }: { item: Item; onClose: () => void; onS
         <label className="field">פינה<select value={corner} onChange={(e) => setCorner(e.target.value)}>
           <option value="">בלי פינה</option>
           {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}</select></label>
-        <label className="field">עד מתי להציג (לפרסום בתשלום)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
-        {err && <p className="err">{err}</p>}
+        {note && <p className="note small fixnote">הערת נחמי: {note}</p>}  {/* מה ביקשה לתקן */}
+        {admin && <label className="field">עד מתי להציג (לפרסום בתשלום)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>}
+        {err && <p className="err" role="alert">{err}</p>}
         <button className="btn wide" disabled={busy} onClick={() => save()}>{busy ? "רגע…" : "שמירה"}</button>
-        <ShareStatus item={item} />                                       {/* לשתף לסטטוס בוואטסאפ */}
-        <div className="two" style={{ marginTop: 10 }}>
+        {!admin && <button className="btn wide" style={{ marginTop: 10 }} disabled={busy} onClick={() => save('pending_review')}>✓ תיקנתי – לשלוח שוב לאישור</button>}
+        {!admin && <p className="note small">כדי להחליף את הסרטון עצמו – מעלים קובץ חדש ב"להעלות" (בשם קצת אחר), ואת זה אפשר להשאיר.</p>}
+        {admin && <ShareStatus item={item} />}                            {/* לשתף לסטטוס בוואטסאפ */}
+        {admin && <div className="two" style={{ marginTop: 10 }}>
           {item.status !== 'published'
             ? <button className="btn ghost" disabled={busy} onClick={() => save('published')}>לפרסם בקהילה</button>
             : <button className="btn ghost" disabled={busy} onClick={() => save('archived')}>להוריד מהקהילה</button>}
           {item.status !== 'draft' && <button className="btn ghost" disabled={busy} onClick={() => save('draft')}>להחזיר לספרייה</button>}
-        </div>
+        </div>}
       </div>
     </div>
   );
