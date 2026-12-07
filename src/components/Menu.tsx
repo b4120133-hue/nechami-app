@@ -7,17 +7,20 @@ import { getCorners } from '../lib/api';                                   // ה
 import { supabase } from '../lib/supabase';                                // לספירת "מחכה" ו"בקשות"
 
 export const STUDIO_URL = 'https://b4120133-hue.github.io/nechami-studio/';  // הסטודיו הקיים (עד שיעבור פנימה)
-export const CRM_URL = 'https://b4120133-hue.github.io/nechami-lakochot/';   // ניהול הלקוחות הקיים (עד שיעבור פנימה)
+const CRM_URL = `${import.meta.env.BASE_URL}crm/`;                         // ניהול הלקוחות – בתוך המערכת, מחובר למסד
 
 function L({ to, ico, children, n, onClose }: { to: string; ico: string; children: string; n?: number; onClose: () => void }) { // שורה בתפריט
   return <Link to={to} className="m-item" onClick={onClose}><span aria-hidden>{ico}</span>{children}{!!n && <em className="count">{n}</em>}</Link>;
+}
+function A({ href, ico, children }: { href: string; ico: string; children: string }) { // מסך נפרד באותה אפליקציה (אותה לשונית)
+  return <a href={href} className="m-item"><span aria-hidden>{ico}</span>{children}</a>;
 }
 function X({ href, ico, children }: { href: string; ico: string; children: string }) {   // קישור לאפליקציה הקיימת (נפתח בלשונית חדשה)
   return <a href={href} className="m-item" target="_blank" rel="noopener"><span aria-hidden>{ico}</span>{children}<small>↗</small></a>;
 }
 
 export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { role, name, asPublic, setAsPublic, signOut, session } = useAuth(); // מי אני
+  const { role, name, canCrm, asPublic, setAsPublic, signOut, session } = useAuth(); // מי אני
   const corners = useCached('corners', getCorners);                        // הפינות
   const staffView = !!role && !asPublic;                                   // מציגים תפריט צוות?
   const [counts, setCounts] = useState({ pending: 0, requests: 0 });       // מספרים על הכפתורים
@@ -58,7 +61,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <L onClose={onClose} to="/admin/requests" ico="📨" n={counts.requests}>בקשות מהקהל</L>
             <L onClose={onClose} to="/admin/stats" ico="📊">כמה נכנסו</L>
             <X href={STUDIO_URL} ico="🎬">סטודיו עריכה</X>
-            <X href={CRM_URL} ico="💼">לקוחות</X>
+            <A href={CRM_URL} ico="💼">לקוחות</A>
           </section>
         )}
         {staffView && role === 'editor' && (                              // ----- עורך (יודי / סביון) -----
@@ -66,6 +69,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <h3>עבודה</h3>
             <L onClose={onClose} to="/admin/upload" ico="⬆️">להעלות לאישור של נחמי</L>
             <L onClose={onClose} to="/admin/library" ico="📚">מה שלחתי</L>
+            {canCrm && <A href={CRM_URL} ico="💼">לקוחות</A>}
             <X href={STUDIO_URL} ico="🎬">סטודיו עריכה</X>
           </section>
         )}

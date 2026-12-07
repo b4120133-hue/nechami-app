@@ -8,5 +8,11 @@ export default defineConfig({
   build: {
     target: 'es2020',                                // תומך גם בטלפונים ישנים יחסית
     sourcemap: false,                                // בלי קבצי דיבאג בגרסה האמיתית (קטן יותר)
+    rollupOptions: {
+      input: {
+        main: 'index.html',                          // האפליקציה
+        crm: 'crm/index.html',                       // ניהול הלקוחות (האפליקציה של יודי, מחוברת למסד)
+      },
+    },
   },
 });

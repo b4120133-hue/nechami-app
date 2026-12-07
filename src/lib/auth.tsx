@@ -9,6 +9,7 @@ interface AuthState {
   session: Session | null;                                                  // החיבור (ריק = קהל)
   role: Role;                                                               // התפקיד בצוות
   name: string | null;                                                      // השם שמוצג
+  canCrm: boolean;                                                          // גישה לניהול הלקוחות (נחמי תמיד)
   ready: boolean;                                                           // האם כבר בדקנו
   asPublic: boolean;                                                        // "לראות כמו הקהל" פעיל?
   setAsPublic: (v: boolean) => void;                                        // הדלקה/כיבוי של "כמו הקהל"
@@ -21,7 +22,7 @@ const AS_PUBLIC_KEY = 'nm2:asPublic';                                       // �
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);             // החיבור הנוכחי
   const [checked, setChecked] = useState(false);                            // האם כבר בדקנו אם מחוברים
-  const [staff, setStaff] = useState<{ uid: string; role: Role; name: string | null } | null>(null); // התפקיד (ולמי הוא שייך)
+  const [staff, setStaff] = useState<{ uid: string; role: Role; name: string | null; crm: boolean } | null>(null); // התפקיד (ולמי הוא שייך)
   const [asPublic, setAsPublicState] = useState(() => localStorage.getItem(AS_PUBLIC_KEY) === '1'); // נזכר בבחירה הקודמת
 
   useEffect(() => {                                                         // פעם אחת בפתיחה:
@@ -34,8 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!session) return;                                                   // לא מחובר = קהל, אין מה לבדוק
     let alive = true;                                                       // מגן מעדכון מאוחר
     const uid = session.user.id;                                            // מי זה
-    supabase.from('staff').select('role,display_name').eq('user_id', uid).maybeSingle() // מה התפקיד שלי?
-      .then(({ data }) => { if (alive) setStaff({ uid, role: (data?.role as Role) ?? null, name: data?.display_name ?? null }); }); // לא ברשימה = כמו קהל
+    supabase.from('staff').select('role,display_name,can_crm').eq('user_id', uid).maybeSingle() // מה התפקיד שלי?
+      .then(({ data }) => { if (alive) setStaff({ uid, role: (data?.role as Role) ?? null, name: data?.display_name ?? null, crm: data?.role === 'admin' || !!data?.can_crm }); }); // לא ברשימה = כמו קהל
     return () => { alive = false; };
   }, [session]);
 
@@ -47,10 +48,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(AS_PUBLIC_KEY, v ? '1' : '0'); } catch { /* לא קריטי */ } // ונזכרים בפעם הבאה
   };
 
-  const signOut = async () => { await supabase.auth.signOut(); setAsPublic(false); }; // יציאה מהחשבון
+  const signOut = async () => {                                             // יציאה מהחשבון
+    await supabase.auth.signOut(); setAsPublic(false);
+    try { indexedDB.deleteDatabase('nechami-crm-sb'); } catch { /* אין */ } // מוחקים את העותק של הלקוחות מהטלפון
+  };
 
   return (
-    <Ctx.Provider value={{ session, role: mine?.role ?? null, name: mine?.name ?? null, ready, asPublic, setAsPublic, signOut }}>
+    <Ctx.Provider value={{ session, role: mine?.role ?? null, name: mine?.name ?? null, canCrm: !!mine?.crm, ready, asPublic, setAsPublic, signOut }}>
       {children}
     </Ctx.Provider>
   );
