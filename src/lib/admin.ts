@@ -25,13 +25,44 @@ export async function createItem(it: Partial<Item>) {                      // פ
   if (error) throw new Error(error.code === '23505' ? 'כבר יש פריט בשם הזה בפינה הזו' : 'השמירה לא הצליחה');
 }
 
+// ---------- הדרייב כמו במערכת הישנה: מה שבתיקיות הקהילה – גלוי לקהל; הספרייה – פרטית ----------
+const ARCHIVE_FOLDER = '1CKHmyoxxuIrrBU9o185s9WTbgCkS6Or8';               // "🗑️ הורד מהקהילה" בספרייה של יודי
+
+async function cornerFolder(cornerId: string | null): Promise<string | null> { // תיקיית הדרייב של הפינה (או של פינת-האם)
+  if (!cornerId) return null;
+  const { data: c } = await supabase.from('corners').select('drive_folder_id,parent_id').eq('id', cornerId).maybeSingle();
+  if (c?.drive_folder_id) return c.drive_folder_id;                        // לפינה יש תיקייה משלה
+  if (!c?.parent_id) return null;
+  const { data: p } = await supabase.from('corners').select('drive_folder_id').eq('id', c.parent_id).maybeSingle();
+  return p?.drive_folder_id ?? null;                                       // אחרת – של פינת-האם
+}
+
+export async function publishItem(item: Item, patch: Partial<Item> = {}) { // פרסום: קודם הקובץ לתיקיית הקהילה (שיהיה גלוי), ורק אז במסד
+  const corner = patch.corner_id !== undefined ? patch.corner_id : item.corner_id; // הפינה (אם שונתה עכשיו – החדשה)
+  if (item.drive_file_id) {
+    const folder = await cornerFolder(corner);
+    if (!folder) throw new Error('לפינה הזו אין תיקייה בדרייב. בחרי פינה אחרת');
+    const { moveToFolder } = await import('./drive');                     // נטען רק כשצריך
+    try { await moveToFolder(item.drive_file_id, folder); }
+    catch (e) { throw new Error('לא פורסם: ' + (e as Error).message); }    // לא מפרסמים סרטון שהקהל לא יוכל לראות
+  }
+  await updateItem(item.id, { ...patch, status: 'published' });
+}
+
+export async function unpublishItem(item: Item, patch: Partial<Item> = {}) { // הורדה מהקהילה: במסד מיד, ובדרייב – לתיקיית "הורד"
+  await updateItem(item.id, { ...patch, status: 'archived' });             // הקהל מפסיק לראות מיד
+  if (item.drive_file_id) {
+    const { moveToFolder } = await import('./drive');
+    try { await moveToFolder(item.drive_file_id, ARCHIVE_FOLDER); } catch { /* לא קריטי: באפליקציה הוא כבר מוסתר */ }
+  }
+}
+
 export async function review(item: Item, decision: 'approved' | 'changes', note: string, publishTo: string[] = ['community']) { // אישור / החזרה לתיקון
-  const { data: u } = await supabase.auth.getUser();                       // מי מאשרת
+  if (decision === 'approved') await publishItem(item, { published_to: publishTo }); // קודם מפרסמים (אם נכשל – לא נרשם "אושר")
+  else await updateItem(item.id, { status: 'changes_requested' });          // הוחזר → חוזר לעורך
+  const { data: u } = await supabase.auth.getUser();                       // מי החליטה
   const ins = await supabase.from('reviews').insert({ item_id: item.id, author: u.user?.id, decision, note: note.trim() || null }); // נשמר בהיסטוריה
-  if (ins.error) throw new Error('השמירה לא הצליחה');
-  await updateItem(item.id, decision === 'approved'                       // ומעדכנים את הפריט:
-    ? { status: 'published', published_to: publishTo }                    //   אושר → מתפרסם
-    : { status: 'changes_requested' });                                    //   הוחזר → חוזר לעורך
+  if (ins.error) throw new Error('ההחלטה נשמרה, אבל ההערה לא נשמרה');
 }
 
 export async function lastNotes(itemIds: string[]) {                       // ההערה האחרונה של נחמי לכל פריט

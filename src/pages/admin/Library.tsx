@@ -6,7 +6,7 @@ import { StaffOnly } from '../../components/StaffOnly';
 import { useAuth } from '../../lib/auth';
 import { useCached } from '../../lib/cache';
 import { getCorners } from '../../lib/api';
-import { lastNotes, listItems, updateItem } from '../../lib/admin';
+import { lastNotes, listItems, publishItem, unpublishItem, updateItem } from '../../lib/admin';
 import { thumbUrl } from '../../lib/media';
 import { useDebounced } from '../../lib/useDebounced';
 import type { Item, ItemStatus } from '../../lib/types';
@@ -84,12 +84,17 @@ function Edit({ item, onClose, onSaved }: { item: Item; onClose: () => void; onS
   const [until, setUntil] = useState(item.expires_at ? item.expires_at.slice(0, 10) : '');
   const [err, setErr] = useState<string | null>(null);
 
+  const [busy, setBusy] = useState(false);                                 // עובד (העברה בדרייב לוקחת שנייה-שתיים)
   async function save(status?: ItemStatus) {                               // שמירה (ואולי שינוי שלב)
+    const patch = { title: title.trim(), corner_id: corner || null,
+      expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null };
+    setBusy(true); setErr(null);
     try {
-      await updateItem(item.id, { title: title.trim(), corner_id: corner || null,
-        expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null, ...(status ? { status } : {}) });
+      if (status === 'published') await publishItem(item, patch);          // פרסום: הקובץ עובר לתיקיית הקהילה בדרייב
+      else if (status === 'archived') await unpublishItem(item, patch);    // הורדה: לתיקיית "הורד מהקהילה"
+      else await updateItem(item.id, { ...patch, ...(status ? { status } : {}) }); // סתם שמירה / החזרה לספרייה
       onSaved();
-    } catch (e) { setErr((e as Error).message); }
+    } catch (e) { setErr((e as Error).message); setBusy(false); }
   }
 
   return (
@@ -102,13 +107,13 @@ function Edit({ item, onClose, onSaved }: { item: Item; onClose: () => void; onS
           {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}</select></label>
         <label className="field">עד מתי להציג (לפרסום בתשלום)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
         {err && <p className="err">{err}</p>}
-        <button className="btn wide" onClick={() => save()}>שמירה</button>
+        <button className="btn wide" disabled={busy} onClick={() => save()}>{busy ? "רגע…" : "שמירה"}</button>
         <ShareStatus item={item} />                                       {/* לשתף לסטטוס בוואטסאפ */}
         <div className="two" style={{ marginTop: 10 }}>
           {item.status !== 'published'
-            ? <button className="btn ghost" onClick={() => save('published')}>לפרסם בקהילה</button>
-            : <button className="btn ghost" onClick={() => save('archived')}>להוריד מהקהילה</button>}
-          {item.status !== 'draft' && <button className="btn ghost" onClick={() => save('draft')}>להחזיר לספרייה</button>}
+            ? <button className="btn ghost" disabled={busy} onClick={() => save('published')}>לפרסם בקהילה</button>
+            : <button className="btn ghost" disabled={busy} onClick={() => save('archived')}>להוריד מהקהילה</button>}
+          {item.status !== 'draft' && <button className="btn ghost" disabled={busy} onClick={() => save('draft')}>להחזיר לספרייה</button>}
         </div>
       </div>
     </div>

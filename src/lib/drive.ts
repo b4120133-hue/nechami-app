@@ -24,7 +24,8 @@ export async function driveToken(): Promise<string> {                      // מ
   if (token && token.until > Date.now() + 60_000) return token.value;      // יש כרטיס בתוקף → משתמשים בו
   await loadGis();
   return new Promise((ok, fail) => {
-    client ??= window.google!.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: () => {} }); // יוצרים פעם אחת
+    client = window.google!.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: () => {}, // חלון Google
+      error_callback: (e: { type?: string }) => fail(new Error(e?.type === 'popup_closed' ? 'חלון Google נסגר. נסו שוב' : 'Google חסם את החלון (בדקו שחלונות קופצים מותרים)')) }); // נסגר/נחסם → לא נתקעים
     client.callback = (r) => {                                             // מה עושים כש-Google עונה
       if (!r.access_token) return fail(new Error('לא התקבל אישור מ-Google'));
       token = { value: r.access_token, until: Date.now() + (r.expires_in ?? 3000) * 1000 }; // שומרים עד שפג
@@ -32,6 +33,20 @@ export async function driveToken(): Promise<string> {                      // מ
     };
     client.requestAccessToken({ prompt: token ? '' : 'select_account' });  // פותח את חלון Google
   });
+}
+
+export async function moveToFolder(fileId: string, folderId: string): Promise<void> { // מעביר קובץ לתיקייה (כמו בספרייה הישנה)
+  const t = await driveToken();                                            // כרטיס כניסה
+  const api = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`;
+  const h = { Authorization: 'Bearer ' + t };
+  const cur = await fetch(`${api}?fields=parents&supportsAllDrives=true`, { headers: h }); // איפה הוא עכשיו
+  if (cur.status === 401) { token = null; return moveToFolder(fileId, folderId); } // כרטיס פג → שוב
+  if (!cur.ok) throw new Error(cur.status === 404 ? 'הקובץ לא נמצא בדרייב (אולי נמחק, או שאין לך גישה אליו)' : 'הדרייב לא ענה (' + cur.status + ')');
+  const parents: string[] = (await cur.json()).parents ?? [];
+  if (parents.length === 1 && parents[0] === folderId) return;             // כבר במקום – אין מה לעשות
+  const res = await fetch(`${api}?addParents=${folderId}&removeParents=${parents.filter((p) => p !== folderId).join(',')}&supportsAllDrives=true&fields=id`,
+    { method: 'PATCH', headers: h });                                      // מעבירים: מוסיפים תיקייה חדשה, מורידים את הישנה
+  if (!res.ok) throw new Error(res.status === 403 ? 'אין לך הרשאה להזיז את הקובץ הזה בדרייב' : 'ההעברה בדרייב נכשלה (' + res.status + ')');
 }
 
 export async function downloadFromDrive(fileId: string, onProgress?: (p: number) => void): Promise<Blob> { // הורדת קובץ מהדרייב (לשיתוף לסטטוס)

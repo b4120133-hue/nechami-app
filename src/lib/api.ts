@@ -11,9 +11,11 @@ export async function getCorners(): Promise<Corner[]> {                    // כ
   return (data ?? []) as Corner[];                                         // רשימה (או ריקה)
 }
 
+const live = () => `expires_at.is.null,expires_at.gt."${new Date().toISOString()}"`; // בלי פרסומים שתאריך הסיום שלהם עבר (גם במצב "כמו הקהל")
+
 export async function getNewItems(limit = 12): Promise<Item[]> {            // "חדש השבוע" – הכי חדשים
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
-    .eq('status', 'published')                                             // רק מפורסמים
+    .eq('status', 'published').or(live())                                  // רק מפורסמים ובתוקף
     .order('published_at', { ascending: false })                           // החדש קודם
     .limit(limit);                                                         // כמות מוגבלת = מהיר
   if (error) throw error;
@@ -23,7 +25,7 @@ export async function getNewItems(limit = 12): Promise<Item[]> {            // "
 export async function getCornerItems(cornerId: string, page = 0, size = 24): Promise<Item[]> { // פריטים של פינה, בעמודים
   const from = page * size;                                                // מאיזה פריט להתחיל
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
-    .eq('corner_id', cornerId).eq('status', 'published')                   // הפינה הזו, רק מפורסמים
+    .eq('corner_id', cornerId).eq('status', 'published').or(live())        // הפינה הזו, רק מפורסמים ובתוקף
     .order('published_at', { ascending: false })                           // החדש קודם
     .range(from, from + size - 1);                                         // עמוד אחד בכל פעם (לא הכול)
   if (error) throw error;
@@ -40,7 +42,7 @@ export async function searchItems(q: string): Promise<Item[]> {             // �
   const term = q.trim();                                                   // מנקה רווחים
   if (term.length < 2) return [];                                          // מילה קצרה מדי – לא מחפשים
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
-    .eq('status', 'published')                                             // רק מפורסמים
+    .eq('status', 'published').or(live())                                  // רק מפורסמים ובתוקף
     .ilike('title', `%${term.replace(/[%_]/g, '')}%`)                      // הכותרת מכילה את מה שהוקלד
     .order('published_at', { ascending: false }).limit(40);                // עד 40 תוצאות
   if (error) throw error;

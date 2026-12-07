@@ -13,8 +13,13 @@ function StatsInner() {
   const [s, setS] = useState<Awaited<ReturnType<typeof stats>> | null>(null); // הנתונים
   const [items, setItems] = useState<Item[]>([]);                          // לשמות הפריטים
   useEffect(() => {
-    stats(30).then(setS, () => setS({ byDay: {}, byItem: {} }));           // 30 יום אחורה
+    const load = () => stats(30).then(setS, () => setS({ byDay: {}, byItem: {} })); // 30 יום אחורה
+    load();
     listItems({ status: ['published', 'archived'], limit: 500 }).then(setItems, () => {});
+    const again = () => { if (document.visibilityState === 'visible') load(); }; // חוזרים לאפליקציה → מספרים עדכניים
+    document.addEventListener('visibilitychange', again);
+    const t = setInterval(load, 60_000);                                   // ומתעדכן לבד כל דקה כשהמסך פתוח
+    return () => { document.removeEventListener('visibilitychange', again); clearInterval(t); };
   }, []);
 
   const days = useMemo(() => {                                             // 30 הימים האחרונים, כולל ימים בלי כניסות
