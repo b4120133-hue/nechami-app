@@ -54,6 +54,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <L onClose={onClose} to="/admin/library" ico="📚">ספרייה</L>
             <L onClose={onClose} to="/admin/requests" ico="📨" n={counts.requests}>בקשות מהקהל</L>
             <L onClose={onClose} to="/admin/stats" ico="📊">כמה נכנסו</L>
+            <L onClose={onClose} to="/admin/weekly" ico="🗓️">סיכום שבועי</L>
             <L onClose={onClose} to="/admin/shabbat" ico="🕯️">זמני שבת לסטטוס</L>
             <L onClose={onClose} to="/admin/team" ico="👥">צוות</L>
             <A href={STUDIO_URL} ico="🎬">סטודיו עריכה</A>

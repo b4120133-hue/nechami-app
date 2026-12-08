@@ -34,6 +34,7 @@ const Upload = page(() => import('./pages/admin/Upload'));      // להעלות 
 const Library = page(() => import('./pages/admin/Library'));    // ספרייה (צוות)
 const Requests = page(() => import('./pages/admin/Requests'));  // בקשות מהקהל (נחמי)
 const Stats = page(() => import('./pages/admin/Stats'));        // כמה נכנסו (נחמי)
+const Weekly = page(() => import('./pages/admin/Weekly'));      // סיכום שבועי (נחמי)
 const Shabbat = page(() => import('./pages/admin/Shabbat'));    // זמני שבת – פוסטר לסטטוס (צוות)
 const Team = page(() => import('./pages/admin/Team'));          // צוות + קישורי כניסה בוואטסאפ
 const Help = page(() => import('./pages/admin/Help'));          // "איך זה עובד" – הסבר לצוות
@@ -59,6 +60,7 @@ export default function App() {
             <Route path="/admin/library" element={<Library />} />
             <Route path="/admin/requests" element={<Requests />} />
             <Route path="/admin/stats" element={<Stats />} />
+            <Route path="/admin/weekly" element={<Weekly />} />      {/* סיכום שבועי */}
             <Route path="/admin/shabbat" element={<Shabbat />} />    {/* זמני שבת */}
             <Route path="/admin/team" element={<Team />} />          {/* צוות */}
             <Route path="/admin/help" element={<Help />} />          {/* איך זה עובד (בתוכו StaffOnly) */}

@@ -137,6 +137,50 @@ export async function stats(days = 30) {                                   // כ
   return { byDay, byItem };
 }
 
+export interface Weekly {                                                  // סיכום שבועי לנחמי
+  opens: number; opensPrev: number;                                        // כניסות לאפליקציה: השבוע / השבוע שעבר
+  newItems: { id: string; title: string; kind: string }[];                 // מה פורסם לקהילה השבוע
+  requests: number;                                                        // כמה בקשות חדשות הגיעו השבוע
+  top: { id: string; title: string; views: number }[];                     // הפריטים הכי נצפים השבוע
+  from: string; to: string;                                                // תאריכי השבוע (להצגה)
+}
+
+function ilDay(offsetDays = 0): string {                                   // תאריך בישראל, לפני X ימים (yyyy-mm-dd)
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - offsetDays)).toISOString().slice(0, 10); // לוח נקי – בלי קפיצת שעון קיץ/חורף
+}
+
+export async function weeklySummary(): Promise<Weekly> {                   // מרכז את כל מה שקרה בקהילה בשבוע
+  const days = Array.from({ length: 14 }, (_, i) => ilDay(13 - i));         // 14 ימים: 0–6 שבוע שעבר, 7–13 השבוע
+  const thisWeek = new Set(days.slice(7)), prevWeek = new Set(days.slice(0, 7)); // חלוקה לשני שבועות
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();            // לפני שבוע (לפריטים ולבקשות)
+
+  const st = await supabase.from('daily_stats').select('day,item_id,opens').gte('day', days[0]); // כניסות וצפיות ב-14 יום
+  if (st.error) throw st.error;
+  let opens = 0, opensPrev = 0; const views: Record<string, number> = {};  // סיכום
+  for (const r of st.data ?? []) {
+    if (!r.item_id) { if (thisWeek.has(r.day)) opens += r.opens; else if (prevWeek.has(r.day)) opensPrev += r.opens; } // פתיחת האפליקציה
+    else if (thisWeek.has(r.day)) views[r.item_id] = (views[r.item_id] ?? 0) + r.opens; // צפייה בפריט (רק השבוע)
+  }
+
+  const it = await supabase.from('items').select('id,title,kind,published_at') // מה פורסם לקהילה השבוע
+    .eq('status', 'published').gte('published_at', since).order('published_at', { ascending: false });
+  if (it.error) throw it.error;
+
+  const req = await supabase.from('requests').select('id', { count: 'exact', head: true }).gte('created_at', since); // כמה בקשות חדשות
+  const topIds = Object.entries(views).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id); // 5 הכי נצפים השבוע
+  const names = topIds.length                                              // שמות שלהם (גם אם פורסמו מזמן)
+    ? new Map(((await supabase.from('items').select('id,title').in('id', topIds)).data ?? []).map((r) => [r.id, r.title]))
+    : new Map();
+  const top = topIds.map((id) => ({ id, title: names.get(id) ?? 'פריט', views: views[id] })); // רשימה מוכנה להצגה
+
+  return {
+    opens, opensPrev,
+    newItems: (it.data ?? []).map((r) => ({ id: r.id, title: r.title, kind: r.kind })),
+    requests: req.count ?? 0, top, from: days[7], to: days[13],
+  };
+}
+
 // ---------- צוות: מי בפנים, מה מותר לו, וקישור כניסה בוואטסאפ ----------
 export interface Member { email: string; display_name: string; role: 'admin' | 'editor'; can_crm: boolean; joined: boolean; last_seen: string | null } // איש צוות אחד
 export const NO_EMAIL = '@team.nechami.app';                               // סיומת ל"מייל" פנימי למי שאין לו מייל (לא נשלח אליו כלום)

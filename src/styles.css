@@ -289,3 +289,4 @@ div.viewer[aria-busy] { background-position: center; background-repeat: no-repea
 .since { font-size: 14px; font-weight: 700; color: var(--cream); margin-inline-start: 8px; } /* "3 חדשים מאז הביקור הקודם" */
 .corner { position: relative; }                                           /* מקום לנקודה */
 .corner .dot { position: absolute; top: 8px; inset-inline-end: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); } /* יש חדש בפינה */
+ul.plain { list-style: none; padding: 0; margin: 0; } ul.plain li { padding: 8px 0; border-bottom: 1px solid #ffffff10; } /* רשימת "מה חדש" בסיכום השבועי */
