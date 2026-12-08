@@ -1,0 +1,1 @@
+import{_ as e,b as t,d as n,h as r,y as i}from"./main-BRLKY8aB.js";var a=e();function o(){let{n:e=``}=t(),{data:o,loading:s}=r(`corners`,n),c=o?.find(t=>!t.parent_id&&t.sort===Number(e));return c?(0,a.jsx)(i,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(i,{to:`/`,replace:!0})}export{o as default};
