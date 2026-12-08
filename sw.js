@@ -5,9 +5,9 @@
 //   כל בנייה כותבת כאן (vite.config.ts) את רשימת הקבצים שלה ו-VERSION חדש → הקובץ משתנה → הדפדפן מזהה גרסה חדשה בפתיחה הבאה,
 //   מוריד אותה ברקע למגירה חדשה, ובפתיחה שאחריה היא זו שנפתחת. אם האפליקציה פתוחה – מופיע פס עדין "יש גרסה חדשה".
 // למה אין מסך לבן: index.html והקבצים שהוא מפנה אליהם יושבים תמיד באותה מגירה (של אותה גרסה), ונבדק שהם מתאימים זה לזה.
-const VERSION = '37c69ebf3649';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
-const ENTRY = "assets/main-4XZ2RYff.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
-const PRECACHE = ["assets/main-4XZ2RYff.js","assets/main-CGCi4BxE.css","assets/rolldown-runtime-Dl_DZoUm.js","assets/supabase-Bb0vHVY_.js","assets/config-B_1-W8so.js","assets/Advertise-BHwICQT7.js","assets/forms-D6bP_0Uh.js","assets/CornerPage-DmlSJtVf.js","assets/ItemPage-DAbGW5Im.js","assets/MediaView-DD5yD700.js","assets/storage-B1QIW6A8.js","assets/LegacyCorner-Dbq9fVnN.js","assets/RequestForm-QIpsrC-q.js","logo.png","icon-192.png","manifest.webmanifest"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
+const VERSION = '04e73f3a6f50';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
+const ENTRY = "assets/main-CZ4kUav9.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
+const PRECACHE = ["assets/main-CZ4kUav9.js","assets/main-CGCi4BxE.css","assets/rolldown-runtime-BLXQ4ufn.js","assets/supabase-CdrCNEIB.js","assets/config-B_1-W8so.js","assets/Advertise-BdNBRI-m.js","assets/forms-D6bP_0Uh.js","assets/CornerPage-Bvv3MZHr.js","assets/ItemPage-BA64t6-n.js","assets/MediaView-D-vgIXDI.js","assets/storage-o8WZe-4u.js","assets/LegacyCorner-vawP2pOM.js","assets/RequestForm-B1rTNAhc.js","logo.png","icon-192.png","manifest.webmanifest"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
 const SHELL = `shell-${VERSION}`;                             // המגירה של הגרסה הזו
 const THUMBS = 'thumbs-v1';                                   // מגירה לתמונות ממוזערות (משותפת לכל הגרסאות)
 const MAX_THUMBS = 150;                                       // כמה תמונות שומרים לכל היותר (שלא יתמלא הטלפון)
@@ -118,3 +118,30 @@ async function thumb(req) {                                   // תמונות: �
   }
   return res;
 }
+
+// ---------- התראות לטלפון (תוכן חדש) ----------
+self.addEventListener('push', (e) => {                        // הגיעה התראה מהשרת
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; } // תוכן לא צפוי – מציגים כטקסט
+  e.waitUntil(self.registration.showNotification(d.title || 'הקהילה של נחמי', { // חובה להציג משהו (אחרת הדפדפן חוסם)
+    body: d.body || 'עלה תוכן חדש',                           // "חדש: ..."
+    icon: `${SCOPE}icon-192.png`,                             // האייקון של האפליקציה
+    badge: `${SCOPE}icon-192.png`,
+    dir: 'rtl', lang: 'he',                                   // עברית
+    tag: d.tag || 'new-item',                                 // כמה התראות ברצף → אחת מתחלפת (לא ערימה)
+    renotify: true,
+    data: { url: `${SCOPE}${d.url && /^#\/[\w/-]{0,80}$/.test(d.url) ? d.url : ''}` }, // לאן פותחים (רק כתובת פנימית)
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {           // לחצו על ההתראה
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || SCOPE;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); // האפליקציה כבר פתוחה?
+    for (const w of wins) {
+      if (new URL(w.url).pathname.startsWith(SCOPE) && 'focus' in w) { await w.focus(); return w.navigate(url).catch(() => {}); } // כן – לשם
+    }
+    return self.clients.openWindow(url);                      // לא – פותחים
+  })());
+});
