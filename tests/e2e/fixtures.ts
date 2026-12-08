@@ -23,7 +23,8 @@ export const test = base.extend<{ guard: Guard }>({                             
     await page.route(`${SUPABASE_URL}/**`, (route) => {                                    // כל בקשה ל-Supabase עוברת כאן
       const r = route.request();                                                           // הבקשה עצמה
       const url = r.url();                                                                 // הכתובת שלה
-      const write = !READ_METHODS.includes(r.method());                                    // האם היא כותבת?
+      const sign = url.includes('/storage/v1/object/sign/');                               // בקשת קישור חתום לקובץ – קריאה בלבד, למרות שזה POST
+      const write = !READ_METHODS.includes(r.method()) && !sign;                           // האם היא כותבת?
       const risky = url.includes('/auth/v1/') || url.includes('/functions/v1/');           // כניסה / פונקציות שרת (staff-link)
       if (write || risky) {                                                                // כתיבה או כניסה:
         g.blocked.push(`${r.method()} ${url}`);                                            // רושמים
@@ -51,12 +52,12 @@ export async function anon<T = Record<string, unknown>>(request: APIRequestConte
 }
 
 export interface CornerRow { id: string; parent_id: string | null; title: string; sort: number; icon: string | null } // פינה כפי שהקהל רואה
-export interface ItemRow { id: string; title: string; kind: string; corner_id: string; expires_at: string | null; drive_file_id: string | null; thumb_path: string | null; body: string | null } // פריט כפי שהקהל רואה
+export interface ItemRow { id: string; title: string; kind: string; corner_id: string; expires_at: string | null; drive_file_id: string | null; storage_path: string | null; thumb_path: string | null; body: string | null } // פריט כפי שהקהל רואה
 
 export const getCornersAnon = (r: APIRequestContext) =>                                    // כל הפינות הגלויות לקהל
   anon<CornerRow>(r, 'corners?select=id,parent_id,title,sort,icon&order=sort');            // באותו סדר כמו באפליקציה
 export const getPublishedAnon = (r: APIRequestContext) =>                                  // כל הפריטים שהקהל רשאי לראות
-  anon<ItemRow>(r, 'items?select=id,title,kind,corner_id,expires_at,drive_file_id,thumb_path,body&status=eq.published'); // ההרשאות במסד מסננות את השאר
+  anon<ItemRow>(r, 'items?select=id,title,kind,corner_id,expires_at,drive_file_id,storage_path,thumb_path,body&status=eq.published'); // ההרשאות במסד מסננות את השאר
 
 export async function openApp(page: Page, hashPath = '/') {                               // פתיחת האפליקציה במסך מסוים
   await page.goto(`./#${hashPath}`);                                                       // למשל ./#/publish

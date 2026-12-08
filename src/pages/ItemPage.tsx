@@ -4,7 +4,7 @@ import { TopBar } from '../components/TopBar';                  // הפס העל
 import { useCached } from '../lib/cache';                       // טעינה מהירה
 import { getItem, track } from '../lib/api';                    // קריאה למסד + ספירת צפייה
 import { useEffect } from 'react';                              // פעולה כשהמסך נפתח
-import { playerUrl, thumbUrl } from '../lib/media';             // כתובות נגן ותמונה
+import { MediaView } from '../components/MediaView';           // הסרטון / התמונה / ה-PDF
 
 export default function ItemPage() {
   const { id = '' } = useParams();                              // מזהה הפריט
@@ -24,17 +24,11 @@ export default function ItemPage() {
     }
   };
 
-  const player = playerUrl(item);                               // נגן מהדרייב
-  const img = thumbUrl(item);                                   // תמונה
-
   return (
     <>
       <TopBar title={item.title} />                             {/* כותרת הפריט */}
       <main className="page" style={{ paddingTop: 14 }}>
-        {(item.kind === 'video' || item.kind === 'file') && player && ( // סרטון או קובץ (PDF) – בתצוגה של דרייב
-          <iframe className="viewer" src={player} title={item.title} allow="autoplay; fullscreen" allowFullScreen loading="lazy" /> // נגן הסרטון
-        )}
-        {item.kind === 'image' && img && <img src={img.replace('w480', 'w1600')} alt={item.title} style={{ borderRadius: 18 }} />} {/* תמונה בגודל מלא */}
+        <MediaView item={item} />                                 {/* הקובץ עצמו: מהאחסון שלנו, או מהדרייב לפריט ישן */}
         {item.body && <div className="body-text" style={{ marginTop: 14 }}>{item.body}</div>} {/* טקסט / מתכון */}
         {item.kind === 'link' && item.url && (
           <a className="btn wide" style={{ marginTop: 14 }} href={item.url} target="_blank" rel="noopener">לפתיחת הקישור</a> // קישור חיצוני

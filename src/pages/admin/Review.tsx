@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';                       // כ
 import { TopBar } from '../../components/TopBar';                          // הפס העליון
 import { StaffOnly } from '../../components/StaffOnly';                    // רק נחמי
 import { listItems, review } from '../../lib/admin';                       // פעולות
-import { playerUrl, thumbUrl } from '../../lib/media';                     // נגן ותמונה
+import { thumbUrl } from '../../lib/media';                                 // תמונה ממוזערת
+import { MediaView } from '../../components/MediaView';                    // הקובץ עצמו
 import { useCached } from '../../lib/cache';                               // שמות הפינות
 import { getCorners } from '../../lib/api';
 import type { Item } from '../../lib/types';
@@ -60,7 +61,6 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
   const [to, setTo] = useState<string[]>(['community']);                   // לאן לפרסם
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const player = playerUrl(item);
   const box = useRef<HTMLDivElement>(null);                                // החלון
   useModal(true, box, onClose);                                            // פוקוס נכנס, Esc סוגר, חוזרים לשורה שנלחצה
 
@@ -74,7 +74,7 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
     <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="decide-title" ref={box} tabIndex={-1}> {/* חלון החלטה נגיש */}
         <div className="sheet-head"><b id="decide-title">{item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
-        {player && <iframe className="viewer small" src={player} title={item.title} allow="autoplay; fullscreen" allowFullScreen />} {/* הסרטון */}
+        <MediaView item={item} small />                                   {/* הסרטון (מהאחסון שלנו, או מהדרייב לפריט ישן) */}
         {item.body && <div className="body-text">{item.body}</div>}
         <ShareStatus item={item} />                                       {/* לשתף לסטטוס בוואטסאפ */}
         {mode === 'view' ? (

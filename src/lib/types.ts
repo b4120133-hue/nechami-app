@@ -24,7 +24,8 @@ export interface Item {             // פריט (סרטון/תמונה/מתכו�
   kind: ItemKind;                   // סוג
   body: string | null;              // טקסט
   url: string | null;               // קישור
-  drive_file_id: string | null;     // קובץ בדרייב
+  drive_file_id: string | null;     // קובץ בדרייב (פריטים ישנים)
+  storage_path: string | null;      // קובץ באחסון שלנו (דלי media) – כשיש, הוא הקובע
   mime: string | null;              // סוג קובץ
   size_bytes: number | null;        // גודל
   duration_s: number | null;        // אורך סרטון

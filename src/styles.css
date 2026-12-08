@@ -275,3 +275,7 @@ label.choice input { width: 22px; height: 22px; }
 .folders .cnt { font-weight: 600; font-size: 13px; color: var(--gold-soft); } /* מספר הפריטים */
 .crumbs { margin: 0 0 12px; line-height: 2; }                     /* שביל: ספרייה ‹ פינה */
 .crumbs .link { background: none; border: 0; padding: 6px 2px; min-height: 44px; color: var(--gold-soft); font: inherit; text-decoration: underline; cursor: pointer; } /* לחיץ ונוח לאצבע */
+
+/* ----- נגן לקובץ מהאחסון שלנו ----- */
+video.viewer { display: block; object-fit: contain; }             /* הסרטון שלם, בלי חיתוך */
+div.viewer[aria-busy] { background-position: center; background-repeat: no-repeat; } /* התמונה הממוזערת בזמן שהקישור נטען */

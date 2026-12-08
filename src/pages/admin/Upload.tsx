@@ -1,12 +1,13 @@
 // "להעלות": בוחרים קובץ, בוחרים פינה, וזהו. נחמי – מתפרסם מיד (או נשמר בספרייה). עורך – נשלח לנחמי לאישור.
-import { useEffect, useMemo, useState } from 'react';                      // כלים של React
+// הקובץ עולה לאחסון של האפליקציה (Supabase) – בלי דרייב ובלי חלון של גוגל.
+import { useMemo, useState } from 'react';                                 // כלים של React
 import { TopBar } from '../../components/TopBar';                          // הפס העליון
 import { StaffOnly } from '../../components/StaffOnly';                    // רק צוות
 import { useAuth } from '../../lib/auth';                                  // מי מעלה
 import { useCached } from '../../lib/cache';                               // הפינות
 import { getCorners } from '../../lib/api';
-import { driveToken, prepareDrive, trashFile, uploadToDrive } from '../../lib/drive'; // העלאה לדרייב
-import { createItem, INBOX_FOLDER, PENDING_FOLDER, titleTaken } from '../../lib/admin'; // יצירת פריט במסד + התיקיות הפרטיות
+import { makeThumb, removeMedia, uploadMedia, uploadThumb } from '../../lib/storage'; // העלאה לאחסון + תמונה ממוזערת
+import { createItem, titleTaken } from '../../lib/admin';                 // יצירת פריט במסד
 import type { ItemKind } from '../../lib/types';
 
 export default function Upload() {
@@ -24,7 +25,6 @@ function UploadInner() {
   const [pct, setPct] = useState<number | null>(null);                     // אחוזי העלאה
   const [msg, setMsg] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  useEffect(() => { prepareDrive(); }, []);                                // טוענים את Google מראש (שהחלון ייפתח מיד בלחיצה)
 
   const options = useMemo(() => {                                          // רשימת פינות: ראשיות ומתחתן פינות-משנה
     const all = corners.data ?? [];
@@ -39,35 +39,29 @@ function UploadInner() {
 
   async function go(publish: boolean) {                                    // העלאה (publish = לפרסם מיד)
     if (!file || !title.trim() || !corner) { setMsg('צריך קובץ, שם ופינה'); return; }
-    const ready = driveToken();                                            // חלון Google נפתח מיד, עוד בתוך הלחיצה
-    ready.catch(() => {});                                                 // (השגיאה מטופלת למטה)
-    const c = corners.data!.find((x) => x.id === corner)!;                 // הפינה שנבחרה
-    const parent = corners.data!.find((x) => x.id === c.parent_id);        // והפינה-האם שלה
-    const cornerDir = c.drive_folder_id ?? parent?.drive_folder_id ?? null; // התיקייה הגלויה של הפינה
+    if (file.size > 50 * 1048576) { setMsg('הקובץ גדול מדי (עד 50MB). מקצרים או מכווצים את הסרטון ומנסים שוב'); return; } // התקרה של האחסון
     const now = role === 'admin' && publish;                               // מתפרסם עכשיו?
-    if (now && !cornerDir) { setMsg('לפינה הזו אין תיקייה בדרייב, אז הקהל לא יוכל לראות. בחרי "רק לשמור בספרייה" או פינה אחרת'); return; }
-    const folder = now ? cornerDir! : role === 'admin' ? INBOX_FOLDER : PENDING_FOLDER; // גלוי רק מה שמתפרסם; השאר – בספרייה הפרטית
     const kind: ItemKind = file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'image' : 'file'; // סוג
     setMsg(null); setPct(0);
-    let upId: string | null = null;                                        // הקובץ שעלה (אם המסד ייכשל – לפח)
+    let upPath: string | null = null;                                      // הקובץ שעלה (אם המסד ייכשל – נמחק)
     try {
       if (await titleTaken(title, corner)) throw new Error('כבר יש פריט בשם הזה בפינה הזו. משנים קצת את השם'); // לפני ההעלאה – לא אחרי
-      await ready;                                                         // אישור Google
-      const ext = file.name.match(/\.[^.]{1,5}$/)?.[0] ?? '';              // הסיומת המקורית (.mp4)
-      const up = await uploadToDrive(file, title.trim() + ext, folder, setPct); // לדרייב, עם התקדמות
-      upId = up.id;
+      const thumb = makeThumb(file);                                       // תמונה ממוזערת – במקביל להעלאה
+      upPath = await uploadMedia(file, (p) => setPct(p * 0.95));          // לאחסון, עם התקדמות (5% אחרונים – שמירה)
+      const t = await thumb;                                               // התמונה הממוזערת מוכנה?
+      const thumbPath = t ? await uploadThumb(t) : null;                   // שומרים אותה (אם לא הצליח – בלי תמונה)
       await createItem({                                                   // ולמסד (תאריך הפרסום נקבע במסד)
-        title: title.trim(), corner_id: corner, kind, drive_file_id: up.id, mime: up.mimeType, size_bytes: Number(up.size) || file.size,
+        title: title.trim(), corner_id: corner, kind, storage_path: upPath, thumb_path: thumbPath, mime: file.type || null, size_bytes: file.size,
         body: body.trim() || null, source: 'upload', expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null,
         status: role === 'admin' ? (publish ? 'published' : 'draft') : 'pending_review', // נחמי מחליטה; עורך → לאישור
         published_to: now ? ['community'] : [],
       });
-      upId = null;                                                         // נשמר – הקובץ נשאר
+      upPath = null;                                                       // נשמר – הקובץ נשאר
       setDone(role === 'admin' ? (publish ? 'עלה לקהילה ✓' : 'נשמר בספרייה ✓') : 'נשלח לנחמי לאישור ✓');
       setFile(null); setTitle(''); setBody(''); setUntil('');              // מוכן לקובץ הבא
     } catch (e) {
       setMsg((e as Error).message);
-      if (upId) trashFile(upId).catch(() => {});                           // עלה לדרייב אבל לא נשמר → לפח (שלא יישאר יתום)
+      if (upPath) removeMedia(upPath).catch(() => {});                     // עלה אבל לא נשמר → נמחק (שלא יישאר יתום)
     }
     finally { setPct(null); }
   }
@@ -78,7 +72,7 @@ function UploadInner() {
       <main className="page">
         {done && <p className="pill ok" role="status">{done}</p>}           {/* "עלה" מוכרז לקורא מסך */}
         <label className="field photo">הקובץ
-          {file ? <span className="drop">📎 {file.name} · {(file.size / 1048576).toFixed(1)}MB</span> : <span className="drop">⬆️ לבחירת סרטון / תמונה</span>}
+          {file ? <span className="drop">📎 {file.name} · {(file.size / 1048576).toFixed(1)}MB</span> : <span className="drop">⬆️ לבחירת סרטון / תמונה / PDF (עד 50MB)</span>}
           <input type="file" accept="video/*,image/*,application/pdf" onChange={(e) => pick(e.target.files?.[0])} /></label>
         <label className="field">שם<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></label>
         <label className="field">לאיזו פינה?

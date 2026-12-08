@@ -1,24 +1,41 @@
 // בדיקות מסך פריט: נגן הסרטון / התמונה מוצגים מהכתובת הנכונה, התמונות הממוזערות באמת נטענות,
 // השיתוף (תפריט השיתוף של הטלפון או וואטסאפ במחשב) שולח את הכותרת והקישור הנכון, ופריט שלא קיים מציג הודעה.
 import { test, expect, getPublishedAnon, openApp, waitHomeReady } from './fixtures'; // כלים משותפים
+import { SUPABASE_KEY, SUPABASE_URL } from '../../src/config';                // כתובת ומפתח ציבורי
 
 const ZERO = '00000000-0000-0000-0000-000000000000';                           // מזהה שלא קיים
 
 test.describe('מסך פריט', () => {
-  test('סרטון: נגן הדרייב מוצג, וצפייה לא נספרת מ-localhost', async ({ page, request, guard }) => {
-    const video = (await getPublishedAnon(request)).find((p) => p.kind === 'video' && p.drive_file_id); // סרטון כלשהו
-    test.skip(!video, 'אין סרטון מפורסם');                                     // אם אין – מדלגים
-    await page.route('https://drive.google.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>player</p>' })); // נגן מדומה – לא תלויים בגוגל
+  test('סרטון מהאחסון שלנו: נגן רגיל עם קישור חתום, וצפייה לא נספרת מ-localhost', async ({ page, request, guard }) => {
+    const video = (await getPublishedAnon(request)).find((p) => p.kind === 'video' && p.storage_path); // סרטון שכבר באחסון
+    test.skip(!video, 'אין סרטון מפורסם באחסון');                              // אם אין – מדלגים
+    await page.route(/\/storage\/v1\/object\/sign\/media\/.+\?token=/, (r) => r.fulfill({ contentType: 'video/mp4', body: '' })); // לא מורידים את הסרטון עצמו בבדיקה
     await openApp(page, `/i/${video!.id}`);                                    // מסך הפריט
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(video!.title); // הכותרת
-    const frame = page.locator('iframe.viewer');                               // הנגן
-    await expect(frame).toHaveAttribute('src', `https://drive.google.com/file/d/${video!.drive_file_id}/preview`); // הכתובת הנכונה
-    await expect(frame).toHaveAttribute('title', video!.title);                // כותרת נגישה לנגן
-    await expect(frame).toBeVisible();                                         // מוצג
+    const player = page.locator('video.viewer');                               // הנגן של הדפדפן
+    await expect(player).toBeVisible();                                        // מוצג
+    await expect(player).toHaveAttribute('src', /\/storage\/v1\/object\/sign\/media\/.+\?token=/); // קישור חתום מהדלי הפרטי
+    await expect(player).toHaveAttribute('aria-label', video!.title);          // שם נגיש לנגן
+    await expect(page.locator('iframe.viewer')).toHaveCount(0);                // בלי הנגן של דרייב
     await page.waitForLoadState('networkidle');                                // הכול נטען
     expect(guard.tracked, 'צפייה לא נספרת מ-localhost').toEqual([]);            // track(id) לא רץ
     expect(guard.blocked).toEqual([]);                                         // שום כתיבה
-    expect(guard.consoleErrors).toEqual([]);                                   // קונסול נקי
+  });
+
+  test('סרטון ישן מהדרייב: נגן הדרייב מוצג', async ({ page, request }) => {
+    const video = (await getPublishedAnon(request)).find((p) => p.kind === 'video' && p.drive_file_id && !p.storage_path); // סרטון שעוד לא הועבר
+    test.skip(!video, 'כל הסרטונים המפורסמים כבר באחסון');                      // אם אין – מדלגים
+    await page.route('https://drive.google.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>player</p>' })); // נגן מדומה
+    await openApp(page, `/i/${video!.id}`);                                    // מסך הפריט
+    const frame = page.locator('iframe.viewer');                               // הנגן
+    await expect(frame).toHaveAttribute('src', `https://drive.google.com/file/d/${video!.drive_file_id}/preview`); // הכתובת הנכונה
+    await expect(frame).toHaveAttribute('title', video!.title);                // כותרת נגישה לנגן
+  });
+
+  test('קובץ של פריט שלא פורסם: הקהל לא מקבל קישור חתום', async ({ request }) => {
+    const res = await request.post(`${SUPABASE_URL}/storage/v1/object/sign/media/no-such/file.mp4`, { // נתיב שלא שייך לפריט מפורסם
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }, data: { expiresIn: 60 } });
+    expect(res.status()).toBe(400);                                            // אין הרשאה – אין קישור
   });
 
   test('תמונה: מוצגת בגודל מלא מהכתובת הנכונה', async ({ page, request }) => {

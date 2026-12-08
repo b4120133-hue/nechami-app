@@ -3,7 +3,7 @@ import { supabase } from './supabase';                                     // ה
 import { driveToken, moveToFolder } from './drive';                       // הדרייב (המסכים האלה רק לצוות)
 import type { Item, ItemStatus, PublicRequest } from './types';            // תיאורי נתונים
 
-const F = 'id,corner_id,title,kind,body,url,drive_file_id,mime,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,advertiser_id,size_bytes,duration_s'; // שדות פריט
+const F = 'id,corner_id,title,kind,body,url,drive_file_id,storage_path,mime,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,advertiser_id,size_bytes,duration_s'; // שדות פריט
 
 export async function listItems(o: { status?: ItemStatus[]; mine?: string; q?: string; limit?: number } = {}): Promise<Item[]> { // רשימת פריטים לספרייה
   let r = supabase.from('items').select(F).order('updated_at', { ascending: false }).limit(o.limit ?? 200); // החדשים קודם
@@ -49,11 +49,13 @@ export async function titleTaken(title: string, cornerId: string | null, exceptI
   return !!data?.length;
 }
 
-export async function publishItem(item: Item, patch: Partial<Item> = {}) { // פרסום: קודם הקובץ לתיקיית הקהילה (שיהיה גלוי), ורק אז במסד
-  const ready = item.drive_file_id ? driveToken() : null;                  // חלון Google נפתח מיד, עוד בתוך הלחיצה
+const inDrive = (item: Item) => !!item.drive_file_id && !item.storage_path; // פריט ישן שהקובץ שלו עדיין בדרייב (אצלנו – אין מה להזיז)
+
+export async function publishItem(item: Item, patch: Partial<Item> = {}) { // פרסום. קובץ אצלנו: רק שינוי במסד. פריט ישן: קודם הקובץ לתיקיית הקהילה בדרייב
+  const ready = inDrive(item) ? driveToken() : null;                       // חלון Google (רק לפריט ישן) – מיד, עוד בתוך הלחיצה
   const corner = patch.corner_id !== undefined ? patch.corner_id : item.corner_id; // הפינה (אם שונתה עכשיו – החדשה)
   let back: string[] = [];                                                 // איפה הקובץ היה (כדי להחזיר אם המסד נכשל)
-  if (item.drive_file_id) {
+  if (inDrive(item) && item.drive_file_id) {
     const folder = await cornerFolder(corner);
     if (!folder) { ready?.catch(() => {}); throw new Error('לפינה הזו אין תיקייה בדרייב. בחרי פינה אחרת'); }
     try { await ready; back = await moveToFolder(item.drive_file_id, folder); }
@@ -61,15 +63,15 @@ export async function publishItem(item: Item, patch: Partial<Item> = {}) { // פ
   }
   try { await updateItem(item.id, { ...patch, status: 'published' }); }
   catch (e) {                                                              // המסד סירב → הקובץ חוזר למקום הפרטי
-    if (item.drive_file_id && back[0]) await moveToFolder(item.drive_file_id, back[0]).catch(() => {});
+    if (inDrive(item) && item.drive_file_id && back[0]) await moveToFolder(item.drive_file_id, back[0]).catch(() => {});
     throw e;
   }
 }
 
 export async function unpublishItem(item: Item, patch: Partial<Item> = {}, to: 'archived' | 'draft' = 'archived'): Promise<string | null> { // הורדה מהקהילה / החזרה לספרייה
-  const ready = item.drive_file_id ? driveToken() : null;                  // חלון Google – מיד בלחיצה
-  await updateItem(item.id, { ...patch, status: to });                     // הקהל מפסיק לראות מיד
-  if (!item.drive_file_id) return null;
+  const ready = inDrive(item) ? driveToken() : null;                       // חלון Google (רק לפריט ישן) – מיד בלחיצה
+  await updateItem(item.id, { ...patch, status: to });                     // הקהל מפסיק לראות מיד (גם את הקובץ: המסד מפסיק לתת לו קישור)
+  if (!inDrive(item) || !item.drive_file_id) return null;                  // קובץ אצלנו – זהו
   try { await ready; await moveToFolder(item.drive_file_id, to === 'archived' ? ARCHIVE_FOLDER : INBOX_FOLDER); return null; } // הקובץ יוצא מהתיקייה הגלויה
   catch (e) { return 'באפליקציה זה כבר מוסתר, אבל בדרייב הקובץ עדיין בתיקייה הגלויה: ' + (e as Error).message + '. לנסות שוב?'; } // לא שותקים
 }

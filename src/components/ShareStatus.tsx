@@ -1,20 +1,22 @@
-// כפתור "לשתף לסטטוס": מוריד את הסרטון מהדרייב ופותח את חלון השיתוף של הטלפון (שם בוחרים וואטסאפ → הסטטוס שלי).
+// כפתור "לשתף לסטטוס": מוריד את הסרטון (מהאחסון שלנו, או מהדרייב לפריט ישן) ופותח את חלון השיתוף של הטלפון (שם בוחרים וואטסאפ → הסטטוס שלי).
 // לוואטסאפ אין חיבור רשמי לסטטוס, אז זו הדרך הכי קצרה: שתי לחיצות.
 // למה שתי לחיצות? אייפון מאפשר לפתוח שיתוף רק מיד אחרי לחיצה – וההורדה לוקחת זמן. אז: לחיצה 1 מכינה, לחיצה 2 משתפת.
 import { useState } from 'react';                                          // כלים של React
-import { downloadFromDrive } from '../lib/drive';                          // הורדה מהדרייב
+import { downloadFromDrive } from '../lib/drive';                          // הורדה מהדרייב (פריט ישן)
+import { downloadMedia } from '../lib/storage';                            // הורדה מהאחסון שלנו
 import type { Item } from '../lib/types';                                  // תיאור פריט
 
 export function ShareStatus({ item }: { item: Item }) {
   const [file, setFile] = useState<File | null>(null);                     // הקובץ המוכן לשיתוף
   const [pct, setPct] = useState<number | null>(null);                     // אחוזי הורדה (null = לא בהורדה)
   const [err, setErr] = useState<string | null>(null);                     // שגיאה
-  if (!item.drive_file_id || !['video', 'image'].includes(item.kind)) return null; // רק לסרטונים ותמונות
+  if ((!item.drive_file_id && !item.storage_path) || !['video', 'image'].includes(item.kind)) return null; // רק לסרטונים ותמונות שיש להם קובץ
 
   async function prepare() {                                               // לחיצה 1: מורידים
     setErr(null); setPct(0);
     try {
-      const blob = await downloadFromDrive(item.drive_file_id!, setPct);   // מהדרייב, עם אחוזים
+      const blob = item.storage_path ? await downloadMedia(item.storage_path, setPct) // מהאחסון שלנו, עם אחוזים
+        : await downloadFromDrive(item.drive_file_id!, setPct);            // פריט ישן: מהדרייב
       const ext = item.kind === 'video' ? 'mp4' : (blob.type.split('/')[1] || 'jpg'); // סיומת לקובץ
       setFile(new File([blob], `${item.title}.${ext}`.replace(/[\\/:*?"<>|]/g, ''), { type: blob.type })); // קובץ עם שם יפה
     } catch (e) { setErr((e as Error).message); }
