@@ -3550,7 +3550,7 @@ async function tehText(n){ let raw=null; try{ raw=JSON.parse(localStorage.getIte
   if (!raw){ const r=await fetch(`https://www.sefaria.org/api/texts/Psalms.${n}?context=0&commentary=0&pad=0`); const j=await r.json(); raw=j.he; if (!Array.isArray(raw)||!raw.length) throw new Error("no text");
     try{ localStorage.setItem("teh:"+n,JSON.stringify(raw)); }catch(e){} }
   return raw.map(tehClean); }
-const imgCache={}; function imgOf(src){ return new Promise(res=>{ if (!src){ res(null); return; } if (imgCache[src]){ res(imgCache[src]); return; } const i=new Image(); if (/^https:\/\/b4120133-hue\.github\.io\//.test(src)) i.crossOrigin="anonymous"; i.onload=()=>{ imgCache[src]=i; res(i); }; i.onerror=()=>res(null); i.src=src; }); }
+const imgCache={}; function imgOf(src){ return new Promise(res=>{ if (!src){ res(null); return; } if (imgCache[src]){ res(imgCache[src]); return; } const i=new Image(); if (/^https:\/\/(b4120133-hue\.github\.io|iaexoqubblgancpjhbgz\.supabase\.co)\//.test(src)) i.crossOrigin="anonymous"; i.onload=()=>{ imgCache[src]=i; res(i); }; i.onerror=()=>res(null); i.src=src; }); }
 /* "one verse per row" page – numbered badge per verse, gold frame, title + verse range, logo and page pill at the bottom */
 async function tehRows(n,verses,th,F){ if (document.fonts&&document.fonts.load){ try{ await document.fonts.load(`${F[1]} 40px "${F[0]}"`,"אבג"); await document.fonts.load(`700 40px "${F[0]}"`,"אבג"); }catch(e){} }
   const W=1080,H=1920, TOP=300, BOT=H-300, XR=W-96, XL=96, BW=92, GAP=22, TX=XR-BW-GAP, TW=TX-XL, m=document.createElement("canvas").getContext("2d");
@@ -3682,7 +3682,7 @@ function tkCard(tk){ const card=document.createElement("section"); card.classNam
     if (info0.shab) info.textContent="הפרק של שבת נשלח כבר ביום שישי. שבת שלום!";
     else { info.innerHTML=info0.skip&&!info1?`היום לא מעלים (${HEB_DAYS[today.getDay()]}). הבא בתור: <b>פרק ${gem(info0.ch)}</b>`:(info0.skip?"":pre?`הסדרה עוד לא התחילה${tk.startDate?" (מתחילה ב-"+tk.startDate.split("-").reverse().join(".")+")":""}. כך ייראה הפרק הראשון: <b>פרק ${gem(info0.ch)}</b>`:`היום: <b>פרק ${gem(info0.ch)}</b> (${info0.ch} מתוך 150)`)+(info1?` <b>+ לשבת: פרק ${gem(info1.ch)}</b>`:"");
       body.className="dtPages"; out.textContent="מכין את הדפים…";
-      (async()=>{ try{ DT=tk; try{ const su="https://b4120133-hue.github.io/nechami-studio/pool/"+tk.id+"/style.jpg"; if (await imgOf(su)) tk.styleUrl=su; }catch(e){} try{ const lr=await fetch("https://b4120133-hue.github.io/nechami-studio/pool/"+tk.id+"/layout.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"}); if (lr.ok){ const lj=await lr.json(); if (lj.theme&&TEH_THEMES[lj.theme]&&(!tk.themeSet||(lj.force&&tk.forcedTheme!==lj.theme))){ tk.theme=lj.theme; if (lj.force) tk.forcedTheme=lj.theme; tkSave(); } } }catch(e){} R.pages=info0.skip?[]:await tehPages(info0.ch); if (info1){ R.pages=R.pages.concat(await tehPages(info1.ch)); } R.ch=info0.skip&&info1?info1.ch:info0.ch; body.innerHTML=""; R.pages.forEach(p=>{ p.className="dtPage"; body.appendChild(p); }); out.textContent=R.pages.length>1?`✓ מוכן. הפרק ארוך – ${R.pages.length} דפים.`:"✓ מוכן לשליחה."; }
+      (async()=>{ try{ DT=tk; try{ const su="https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/style.jpg"; if (await imgOf(su)) tk.styleUrl=su; }catch(e){} try{ const lr=await fetch("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/layout.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"}); if (lr.ok){ const lj=await lr.json(); if (lj.theme&&TEH_THEMES[lj.theme]&&(!tk.themeSet||(lj.force&&tk.forcedTheme!==lj.theme))){ tk.theme=lj.theme; if (lj.force) tk.forcedTheme=lj.theme; tkSave(); } } }catch(e){} R.pages=info0.skip?[]:await tehPages(info0.ch); if (info1){ R.pages=R.pages.concat(await tehPages(info1.ch)); } R.ch=info0.skip&&info1?info1.ch:info0.ch; body.innerHTML=""; R.pages.forEach(p=>{ p.className="dtPage"; body.appendChild(p); }); out.textContent=R.pages.length>1?`✓ מוכן. הפרק ארוך – ${R.pages.length} דפים.`:"✓ מוכן לשליחה."; }
         catch(e){ out.textContent=navigator.onLine===false?"⚠️ אין אינטרנט. בפעם הראשונה צריך אינטרנט כדי להוריד את הפרק.":"⚠️ לא הצלחתי להוריד את הפרק. נסו שוב."; } })(); }
     btns.append(mk("📤 שליחה לוואטסאפ","btn btn-wa",async()=>{ if (!R.pages||!R.pages.length){ out.textContent=R.pages?"היום אין פרק לשלוח.":"⏳ הדפים עוד נטענים – עוד רגע לוחצים שוב."; return; } const bl=await Promise.all(R.pages.map(p=>new Promise(r=>p.toBlob(r,"image/jpeg",.93))));
         if (await shareFiles(bl.map((b,i)=>new File([b],`Tehillim_${R.ch}_${i+1}.jpg`,{type:"image/jpeg"})),out)){ tk.sent=ymd(new Date()); tkSave(); homeBadge(); } }));
@@ -3693,7 +3693,7 @@ function tkCard(tk){ const card=document.createElement("section"); card.classNam
     const ml=mk("📧 לשלוח ל-Claude את הדוגמה לעיצוב","btn btn-ghost btn-small",async()=>{ let smp=tkSamples[tk.id]||null; if (!smp){ try{ smp=await tx("blobs","readonly",x=>x.get("__sample__"+tk.id)); }catch(e){} }
       if (!smp){ st.textContent="אין דוגמה שמורה. לוחצים ⚙ עריכה ומוסיפים תמונה לדוגמה, ואז שומרים."; return; } poolSend(tk,smp); st.textContent="נפתח מייל מוכן (הכתובת והדוגמה כבר בפנים) – רק לוחצים ״שליחה״. "+poolWhenTxt(); });
     sendLock(tk,ml,"📧 לשלוח ל-Claude את הדוגמה לעיצוב"); btns.append(ml,st);
-    (async()=>{ if (await imgOf("https://b4120133-hue.github.io/nechami-studio/pool/"+tk.id+"/style.jpg").catch(()=>null)){ st.textContent="✓ הדף המעוצב לפי הדוגמה שלך מוכן ומשמש לכל הפרקים."; return; }
+    (async()=>{ if (await imgOf("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/style.jpg").catch(()=>null)){ st.textContent="✓ הדף המעוצב לפי הדוגמה שלך מוכן ומשמש לכל הפרקים."; return; }
       st.textContent=await poolGot(tk.id)?"✓ Claude קיבל את הדוגמה ומכין דף מעוצב. בינתיים הפרקים יוצאים בעיצוב הרגיל.":tk.mailed?(poolWaiting(tk)?"✓ הדוגמה נשלחה. "+poolWhenTxt(tk.mailed):"⚠️ הדוגמה עוד לא הגיעה ל-Claude. כנראה במייל לא נלחץ ״שליחה״ – לוחצים ״📧 לשלוח שוב״."):"כדי לקבל דף בעיצוב שלך – מוסיפים דוגמה ב-⚙ עריכה ושולחים ל-Claude."; })(); }
   else { const cv=document.createElement("canvas"); cv.width=1080; cv.height=1920; cv.style.cssText="width:100%;max-width:240px;align-self:center;border-radius:14px;display:block;margin:0 auto";
     info.textContent=(c&&!c.today)?`היום לא מעלים (${HEB_DAYS[today.getDay()]}).`:"היום: "+tkLine(tk); body.appendChild(cv); setTimeout(()=>tkPlay(tk,cv),50);
@@ -3716,7 +3716,7 @@ function dailyOpen(){ const box=$("tkList"); box.innerHTML=""; $("tkWiz").hidden
 let POOLDUE=[], PSEEN={}; try{ PSEEN=JSON.parse(localStorage.getItem("poolSeen")||"{}"); }catch(e){}
 async function poolDueCheck(){ return homeBadge(); try{ const n=new Date(), td=ymd(n), mins=n.getHours()*60+n.getMinutes(), due=[];
     for (const st of await rdSets()){ if (st.tk) continue; const [h,m]=String(st.time||"08:00").split(":").map(Number); if (mins<h*60+m) continue; if (PSEEN[st.id+"@"+td]) continue;
-      try{ const j=await (await fetch("https://b4120133-hue.github.io/nechami-studio/pool/"+st.id+"/index.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"})).json(); if ((j.items||[]).some(i=>i.date===td)) due.push(st); }catch(e){} }
+      try{ const j=await (await fetch("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+st.id+"/index.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"})).json(); if ((j.items||[]).some(i=>i.date===td)) due.push(st); }catch(e){} }
     POOLDUE=due; }catch(e){} homeBadge(); }
 function poolSeenToday(){ const td=ymd(new Date()); POOLDUE.forEach(st=>PSEEN[st.id+"@"+td]=1); Object.keys(PSEEN).forEach(k=>{ if (k.split("@")[1]<td) delete PSEEN[k]; }); try{ localStorage.setItem("poolSeen",JSON.stringify(PSEEN)); }catch(e){} POOLDUE=[]; homeBadge(); }
 function homeBadge(){ const due=TASKS.filter(tkDue).concat(POOLDUE), b=$("hDue"); if (!b) return; let rem=[]; try{ rem=REM.filter(r=>!r.done&&r.at<=Date.now()); }catch(e){}
@@ -3775,7 +3775,7 @@ let RV={}; try{ RV=JSON.parse(localStorage.getItem("nmReview")||"{}"); }catch(e)
 const rvSave=()=>{ try{ localStorage.setItem("nmReview",JSON.stringify(RV)); }catch(e){} };
 function rvKey(id,it){ return id+"@"+it.date+"@"+(it.file||""); }
 function rvPending(id,it){ return !!it.review&&!it.ok&&!RV[rvKey(id,it)]; }
-let POOLREQ=null; async function poolGot(id){ try{ if (!POOLREQ||Date.now()-POOLREQ.t>5*60e3){ const r=await fetch("https://b4120133-hue.github.io/nechami-studio/pool/requests.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"}); POOLREQ={t:Date.now(),j:r.ok?await r.json():{}}; } return (POOLREQ.j.requests||[]).some(q=>q&&q.id===id); }catch(e){ return false; } }
+let POOLREQ=null; async function poolGot(id){ try{ if (!POOLREQ||Date.now()-POOLREQ.t>5*60e3){ const r=await fetch("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/requests.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"}); POOLREQ={t:Date.now(),j:r.ok?await r.json():{}}; } return (POOLREQ.j.requests||[]).some(q=>q&&q.id===id); }catch(e){ return false; } }
 function rvSend(id,name,decs){ const subj="אישור לנחמית: "+name+" ["+id+"]";
   const lines=decs.map(d=>d.ok?`✓ ${d.date} – מאושר`:`✏️ ${d.date} – לשנות${d.all?" (וגם בכל הסדרה מעכשיו)":""}: ${d.change}`).join("\n");
   const body=`החלטות של נחמי על הסרטונים – ${name}:\n\n${lines}\n\nNECHAMIT-APPROVAL:${JSON.stringify({id,items:decs})}`;
@@ -3783,7 +3783,7 @@ function rvSend(id,name,decs){ const subj="אישור לנחמית: "+name+" ["+
 async function readyBadge(){ try{ let n=0; for (const tk of TASKS.filter(isPool)){ try{ const j=await nmIndex(tk), td=ymd(new Date()); n+=(j.items||[]).filter(i=>i.date>=td&&rvPending(tk.id,i)).length; }catch(e){} }
   const b=$("hReady"); if (b) b.innerHTML=`<span>🎞️</span>סרטונים מוכנים${n?` <small style="background:#e8c468;color:#2a1240;border-radius:12px;padding:1px 8px;font-weight:800">${n} לאישור</small>`:""}`; }catch(e){} }
 const NMP={}; async function nmIndex(tk){ if (NMP[tk.id]&&Date.now()-NMP[tk.id].t<5*60e3) return NMP[tk.id].j;
-  const r=await fetch("https://b4120133-hue.github.io/nechami-studio/pool/"+tk.id+"/index.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"}); if (!r.ok) throw new Error("none"); const j=await r.json(); NMP[tk.id]={t:Date.now(),j}; return j; }
+  const r=await fetch("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/index.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"}); if (!r.ok) throw new Error("none"); const j=await r.json(); NMP[tk.id]={t:Date.now(),j}; return j; }
 function nmCardBody(tk,info,body,btns,out,mk){ if (tkEnded(tk)){ info.innerHTML=`<span class="note">${(tk.nmText||"").replace(/</g,"&lt;")}</span>`; out.textContent="✓ הסתיים ("+tkDaysTxt(tk)+"). אפשר למחוק עם 🗑 או לשנות תאריך ב-⚙ עריכה."; return; } const now=new Date(), today=ymd(now), R=TKR[tk.id]||(TKR[tk.id]={}); const shab=withShabbat(tk,now), tmr=ymd(new Date(now.getTime()+864e5));
   if (!tkSamples[tk.id]) tx("blobs","readonly",st=>st.get("__sample__"+tk.id)).then(b=>{ if (b) tkSamples[tk.id]=b; }).catch(()=>{});
   info.innerHTML=`<span class="note">${(tk.nmText||"").replace(/</g,"&lt;")}</span>`; out.textContent="בודק אם הסרטון של היום מוכן…";
@@ -3801,12 +3801,12 @@ function nmCardBody(tk,info,body,btns,out,mk){ if (tkEnded(tk)){ info.innerHTML=
     const items=(j.items||[]).filter(i=>i.date>=today), its=(j.items||[]).filter(i=>i.date===today||(shab&&i.date===tmr)).sort((a,b)=>a.date.localeCompare(b.date)), it=its[0]; ml.hidden=items.length>3;
     if (now.getDay()===6&&tk.days[6]){ out.textContent="הסרטון של שבת נשלח כבר ביום שישי. שבת שלום!"; return; }
     if (!it){ const nx=items[0]; out.textContent=nx?`היום אין סרטון בסדרה. הבא: ${nx.date.split("-").reverse().join(".")}. מוכנים ${items.length} סרטונים קדימה.`:"⏳ Claude מכין עוד סרטונים."; return; }
-    v.src="https://b4120133-hue.github.io/nechami-studio/pool/"+tk.id+"/"+it.file; if (it.poster) v.poster="https://b4120133-hue.github.io/nechami-studio/pool/"+tk.id+"/"+it.poster; v.hidden=false; if (it.text){ cap.textContent=it.text; cp.hidden=false; }
+    v.src="https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/"+it.file; if (it.poster) v.poster="https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/"+it.poster; v.hidden=false; if (it.text){ cap.textContent=it.text; cp.hidden=false; }
     if (it.title) info.innerHTML=`היום: <b>${String(it.title).replace(/</g,"&lt;")}</b>`; if (rvPending(tk.id,it)) info.innerHTML+=` <span style="color:#ffb347">(עוד לא אישרת אותו)</span>`;
-    if (its.length>1){ const v2=mkV(); v2.src="https://b4120133-hue.github.io/nechami-studio/pool/"+tk.id+"/"+its[1].file; if (its[1].poster) v2.poster="https://b4120133-hue.github.io/nechami-studio/pool/"+tk.id+"/"+its[1].poster; v2.hidden=false; if (its[1].text){ cap.textContent+="\n\n— לשבת —\n"+its[1].text; } }
+    if (its.length>1){ const v2=mkV(); v2.src="https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/"+its[1].file; if (its[1].poster) v2.poster="https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/"+its[1].poster; v2.hidden=false; if (its[1].text){ cap.textContent+="\n\n— לשבת —\n"+its[1].text; } }
     if (its.length>1) info.innerHTML+=" <b>+ הסרטון של שבת</b>";
     out.textContent=its.length>1?"מוריד את הסרטונים של שישי ושבת…":"מוריד את הסרטון של היום…";
-    try{ R.nmFiles=[]; for (const x of its){ const b=await (await fetch("https://b4120133-hue.github.io/nechami-studio/pool/"+tk.id+"/"+x.file)).blob(); R.nmFiles.push(new File([b],"Nechami-Community_"+(isNm(tk)?"Nechamit_":"")+x.date+".mp4",{type:"video/mp4"})); }
+    try{ R.nmFiles=[]; for (const x of its){ const b=await (await fetch("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/"+x.file)).blob(); R.nmFiles.push(new File([b],"Nechami-Community_"+(isNm(tk)?"Nechamit_":"")+x.date+".mp4",{type:"video/mp4"})); }
       sh.hidden=false; sv.hidden=false; const left=items.length-its.length; out.textContent=(its.length>1?"✓ הסרטונים של שישי ושבת מוכנים.":"✓ הסרטון של היום מוכן.")+(left>0?` מוכנים עוד ${left} ימים קדימה.`:""); }
     catch(e){ out.textContent="⚠️ לא הצלחתי להוריד את הסרטון. בודקים אינטרנט ונכנסים שוב."; } })(); }
 $("twNmText").addEventListener("input",()=>{ tkEdit.nmText=$("twNmText").value; }); $("twNmVoice").addEventListener("change",()=>{ tkEdit.nmVoice=$("twNmVoice").checked; });
@@ -3956,7 +3956,7 @@ async function rqUpload(blob,name,parent,onProg){ const t=await gToken();
   return await new Promise((res,rej)=>{ const x=new XMLHttpRequest(); x.open("PUT",loc); x.upload.onprogress=e=>{ if (e.lengthComputable&&onProg) onProg(e.loaded/e.total); };
     x.onload=()=>{ try{ x.status<300?res(JSON.parse(x.responseText)):rej(new Error("upload "+x.status)); }catch(e){ rej(e); } }; x.onerror=()=>rej(new Error("network")); x.send(blob); }); }
 function rqMineL(){ try{ return JSON.parse(localStorage.getItem("rqMine")||"[]"); }catch(e){ return []; } }
-async function rqAnswers(){ try{ return await (await fetch("https://b4120133-hue.github.io/nechami-studio/pool/answers.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"})).json(); }catch(e){ return {}; } }
+async function rqAnswers(){ try{ return await (await fetch("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/answers.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"})).json(); }catch(e){ return {}; } }
 function rqFilesUI(){ const b=$("rqList"); b.innerHTML=""; RQFILES.forEach((f,i)=>{ const c=document.createElement("button"); c.type="button"; c.className="btn btn-ghost btn-small"; c.textContent=(/^image/.test(f.type)?"🖼️ ":/^video/.test(f.type)?"🎞️ ":"📄 ")+f.name.slice(0,24)+" ✕"; c.title="להסיר"; c.onclick=()=>{ RQFILES.splice(i,1); rqFilesUI(); }; b.appendChild(c); }); }
 $("rqFiles").addEventListener("change",e=>{ RQFILES=RQFILES.concat([...e.target.files]); e.target.value=""; rqFilesUI(); });
 let RQSR=null;
@@ -3985,7 +3985,7 @@ async function rqOpen(keepMsg){ if (!keepMsg) $("rqOut").textContent=""; const b
   let SEEN={}; try{ SEEN=JSON.parse(localStorage.getItem("rqSeen")||"{}"); }catch(e){}
   L.forEach(r=>{ const a=A[r.id]||{}, done=a.status==="done", card=document.createElement("div"); card.className="rdItem"; card.style.cssText="cursor:default;flex-direction:column;align-items:stretch;gap:6px"+(done&&!SEEN[r.id]?";border-color:#f3d58a;box-shadow:0 0 0 2px rgba(243,213,138,.5)":"");
     const d=new Date(r.at); card.innerHTML=`<small>${d.toLocaleDateString("he-IL")} ${d.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"})} · ${done?"✓ מוכן!":a.status==="question"?"❓ יש שאלה אלייך":a.status==="working"?"⏳ Claude עובד על זה":"⏳ נשלח – מחכה לתור"}</small><b>${String(r.text).replace(/</g,"&lt;").slice(0,160)}</b>`+(a.answer?`<p class="note" style="margin:0;white-space:pre-wrap">${String(a.answer).replace(/</g,"&lt;")}</p>`:"");
-    (a.files||[]).forEach(p=>{ const u="https://b4120133-hue.github.io/nechami-studio/pool/answers/"+r.id+"/"+p, st=document.createElement("p"); st.className="note"; st.style.margin="0";
+    (a.files||[]).forEach(p=>{ const u="https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/answers/"+r.id+"/"+p, st=document.createElement("p"); st.className="note"; st.style.margin="0";
       if (/\.(mp4|webm|mov)$/i.test(p)){ const v=document.createElement("video"); v.src=u; v.controls=true; v.playsInline=true; v.preload="metadata"; v.style.cssText="width:100%;max-height:60vh;border-radius:12px;background:#000"; card.appendChild(v); }
       else if (/\.(jpe?g|png|webp|gif)$/i.test(p)){ const im=document.createElement("img"); im.src=u; im.alt=""; im.style.cssText="width:100%;border-radius:12px"; card.appendChild(im); }
       else { const l=document.createElement("a"); l.href=u; l.target="_blank"; l.rel="noopener"; l.className="btn btn-ghost btn-small"; l.textContent="📄 "+p; card.appendChild(l); }
@@ -4020,11 +4020,11 @@ async function stPostedSet(key,on){ STP=null; const P=await stPosted(); if (on) 
   const td=ymd(new Date()); Object.keys(P).forEach(k=>{ if ((k.split("@")[1]||"9")<ymd(new Date(Date.now()-14*864e5))) delete P[k]; });
   await dApi("https://www.googleapis.com/upload/drive/v3/files/"+STPID+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(P)}); STP=P; }
 async function stSeries(){ const out=[], td=ymd(new Date()), P=await stPosted();
-  for (const st of await rdSets()){ let j; try{ j=await (await fetch("https://b4120133-hue.github.io/nechami-studio/pool/"+st.id+"/index.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"})).json(); }catch(e){ continue; }
+  for (const st of await rdSets()){ let j; try{ j=await (await fetch("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+st.id+"/index.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"})).json(); }catch(e){ continue; }
     const time=(st.tk&&st.tk.time)||st.time||"08:00";
     (j.items||[]).forEach(i=>{ if (i.date<td||!i.file) return; const key=st.id+"@"+i.date; if (P[key]) return;
       const appr=!i.review||i.ok||RV[st.id+"@"+i.date+"@"+(i.file||"")]==="ok"||LIBSAVED[st.id+"@"+i.file];
-      out.push({virt:true,appr,key,title:st.name+(i.title?" – "+String(i.title).replace(/\s+/g," ").slice(0,40):""),at:i.date+"T"+time,rep:"once",url:"https://b4120133-hue.github.io/nechami-studio/pool/"+st.id+"/"+i.file,poster:i.poster?"https://b4120133-hue.github.io/nechami-studio/pool/"+st.id+"/"+i.poster:"",name:st.name+" "+i.date+".mp4"}); }); }
+      out.push({virt:true,appr,key,title:st.name+(i.title?" – "+String(i.title).replace(/\s+/g," ").slice(0,40):""),at:i.date+"T"+time,rep:"once",url:"https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+st.id+"/"+i.file,poster:i.poster?"https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+st.id+"/"+i.poster:"",name:st.name+" "+i.date+".mp4"}); }); }
   return out; }
 /* all the queue: files she added + the series videos, sorted by time */
 async function stAll(){ const L=await NMSTATUS.list(dApi), g={}, order=[]; L.forEach(f=>{ const p=f.appProperties; if (!g[p.grp]){ g[p.grp]=[]; order.push(p.grp); } g[p.grp].push(f); });
@@ -4240,11 +4240,11 @@ const RD_DAYS=["ראשון","שני","שלישי","רביעי","חמישי","ש�
 function rdDate(s){ const [y,m,d]=s.split("-").map(Number); const t=new Date(y,m-1,d); return `יום ${RD_DAYS[t.getDay()]} ${d}.${m}`; }
 async function rdSets(){ const sets=[], seen=new Set();
   TASKS.filter(isPool).forEach(t=>{ seen.add(t.id); sets.push({id:t.id,name:t.name||"סדרה",tk:t}); });
-  try{ const r=await fetch("https://b4120133-hue.github.io/nechami-studio/pool/requests.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"}); if (r.ok){ const j=await r.json(); (j.requests||[]).forEach(q=>{ if (q&&q.id&&!seen.has(q.id)){ seen.add(q.id); sets.push({id:q.id,name:String(q.name||"סדרה").replace(/\s+/g," "),time:q.time||"08:00"}); } }); } }catch(e){}
+  try{ const r=await fetch("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/requests.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"}); if (r.ok){ const j=await r.json(); (j.requests||[]).forEach(q=>{ if (q&&q.id&&!seen.has(q.id)){ seen.add(q.id); sets.push({id:q.id,name:String(q.name||"סדרה").replace(/\s+/g," "),time:q.time||"08:00"}); } }); } }catch(e){}
   return sets; }
 async function readyOpen(){ poolSeenToday(); const box=$("rdList"), out=$("rdOut"); box.innerHTML=""; out.textContent="טוען את הסרטונים…";
   const sets=await rdSets(), today=ymd(new Date()); let total=0, hidTot=0;
-  for (const st of sets){ let j; try{ j=st.tk?await nmIndex(st.tk):await (await fetch("https://b4120133-hue.github.io/nechami-studio/pool/"+st.id+"/index.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"})).json(); }catch(e){ continue; }
+  for (const st of sets){ let j; try{ j=st.tk?await nmIndex(st.tk):await (await fetch("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+st.id+"/index.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"})).json(); }catch(e){ continue; }
     const all=(j.items||[]).filter(i=>i.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
     /* already handled (saved to the library, or approved) → hidden until its own day comes */
     const handled=i=>!!(LIBSAVED[st.id+"@"+i.file]||i.ok||RV[st.id+"@"+i.date+"@"+(i.file||"")]==="ok");
@@ -4258,12 +4258,12 @@ async function readyOpen(){ poolSeenToday(); const box=$("rdList"), out=$("rdOut
     if (npend){ const p=document.createElement("p"); p.className="note"; p.style.margin="0"; p.textContent=`👀 ${npend} סרטונים מחכים לאישור שלך. פותחים כל אחד, ולוחצים ״✓ מאשרת״ או ״✏️ לשנות״.`; sec.appendChild(p);
       if (npend>1){ const all=document.createElement("button"); all.type="button"; all.className="btn btn-ghost btn-small"; all.textContent="✓ לאשר את כולם"; all.onclick=()=>{ items.filter(i=>rvPending(st.id,i)).forEach(i=>{ if (!decs.some(d=>d.date===i.date)) decs.push({date:i.date,file:i.file||"",ok:true}); }); sendUI(); all.textContent="✓ סומנו כולם – עכשיו לשלוח"; }; sec.appendChild(all); } }
     items.forEach(it=>{ const b=document.createElement("button"); b.type="button"; b.className="rdItem"+(it.date===today?" today":"");
-      const im=document.createElement("img"); im.loading="lazy"; im.alt=""; if (it.poster) im.src="https://b4120133-hue.github.io/nechami-studio/pool/"+st.id+"/"+it.poster;
+      const im=document.createElement("img"); im.loading="lazy"; im.alt=""; if (it.poster) im.src="https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+st.id+"/"+it.poster;
       const pendIt=rvPending(st.id,it), st0=RV[rvKey(st.id,it)];
       const tx=document.createElement("div"); tx.innerHTML=`<b>${it.date===today?"היום – ":""}${rdDate(it.date)}</b><br>${String(it.title||"").replace(/</g,"&lt;")}<br><small>${pendIt?'<span style="color:#ffb347;font-weight:800">⏳ מחכה לאישור שלך</span>':st0==="change"?"✏️ ביקשת שינוי – Claude מתקן":it.review&&(it.ok||st0)?"✓ אישרת":""} · לחצי לצפייה</small>`;
       b.append(im,tx); sec.appendChild(b);
       b.onclick=()=>{ if (b.nextElementSibling&&b.nextElementSibling.classList.contains("rdOpen")){ b.nextElementSibling.remove(); return; }
-        const op=document.createElement("div"); op.className="rdOpen"; const v=document.createElement("video"); v.controls=true; v.playsInline=true; v.autoplay=true; v.src="https://b4120133-hue.github.io/nechami-studio/pool/"+st.id+"/"+it.file; if (it.poster) v.poster="https://b4120133-hue.github.io/nechami-studio/pool/"+st.id+"/"+it.poster; v.style.cssText="width:100%;max-width:300px;border-radius:14px";
+        const op=document.createElement("div"); op.className="rdOpen"; const v=document.createElement("video"); v.controls=true; v.playsInline=true; v.autoplay=true; v.src="https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+st.id+"/"+it.file; if (it.poster) v.poster="https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+st.id+"/"+it.poster; v.style.cssText="width:100%;max-width:300px;border-radius:14px";
         const st2=document.createElement("p"); st2.className="note"; st2.style.margin="0"; const row=document.createElement("div"); row.className="row";
         const getF=async()=>new File([await (await fetch(v.src)).blob()],"Nechami-Community_"+it.date+".mp4",{type:"video/mp4"});
         const wa=document.createElement("button"); wa.type="button"; wa.className="btn btn-wa btn-small"; wa.textContent="📤 שליחה לוואטסאפ"; wa.onclick=async()=>{ st2.textContent="מכין…"; try{ await shareFiles([await getF()],st2); }catch(e){ st2.textContent="לא הצלחתי להוריד. בודקים אינטרנט."; } };

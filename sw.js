@@ -5,9 +5,9 @@
 //   כל בנייה כותבת כאן (vite.config.ts) את רשימת הקבצים שלה ו-VERSION חדש → הקובץ משתנה → הדפדפן מזהה גרסה חדשה בפתיחה הבאה,
 //   מוריד אותה ברקע למגירה חדשה, ובפתיחה שאחריה היא זו שנפתחת. אם האפליקציה פתוחה – מופיע פס עדין "יש גרסה חדשה".
 // למה אין מסך לבן: index.html והקבצים שהוא מפנה אליהם יושבים תמיד באותה מגירה (של אותה גרסה), ונבדק שהם מתאימים זה לזה.
-const VERSION = 'ba0b5f5c530d';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
-const ENTRY = "assets/main-CxhpyrDS.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
-const PRECACHE = ["assets/main-CxhpyrDS.js","assets/main-CGCi4BxE.css","assets/rolldown-runtime-Dl_DZoUm.js","assets/supabase-Bb0vHVY_.js","assets/config-B_1-W8so.js","assets/Advertise-B3Sif-Sc.js","assets/forms-D6bP_0Uh.js","assets/CornerPage-Cpcw9GNY.js","assets/ItemPage-DVfjw3lE.js","assets/MediaView-CisSKd14.js","assets/storage-B1QIW6A8.js","assets/LegacyCorner-DKAF4SUF.js","assets/RequestForm-CVlcUI3n.js","logo.png","icon-192.png","manifest.webmanifest"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
+const VERSION = '16375be3a27e';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
+const ENTRY = "assets/main-BV7IWMVv.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
+const PRECACHE = ["assets/main-BV7IWMVv.js","assets/main-CGCi4BxE.css","assets/rolldown-runtime-Dl_DZoUm.js","assets/supabase-Bb0vHVY_.js","assets/config-B_1-W8so.js","assets/Advertise-DFG_CPD0.js","assets/forms-D6bP_0Uh.js","assets/CornerPage-Bay9oUcU.js","assets/ItemPage-7O84hj2k.js","assets/MediaView-DO4fFgYH.js","assets/storage-B1QIW6A8.js","assets/LegacyCorner-DcAB0Ya_.js","assets/RequestForm-BR6Z4Q0A.js","logo.png","icon-192.png","manifest.webmanifest"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
 const SHELL = `shell-${VERSION}`;                             // המגירה של הגרסה הזו
 const THUMBS = 'thumbs-v1';                                   // מגירה לתמונות ממוזערות (משותפת לכל הגרסאות)
 const MAX_THUMBS = 150;                                       // כמה תמונות שומרים לכל היותר (שלא יתמלא הטלפון)
