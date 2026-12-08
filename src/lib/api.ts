@@ -26,6 +26,18 @@ export async function getNewItems(limit = 12): Promise<Item[]> {            // "
   return (data ?? []) as Item[];
 }
 
+export async function getVideos(limit = 40): Promise<Item[]> {             // הסרטונים האחרונים – מהם בוחרים את "סרטון היום"
+  if (anon()) return getJson<Item[]>(restUrl('items', {                    // קהל: קריאה ישירה (המסד מסתיר מה שפג תוקפו)
+    select: ITEM_FIELDS, status: 'eq.published', kind: 'eq.video',         // רק סרטונים מפורסמים
+    order: 'published_at.desc', limit: String(limit),                      // החדשים, כמות מוגבלת
+  }));
+  const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
+    .eq('status', 'published').eq('kind', 'video').or(live())              // צוות: רק מפורסמים ובתוקף
+    .order('published_at', { ascending: false }).limit(limit);             // החדשים
+  if (error) throw error;
+  return (data ?? []) as Item[];
+}
+
 export async function getCornerItems(cornerId: string, page = 0, size = 24): Promise<Item[]> { // פריטים של פינה, בעמודים
   const from = page * size;                                                // מאיזה פריט להתחיל
   if (anon()) return getJson<Item[]>(restUrl('items', {                    // קהל: קריאה ישירה

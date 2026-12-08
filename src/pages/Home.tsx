@@ -7,6 +7,9 @@ import { useCached } from '../lib/cache';                        // טעינה �
 import { getCorners, getNewItems, searchItems } from '../lib/api'; // קריאות למסד
 import { useDebounced } from '../lib/useDebounced';              // מחכה שיסיימו להקליד
 import { PushButton } from '../components/PushButton';           // "🔔 לקבל התראה"
+import { VideoOfDay } from '../components/VideoOfDay';           // "🎬 סרטון היום"
+import { isNew } from '../lib/media';                            // האם פריט חדש (מאז הביקור הקודם)
+import { previousVisit } from '../lib/visits';                   // מתי היה הביקור הקודם
 
 export default function Home() {
   const corners = useCached('corners', getCorners);              // הפינות (מוצגות מיד מהזיכרון)
@@ -20,6 +23,10 @@ export default function Home() {
     [corners.data],
   );
   const searching = term.trim().length >= 2;                      // האם מציגים תוצאות חיפוש
+  const unseen = (fresh.data ?? []).filter((it) => isNew(it));    // מה שחדש בשבילה
+  const parent = new Map((corners.data ?? []).map((c) => [c.id, c.parent_id ?? c.id])); // פינת-משנה → הפינה הראשית שלה
+  const newCorners = new Set(unseen.map((it) => (it.corner_id && parent.get(it.corner_id)) || it.corner_id)); // פינות עם משהו חדש
+  const since = previousVisit() !== null && unseen.length > 0;    // לא פעם ראשונה, ויש חדש
 
   return (
     <>
@@ -47,7 +54,7 @@ export default function Home() {
           <>
             {(fresh.data?.length ?? 0) > 0 && (                   // "חדש השבוע" – רק אם יש משהו
               <section>
-                <h2 className="section-title">✨ חדש</h2>
+                <h2 className="section-title">✨ חדש{since && <span className="since">{unseen.length === 1 ? 'אחד חדש' : `${unseen.length}${unseen.length >= 12 ? '+' : ''} חדשים`} מאז הביקור הקודם</span>}</h2>
                 <div className="strip">{fresh.data!.map((it) => <ItemCard key={it.id} item={it} />)}</div> {/* שורה נגללת לצד */}
               </section>
             )}
@@ -58,6 +65,8 @@ export default function Home() {
               </section>
             )}
 
+            <VideoOfDay />                                        {/* סרטון היום */}
+
             <PushButton />                                        {/* התראות לטלפון */}
 
             <h2 className="section-title">הפינות</h2>
@@ -66,6 +75,7 @@ export default function Home() {
                 <Link key={c.id} to={`/c/${c.id}`} className="corner"> {/* לחיצה → הפינה */}
                   <span className="ico" aria-hidden>{c.icon ?? '📁'}</span> {/* אייקון */}
                   {c.title}                                                 {/* שם הפינה */}
+                  {newCorners.has(c.id) && <span className="dot" role="img" aria-label="יש חדש" />} {/* נקודה = יש כאן משהו חדש */}
                 </Link>
               ))}
             </nav>

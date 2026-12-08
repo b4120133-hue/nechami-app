@@ -1,6 +1,7 @@
 // כתובות לתמונות ולסרטונים. הסרטונים יושבים בדרייב, התמונות הממוזערות ב-Supabase (מהיר).
 import type { Item } from './types';                                    // תיאור פריט
 import { SUPABASE_URL as SUPA } from '../config';                       // כתובת המסד
+import { previousVisit } from './visits';                                // מתי היה הביקור הקודם
 
 export function thumbUrl(item: Item): string | null {                    // התמונה הממוזערת של פריט
   if (item.thumb_path) return `${SUPA}/storage/v1/object/public/thumbs/${item.thumb_path}`; // שמורה אצלנו – הכי מהיר
@@ -12,7 +13,10 @@ export function playerUrl(item: Item): string | null {                   // נג
   return item.drive_file_id ? `https://drive.google.com/file/d/${item.drive_file_id}/preview` : null; // הנגן של דרייב
 }
 
-export function isNew(item: Item, days = 7): boolean {                    // האם הפריט חדש (ברירת מחדל: שבוע)
+export function isNew(item: Item, days = 7): boolean {                    // האם הפריט חדש: עלה בשבוע האחרון, ואחרי הביקור הקודם שלה
   if (!item.published_at) return false;                                  // לא פורסם – לא חדש
-  return Date.now() - Date.parse(item.published_at) < days * 864e5;      // פחות מ-X ימים מאז הפרסום
+  const t = Date.parse(item.published_at);                               // מתי פורסם
+  if (Date.now() - t >= days * 864e5) return false;                      // ישן מ-X ימים – לא חדש
+  const p = previousVisit();                                             // מתי היא הייתה כאן בפעם הקודמת
+  return p === null || t > p;                                            // פעם ראשונה – כל השבוע חדש; אחרת רק מה שעלה מאז
 }
