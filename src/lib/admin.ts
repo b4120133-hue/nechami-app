@@ -77,12 +77,22 @@ export async function unpublishItem(item: Item, patch: Partial<Item> = {}, to: '
 }
 
 export async function review(item: Item, decision: 'approved' | 'changes', note: string, publishTo: string[] = ['community']) { // אישור / החזרה לתיקון
-  if (decision === 'approved' && publishTo.includes('community')) await publishItem(item, { published_to: publishTo }); // לקהילה: קודם מפרסמים (אם נכשל – לא נרשם "אושר")
-  else if (decision === 'approved') await updateItem(item.id, { status: 'draft', published_to: publishTo }); // אושר, אבל לא לקהילה → נשמר בספרייה (פרטי)
-  else await updateItem(item.id, { status: 'changes_requested' });          // הוחזר → חוזר לעורך
-  const { data: u } = await supabase.auth.getUser();                       // מי החליטה
-  const ins = await supabase.from('reviews').insert({ item_id: item.id, author: u.user?.id, decision, note: note.trim() || null }); // נשמר בהיסטוריה
-  if (ins.error) throw new Error('ההחלטה נשמרה, אבל ההערה לא נשמרה');
+  const toCommunity = decision === 'approved' && publishTo.includes('community'); // מפרסמים לקהל?
+  const ready = toCommunity && inDrive(item) ? driveToken() : null;        // פריט ישן בדרייב: חלון Google מיד, עוד בתוך הלחיצה
+  let back: string[] = [];                                                 // איפה הקובץ הישן היה (להחזרה אם המסד נכשל)
+  if (ready && item.drive_file_id) {                                       // פריט ישן: קודם הקובץ לתיקיית הקהילה
+    const folder = await cornerFolder(item.corner_id);
+    if (!folder) { ready.catch(() => {}); throw new Error('לפינה הזו אין תיקייה בדרייב. בחרי פינה אחרת'); }
+    try { await ready; back = await moveToFolder(item.drive_file_id, folder); }
+    catch (e) { throw new Error('לא פורסם: ' + (e as Error).message); }    // לא מפרסמים סרטון שהקהל לא יוכל לראות
+  }
+  const { error } = await supabase.rpc('review_item', {                    // ההחלטה וההערה – פעולה אחת במסד (הכול או כלום)
+    p_item: item.id, p_decision: decision, p_note: note, p_publish_to: publishTo,
+  });
+  if (!error) return;                                                      // נשמר הכול
+  if (ready && item.drive_file_id && back[0]) await moveToFolder(item.drive_file_id, back[0]).catch(() => {}); // המסד סירב → הקובץ חוזר למקום הפרטי
+  throw new Error(error.code === 'P0002' || error.code === '42501' ? error.message // כבר טופל / אין הרשאה – ההודעה מהמסד
+    : 'לא נשמר (לא ההחלטה ולא ההערה). בדקו שיש אינטרנט ונסו שוב');        // שום דבר לא נשמר חלקית
 }
 
 export async function resubmit(item: Item, patch: Partial<Item> = {}) {   // עורך: "תיקנתי – שליחה שוב לאישור"
