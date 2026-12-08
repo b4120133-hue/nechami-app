@@ -89,8 +89,33 @@ swap('  <header>\n    <img id="hdrLogo"',
      'text-decoration:none;padding:6px 12px;border:1px solid #c9a24a;border-radius:999px">↩ לאפליקציה</a></div>\n  <header>\n    <img id="hdrLogo"',
      "A8 כפתור חזרה מעל הכותרת")
 
+# ---------- 7. שלב ב: בלי גוגל בכלל (דרייב, גיליונות, טפסים וכניסה עם גוגל → Supabase, ב-src/studio/google-free.ts) ----------
+swap('<script src="https://accounts.google.com/gsi/client" async defer></script>', '',
+     "B1 בלי ספריית הכניסה של גוגל (הכניסה היא של האפליקציה)")
+# google-free.ts מחליף פונקציות של יודי לפי השם. אם יודי שינה שם – עוצרים כאן, ולא מגלים את זה רק אצל נחמי בטלפון.
+B_FUNCS = ["gToken", "dApi", "tkSync", "stPosted", "stPostedSet", "rqAnswers", "rqMineL", "rqFilesUI", "rqOpen",   # פונקציות שמוחלפות / נקראות
+           "pubBtn", "commPublish", "libSaveBtn", "musicFiles", "libOpen", "libFetch", "apLoad", "apCount", "apTxt",
+           "nmSecPublic", "nmItemsLoad", "nmSecAnnounce", "nmItemAnnounce", "nmSecGuess", "nmSecFolder", "nmSecName",
+           "dailyOpen", "stCheck", "stAdd", "stAsk", "stList", "stDone", "nmTrash"]
+B_VARS = ["TASKS", "tkHash", "RQFILES", "NM_MAIL", "PUB", "pubSave", "LIBSAVED", "NM_MUSIC", "GT", "ymd"]  # משתנים של יודי שהקובץ קורא
+B_IDS = ["rqSend", "rqText", "rqLink", "rqOut", "rqMail", "syncOut", "hApproveTxt", "libList", "apOut", "apList", "apFix", "tkWiz"]  # רכיבים במסך
+B_OBJS = ["window.NMSTATUS={ask:stAsk,add:stAdd,list:stList,done:stDone", "NMLIB.trash=nmTrash;", "window.NMADMIN={"]  # המודולים המשותפים
+for f in B_FUNCS:                                                        # כל פונקציה – עדיין מוגדרת בשם הזה
+    if not re.search(r"(?:async\s+)?function\s+" + f + r"\s*\(", html):
+        sys.exit(f"B: הפונקציה {f} של יודי לא נמצאה – לעדכן את src/studio/google-free.ts")
+for v in B_VARS:                                                         # כל משתנה – עדיין מוגדר
+    if not re.search(r"(?:const|let|var)\s+(?:[\w$]+\s*=[^;]*?,\s*)?" + v + r"\s*=", html):
+        sys.exit(f"B: המשתנה {v} של יודי לא נמצא – לעדכן את src/studio/google-free.ts")
+for i in B_IDS:                                                          # כל רכיב במסך – עדיין קיים
+    if f'id="{i}"' not in html:
+        sys.exit(f"B: הרכיב #{i} לא נמצא – לעדכן את src/studio/google-free.ts")
+for o in B_OBJS:                                                         # המודולים המשותפים – באותו מבנה
+    if o not in html:
+        sys.exit(f"B: לא נמצא: {o} – לעדכן את src/studio/google-free.ts")
+print(f"✓ B {len(B_FUNCS)} פונקציות, {len(B_VARS)} משתנים, {len(B_IDS)} רכיבים ו-{len(B_OBJS)} מודולים שהגשר נשען עליהם – קיימים")
+
 # ---------- בדיקה אחרונה: לא נשאר שום רישום של sw / manifest של יודי ----------
-for bad in ('register("sw.js")', 'href="manifest.json'):                # דברים שאסור שיישארו
+for bad in ('register("sw.js")', 'href="manifest.json', 'accounts.google.com/gsi'): # דברים שאסור שיישארו
     if bad in html:
         sys.exit(f"נשאר בקובץ: {bad}")
 

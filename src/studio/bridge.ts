@@ -3,6 +3,7 @@
 // כמו ניהול הלקוחות (src/crm/bridge.ts). הקוד של יודי לא משתנה – scripts/import_studio.py רק מחבר אותו לכאן.
 // לא מגדירים כאן window.claude: הסטודיו בודק window.claude.use("sample") ובלעדיו פשוט מדלג על התכונה הזו.
 import { supabase } from '../lib/supabase';                                // אותו חיבור ואותה התחברות כמו באפליקציה הראשית
+import { afterOpen, installGoogleFree } from './google-free';              // שלב ב: דרייב/גיליונות/טפסים של גוגל → Supabase
 
 type Role = 'admin' | 'editor';                                            // מי מותר בסטודיו: נחמי (מנהלת) ועורכים
 type Staff = { uid: string; role: Role; name: string | null };             // מה שהסטודיו מקבל (lockState / isAdmin)
@@ -19,6 +20,7 @@ function open(s: Staff) {                                                  // י
   window.__studioStaff = s;                                                // lockState() ו-isAdmin() של יודי קוראים מכאן
   try { localStorage.setItem(LAST, JSON.stringify(s)); } catch { /* לא קריטי */ } // לפעם הבאה בלי רשת
   document.documentElement.classList.remove('stWait');                    // מסירים את ההסתרה שהוספנו ב-head
+  try { afterOpen(); } catch { /* תקלה כאן לא חוסמת את הסטודיו */ }        // סנכרון משימות, מונים, מסכים שעברו לאפליקציה
 }
 
 function block(msg: string, withLogin: boolean) {                          // אין גישה → מסך ברור מעל הכול (כמו בלקוחות)
@@ -53,4 +55,5 @@ declare global {                                                           // ה
   interface Window { __studioStaff: Staff | null }
 }
 
+installGoogleFree();                                                       // מיד – לפני שאפשר ללחוץ על משהו (הדף עוד מוסתר)
 start().catch(() => block('לא הצלחתי לבדוק את הכניסה. מרעננים את הדף', false)); // תקלה לא צפויה → לא פותחים, ומסבירים
