@@ -17,7 +17,7 @@ if git rev-parse -q --verify origin/release-v2 >/dev/null; then       # כבר �
 else
   git checkout -q -B release-v2 origin/main                           # פעם ראשונה: מתחילים בדיוק מ-main
 fi
-rm -rf assets crm                                                     # קבצי בנייה קודמים (אם היו) – לא נוגע בשאר
+rm -rf assets crm studio                                              # קבצי בנייה קודמים (אם היו) – לא נוגע בשאר (ב-main של יודי אין תיקיות כאלה)
 cp -r "$V2/dist/." .                                                  # מעתיקים את האפליקציה הבנויה מעל
 git add -A
 git commit -q -m "האפליקציה החדשה (v2) – בנייה מ-$(git -C "$V2" rev-parse --short HEAD)" || echo "אין שינוי"
