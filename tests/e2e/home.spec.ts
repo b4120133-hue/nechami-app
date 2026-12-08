@@ -39,8 +39,7 @@ test.describe('מסך הבית', () => {
     await expect.poll(() => urls.length).toBeGreaterThan(0);               // לפחות בקשה אחת יצאה
     for (const u of urls) {                                                // כל בקשה:
       expect(u).toContain('status=eq.published');                          // רק מפורסמים
-      expect(u).toContain('expires_at.is.null');                           // ...שאין להם תאריך סיום
-      expect(u).toContain('expires_at.gt.');                               // ...או שהוא עוד לא עבר
+      // תאריך סיום: לקהל המסד עצמו מסתיר מה שפג (RLS) – נבדק ב-data.spec.ts; הצוות מסנן גם בבקשה (api.ts live())
     }
   });
 });

@@ -27,18 +27,18 @@ test.describe('מסך פריט', () => {
     await openApp(page, `/i/${img!.id}`);                                      // מסך הפריט
     const el = page.getByRole('img', { name: img!.title });                    // התמונה לפי הכותרת שלה
     await expect(el).toBeVisible();                                            // מוצגת
-    if (!img!.thumb_path) await expect(el).toHaveAttribute('src', `https://lh3.googleusercontent.com/d/${img!.drive_file_id}=w1600`); // הגודל המלא
+    if (!img!.thumb_path) await expect(el).toHaveAttribute('src', new RegExp(`^https://lh3\.googleusercontent\.com/d/${img!.drive_file_id}=w1600(-rw)?$`)); // הגודל המלא (WebP)
     await expect.poll(() => el.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0), { timeout: 20_000 }).toBe(true); // התמונה צוירה (בבדיקה: תמונה מקומית במקום גוגל)
   });
 
   test('תמונות ממוזערות בבית מצביעות לכתובת תקינה ועונות', async ({ page, request }) => {
     await openApp(page);                                                       // הבית
     await waitHomeReady(page);                                                 // טעון
-    const thumbs = page.locator('.strip a.card .thumb:not(.text)');            // כרטיסים עם תמונה
-    await expect(thumbs.first()).toBeVisible();                                // יש לפחות אחד
-    const urls = await thumbs.evaluateAll((els) => els.map((e) => (e as HTMLElement).style.backgroundImage.replace(/^url\("?|"?\)$/g, ''))); // הכתובות
+    const thumbs = page.locator('.strip a.card .thumb:not(.text) img');        // התמונות בכרטיסים
+    await expect(thumbs.first()).toBeAttached();                               // יש לפחות אחת
+    const urls = await thumbs.evaluateAll((els) => els.map((e) => (e as HTMLImageElement).getAttribute('src') ?? '')); // הכתובות
     for (const u of urls.slice(0, 3)) {                                        // שלוש ראשונות (לא להעמיס)
-      expect(u).toMatch(/^https:\/\/(lh3\.googleusercontent\.com\/d\/[\w-]+=w480|.+\/storage\/v1\/object\/public\/thumbs\/.+)$/); // דרייב או האחסון שלנו
+      expect(u).toMatch(/^https:\/\/(lh3\.googleusercontent\.com\/d\/[\w-]+=w480(-rw)?|.+\/storage\/v1\/object\/public\/thumbs\/.+)$/); // דרייב או האחסון שלנו
       const res = await request.get(u);                                        // מורידים
       expect(res.status(), u).toBe(200);                                       // עונה
       expect(res.headers()['content-type'], u).toMatch(/^image\//);            // וזו תמונה
