@@ -6,7 +6,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';                  // הספרייה של Supabase
 
 const APP = 'https://b4120133-hue.github.io/nechami-app/';                    // כתובת האפליקציה
-const ALLOWED = [APP, 'http://localhost:5199/nechami-app/', 'http://localhost:5300/nechami-app/']; // לאן מותר לשלוח את הקישור
+const ALLOWED = [APP, 'https://s0504850418-ux.github.io/nechami-app/', 'http://localhost:5199/nechami-app/', 'http://localhost:5300/nechami-app/']; // לאן מותר לשלוח את הקישור (כולל אתר הבדיקה)
 const cors = {                                                                // מותר לקרוא מהאפליקציה בדפדפן
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',

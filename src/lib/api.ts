@@ -80,7 +80,7 @@ export async function sendRequest(r: {                                      // �
 
 const seen = new Set<string>();                                             // מה כבר נספר בביקור הזה
 export function track(itemId?: string) {                                    // "נכנסו לאפליקציה" / "צפו בפריט"
-  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return; // בדיקות במחשב – לא נספרות
+  if (location.hostname !== 'b4120133-hue.github.io') return;               // נספר רק באתר האמיתי – לא במחשב ולא באתר הבדיקה
   if (hasStoredSession()) return;                                              // נחמי/יודי/עורכים – לא נספרים כקהל
   const key = itemId ?? 'open';                                             // מה סופרים
   try { if (sessionStorage.getItem('nm2:t:' + key)) return; sessionStorage.setItem('nm2:t:' + key, '1'); } // פעם אחת לביקור
