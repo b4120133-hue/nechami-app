@@ -28,6 +28,7 @@ const ItemPage = page(() => import('./pages/ItemPage'));        // מסך פרי
 const Advertise = page(() => import('./pages/Advertise'));      // "פרסום בקהילה" – כל הטפסים
 const RequestForm = page(() => import('./pages/RequestForm'));  // טופס אחד
 const LegacyCorner = page(() => import('./pages/LegacyCorner')); // קישורים ישנים מהאפליקציה הקודמת
+const Go = page(() => import('./pages/Go'));                    // מעבר לוואטסאפ מקישור בסטטוס (ציבורי)
 const Login = page(() => import('./pages/Login'));              // כניסת צוות
 const Review = page(() => import('./pages/admin/Review'));      // מחכה לאישור (נחמי)
 const Upload = page(() => import('./pages/admin/Upload'));      // להעלות (צוות)
@@ -35,6 +36,7 @@ const Library = page(() => import('./pages/admin/Library'));    // ספרייה 
 const Requests = page(() => import('./pages/admin/Requests'));  // בקשות מהקהל (נחמי)
 const Stats = page(() => import('./pages/admin/Stats'));        // כמה נכנסו (נחמי)
 const Weekly = page(() => import('./pages/admin/Weekly'));      // סיכום שבועי (נחמי)
+const WaLink = page(() => import('./pages/admin/WaLink'));      // קישור לסטטוס (צוות)
 const Shabbat = page(() => import('./pages/admin/Shabbat'));    // זמני שבת – פוסטר לסטטוס (צוות)
 const Team = page(() => import('./pages/admin/Team'));          // צוות + קישורי כניסה בוואטסאפ
 const Help = page(() => import('./pages/admin/Help'));          // "איך זה עובד" – הסבר לצוות
@@ -54,6 +56,7 @@ export default function App() {
             <Route path="/publish/:kind" element={<RequestForm />} /> {/* טופס */}
             <Route path="/advertise" element={<Navigate to="/publish" replace />} /> {/* כתובת ישנה */}
             <Route path="/legacy/:n" element={<LegacyCorner />} /> {/* קישור ישן "1.1.N" → הפינה החדשה */}
+            <Route path="/go" element={<Go />} />                  {/* קישור סטטוס → וואטסאפ (סופר לחיצה) */}
             <Route path="/login" element={<Login />} />            {/* כניסת צוות */}
             <Route path="/admin/review" element={<Review />} />    {/* צוות */}
             <Route path="/admin/upload" element={<Upload />} />
@@ -61,6 +64,7 @@ export default function App() {
             <Route path="/admin/requests" element={<Requests />} />
             <Route path="/admin/stats" element={<Stats />} />
             <Route path="/admin/weekly" element={<Weekly />} />      {/* סיכום שבועי */}
+            <Route path="/admin/wa-link" element={<WaLink />} />     {/* קישור לסטטוס */}
             <Route path="/admin/shabbat" element={<Shabbat />} />    {/* זמני שבת */}
             <Route path="/admin/team" element={<Team />} />          {/* צוות */}
             <Route path="/admin/help" element={<Help />} />          {/* איך זה עובד (בתוכו StaffOnly) */}

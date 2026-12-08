@@ -56,6 +56,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <L onClose={onClose} to="/admin/stats" ico="📊">כמה נכנסו</L>
             <L onClose={onClose} to="/admin/weekly" ico="🗓️">סיכום שבועי</L>
             <L onClose={onClose} to="/admin/shabbat" ico="🕯️">זמני שבת לסטטוס</L>
+            <L onClose={onClose} to="/admin/wa-link" ico="📲">קישור לסטטוס</L>
             <L onClose={onClose} to="/admin/team" ico="👥">צוות</L>
             <A href={STUDIO_URL} ico="🎬">סטודיו עריכה</A>
             <A href={CRM_URL} ico="💼">לקוחות</A>
@@ -68,6 +69,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <L onClose={onClose} to="/admin/upload" ico="⬆️">להעלות לאישור של נחמי</L>
             <L onClose={onClose} to="/admin/library" ico="📚">מה שלחתי</L>
             <L onClose={onClose} to="/admin/shabbat" ico="🕯️">זמני שבת לסטטוס</L>
+            <L onClose={onClose} to="/admin/wa-link" ico="📲">קישור לסטטוס</L>
             {canCrm && <A href={CRM_URL} ico="💼">לקוחות</A>}
             <L onClose={onClose} to="/admin/team" ico="👥">צוות וקישורי כניסה</L>
             <A href={STUDIO_URL} ico="🎬">סטודיו עריכה</A>
