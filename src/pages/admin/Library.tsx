@@ -127,6 +127,7 @@ function Edit({ item, admin, note, onClose, onSaved }: { item: Item; admin: bool
   const [title, setTitle] = useState(item.title);
   const [corner, setCorner] = useState(item.corner_id ?? '');
   const [until, setUntil] = useState(item.expires_at ? item.expires_at.slice(0, 10) : '');
+  const [dl, setDl] = useState(!!item.allow_download);                     // מותר לקהל לשמור לטלפון?
   const [err, setErr] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);                                 // עובד (העברה בדרייב לוקחת שנייה-שתיים)
@@ -135,7 +136,7 @@ function Edit({ item, admin, note, onClose, onSaved }: { item: Item; admin: bool
   async function save(status?: ItemStatus) {                               // שמירה (ואולי שינוי שלב)
     if (!title.trim()) { setErr('צריך שם'); return; }
     const patch = { title: title.trim(), corner_id: corner || null,
-      ...(admin ? { expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null } : {}) }; // תאריך סיום – רק נחמי
+      ...(admin ? { expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null, allow_download: dl } : {}) }; // תאריך סיום והיתר הורדה – רק נחמי
     setBusy(true); setErr(null);
     try {
       let warn: string | null = null;                                      // אזהרה (נשמר, אבל משהו בדרייב לא הסתדר)
@@ -162,6 +163,8 @@ function Edit({ item, admin, note, onClose, onSaved }: { item: Item; admin: bool
           <option value="">בלי פינה</option>
           {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}</select></label>
         {note && <p className="note small fixnote">הערת נחמי: {note}</p>}  {/* מה ביקשה לתקן */}
+        {admin && (item.kind === 'video' || item.kind === 'image') && <label className="check" style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '10px 0' }}>
+          <input type="checkbox" checked={dl} onChange={(e) => setDl(e.target.checked)} /> מותר לקהל לשמור לטלפון / למחשב</label>} {/* ברירת מחדל: לא – צופים רק באפליקציה */}
         {admin && <label className="field">עד מתי להציג (לפרסום בתשלום)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>}
         {err && <p className="err" role="alert">{err}</p>}              {/* שגיאה מוכרזת */}
         <button className="btn wide" disabled={busy} onClick={() => save()}>{busy ? "רגע…" : "שמירה"}</button>

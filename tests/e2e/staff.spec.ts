@@ -72,7 +72,7 @@ test.describe('סטודיו לצוות (כניסה מדומה)', () => {
     });
   }
 
-  test('איש צוות רואה את הסטודיו, וסדרות pool נטענות מהאתר של יודי', async ({ page, guard }) => {
+  test('איש צוות רואה את הסטודיו, וסדרות pool נטענות מהאחסון של האפליקציה (לא מ-GitHub)', async ({ page, guard }) => {
     const rel: string[] = [];                                                  // בקשות pool/ יחסיות (אסור)
     page.on('request', (r) => { if (r.url().includes('/nechami-app/studio/pool/')) rel.push(r.url()); });
     await fakeStaff(page, 'editor');                                           // עורך
@@ -82,10 +82,12 @@ test.describe('סטודיו לצוות (כניסה מדומה)', () => {
     await expect(page.locator('#lock')).toBeHidden();                          // בלי המנעול של גוגל
     await expect(page.locator('#toApp')).toHaveAttribute('href', '../#/');     // כפתור חזרה לאפליקציה
     expect(await page.evaluate(() => (window as unknown as { __studioStaff: { role: string } }).__studioStaff.role)).toBe('editor'); // התפקיד הגיע מהגשר
-    const pool = page.waitForRequest((r) => r.url().startsWith('https://b4120133-hue.github.io/nechami-studio/pool/')); // בקשה לאתר של יודי
+    const gh: string[] = []; page.on('request', (r) => { if (r.url().includes('github.io/nechami-studio/pool/')) gh.push(r.url()); }); // GitHub של יודי – אסור
+    const pool = page.waitForRequest((r) => r.url().startsWith('https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/')); // הדלי הציבורי של האפליקציה
     await page.locator('#hReady').click();                                     // "סרטונים מוכנים" – מביא סדרות מ-pool
     await pool;                                                                // יצאה בקשה בכתובת המלאה
     expect(rel, 'אין בקשות pool/ יחסיות').toEqual([]);
+    expect(gh, 'אין בקשות pool ל-GitHub').toEqual([]);
     expect(guard.blocked).toEqual([]);                                         // שום כתיבה / כניסה
   });
 

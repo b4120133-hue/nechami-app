@@ -3,7 +3,7 @@ import { supabase } from './supabase';                                     // ה
 import { driveToken, moveToFolder } from './drive';                       // הדרייב (המסכים האלה רק לצוות)
 import type { Item, ItemStatus, PublicRequest } from './types';            // תיאורי נתונים
 
-const F = 'id,corner_id,title,kind,body,url,drive_file_id,storage_path,mime,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,advertiser_id,size_bytes,duration_s'; // שדות פריט
+const F = 'id,corner_id,title,kind,body,url,drive_file_id,storage_path,mime,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,advertiser_id,size_bytes,duration_s,allow_download'; // שדות פריט
 
 export async function listItems(o: { status?: ItemStatus[]; mine?: string; q?: string; limit?: number } = {}): Promise<Item[]> { // רשימת פריטים לספרייה
   let r = supabase.from('items').select(F).order('updated_at', { ascending: false }).limit(o.limit ?? 200); // החדשים קודם

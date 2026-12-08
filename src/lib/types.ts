@@ -38,6 +38,7 @@ export interface Item {             // פריט (סרטון/תמונה/מתכו�
   updated_at: string;               // עודכן ב-
   expires_at: string | null;        // עד מתי מוצג (פרסום בתשלום); ריק = תמיד
   published_to: string[];           // לאן פורסם (קהילה/פייסבוק/אינסטגרם/סטטוס)
+  allow_download?: boolean;         // מותר לקהל לשמור לטלפון (ברירת מחדל: לא; נחמי קובעת)
 }
 
 export interface PublicRequest {    // בקשה מהקהל (טופס)

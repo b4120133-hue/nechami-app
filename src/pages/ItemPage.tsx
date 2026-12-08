@@ -5,6 +5,7 @@ import { useCached } from '../lib/cache';                       // טעינה מ
 import { getItem, track } from '../lib/api';                    // קריאה למסד + ספירת צפייה
 import { useEffect } from 'react';                              // פעולה כשהמסך נפתח
 import { MediaView } from '../components/MediaView';           // הסרטון / התמונה / ה-PDF
+import { SaveToPhone } from '../components/SaveToPhone';       // "לשמור בטלפון" – רק כשנחמי התירה
 
 export default function ItemPage() {
   const { id = '' } = useParams();                              // מזהה הפריט
@@ -33,6 +34,7 @@ export default function ItemPage() {
         {item.kind === 'link' && item.url && (
           <a className="btn wide" style={{ marginTop: 14 }} href={item.url} target="_blank" rel="noopener">לפתיחת הקישור</a> // קישור חיצוני
         )}
+        <SaveToPhone item={item} />                               {/* מופיע רק אם מותר להוריד */}
         <button className="btn ghost wide" style={{ marginTop: 16 }} onClick={share}>💬 לשתף לחברה</button> {/* שיתוף */}
       </main>
     </>

@@ -2,7 +2,7 @@
 // כדי ש-index.html יתחיל אותן עוד לפני שהקוד נטען – ושתהיה רק הגדרה אחת לכתובות.
 import { SUPABASE_KEY, SUPABASE_URL } from '../config.ts';      // כתובת ומפתח ציבורי (עם סיומת – כך גם vite.config יכול לייבא)
 
-export const ITEM_FIELDS = 'id,corner_id,advertiser_id,title,kind,body,url,drive_file_id,storage_path,mime,size_bytes,duration_s,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to'; // רק השדות שצריך (בלי אינדקס החיפוש)
+export const ITEM_FIELDS = 'id,corner_id,advertiser_id,title,kind,body,url,drive_file_id,storage_path,mime,size_bytes,duration_s,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,allow_download'; // רק השדות שצריך (בלי אינדקס החיפוש)
 
 export function restUrl(table: string, q: Record<string, string>): string { // בונה כתובת קריאה מהמסד
   return `${SUPABASE_URL}/rest/v1/${table}?${new URLSearchParams({ ...q, apikey: SUPABASE_KEY })}`; // המפתח בסוף
