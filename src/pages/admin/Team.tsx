@@ -1,5 +1,5 @@
 // "צוות": מי נכנס לניהול, מה מותר לו, ושליחת קישור כניסה בוואטסאפ – בלי מייל ובלי סיסמה.
-// נחמי מוסיפה / משנה / מסירה. עורך רואה את הרשימה ויכול לשלוח קישור ראשון למי שעוד לא נכנס (או לעצמו, לטלפון נוסף).
+// מנהל מוסיף / משנה / מסיר ושולח קישורי כניסה. עורך רואה רק את עצמו ויכול ליצור קישור לעצמו (טלפון נוסף).
 import { useEffect, useRef, useState, type FormEvent } from 'react';       // כלים של React
 import { TopBar } from '../../components/TopBar';                          // הפס העליון
 import { StaffOnly } from '../../components/StaffOnly';                    // רק צוות
@@ -32,10 +32,7 @@ function TeamInner() {
     team().then((l) => { if (alive) setList(l); }, () => { if (alive) { setList(null); setFailed(true); } }); // נכשל → הודעה, לא רשימה ריקה
     return () => { alive = false; };
   }, [tick]);
-  const adminIn = !!list?.some((x) => x.role === 'admin' && x.joined);     // נחמי כבר נכנסה?
-  const canLink = (m: Member) => isAdmin || m.email === me                 // מי רשאי לשלוח קישור (כמו בשרת):
-    || (m.role === 'editor' && !m.can_crm && !m.last_seen)                 // עורך רגיל שעוד לא נכנס
-    || (m.role === 'admin' && !adminIn);                                   // הכניסה הראשונה של נחמי
+  const canLink = (m: Member) => isAdmin || m.email === me;               // מי רשאי לשלוח קישור (כמו בשרת): מנהל – לכולם, עורך – רק לעצמו
 
   async function makeLink(m: Member) {                                     // "קישור כניסה"
     setBusy(m.email); setMsg(null); setLink(null);
@@ -72,7 +69,7 @@ function TeamInner() {
                   <small>{ROLE[m.role]}{m.can_crm || m.role === 'admin' ? ' · לקוחות' : ''} · {seen(m.last_seen)}</small>
                 </div>
                 <div className="req-actions">
-                  {canLink(m) &&                                              // עורך – לעצמו, לעורך חדש, או לכניסה הראשונה של נחמי
+                  {canLink(m) &&                                              // עורך – רק לעצמו (טלפון נוסף)
                     <button className="btn small" disabled={busy === m.email} onClick={() => makeLink(m)}>{busy === m.email ? 'רגע…' : '🔗 קישור כניסה'}</button>}
                   {isAdmin && m.email !== me && <button className="btn ghost small" onClick={() => setEdit(m)}>עריכה</button>}
                 </div>
