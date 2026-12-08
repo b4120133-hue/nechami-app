@@ -6,6 +6,7 @@ import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסי
 import { useCached } from '../lib/cache';                        // טעינה מהירה עם זיכרון
 import { getCorners, getNewItems, searchItems } from '../lib/api'; // קריאות למסד
 import { useDebounced } from '../lib/useDebounced';              // מחכה שיסיימו להקליד
+import { PushButton } from '../components/PushButton';           // "🔔 לקבל התראה"
 
 export default function Home() {
   const corners = useCached('corners', getCorners);              // הפינות (מוצגות מיד מהזיכרון)
@@ -56,6 +57,8 @@ export default function Home() {
                 <div className="strip"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>
               </section>
             )}
+
+            <PushButton />                                        {/* התראות לטלפון */}
 
             <h2 className="section-title">הפינות</h2>
             <nav className="corners" aria-label="פינות">

@@ -28,6 +28,11 @@ async function setup(page: Page, rpc: (r: Route) => Promise<void>) {           /
     if (path === 'items') return ok(r, [ITEM]);                               // מה שמחכה לאישור
     return ok(r, []);                                                          // כל השאר – ריק
   });
+  await page.route('**/functions/v1/push', async (r) => {                      // ההתראה לטלפונים – מדומה (לא נשלחת באמת)
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    writes.push({ method: 'POST', path: 'fn/push', body: r.request().postDataJSON() });
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"sent":0}' });
+  });
   await page.goto('#/admin/review');                                           // מסך האישור
   await page.getByRole('button', { name: /סרטון לבדיקה/ }).click();           // פותחים את הפריט
   return writes;
@@ -48,8 +53,10 @@ test.describe('אישור / החזרה לתיקון = פעולה אחת', () => 
     const writes = await setup(page, (r) => ok(r, 'published'));              // המסד: הצליח
     await page.getByRole('button', { name: '✓ מאשרת' }).click();               // מאשרת
     await expect(page.getByRole('dialog')).toBeHidden();                       // נסגר
-    expect(writes.map((w) => w.path)).toEqual(['rpc/review_item']);            // פעולה אחת
+    expect(writes[0].path).toBe('rpc/review_item');                            // פעולה אחת במסד
     expect(writes[0].body).toMatchObject({ p_decision: 'approved', p_publish_to: ['community'] }); // לקהילה
+    await expect.poll(() => writes.map((w) => w.path)).toEqual(['rpc/review_item', 'fn/push']); // ואחריה – התראה לטלפונים
+    expect(writes[1].body).toEqual({ action: 'notify', item: ITEM.id });       // על הפריט הזה
   });
 
   test('כשל במסד: הודעה שלא נשמר כלום, החלון נשאר פתוח, ואין ניסיון לשמור חלק', async ({ page }) => {
@@ -63,8 +70,10 @@ test.describe('אישור / החזרה לתיקון = פעולה אחת', () => 
   });
 
   test('כבר טופל (מישהו אישר במקביל): ההודעה מהמסד מוצגת', async ({ page }) => {
-    await setup(page, (r) => ok(r, { code: 'P0002', message: 'הפריט הזה כבר טופל או לא נמצא. מרעננים את המסך' }, 400)); // המסד: כבר טופל
+    const writes = await setup(page, (r) => ok(r, { code: 'P0002', message: 'הפריט הזה כבר טופל או לא נמצא. מרעננים את המסך' }, 400)); // המסד: כבר טופל
     await page.getByRole('button', { name: '✓ מאשרת' }).click();
     await expect(page.getByRole('alert')).toContainText('כבר טופל');           // ההודעה מהמסד
+    await page.waitForTimeout(500);
+    expect(writes.map((w) => w.path), 'לא פורסם → אין התראה').toEqual(['rpc/review_item']);
   });
 });

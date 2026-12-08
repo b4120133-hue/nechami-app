@@ -118,3 +118,30 @@ async function thumb(req) {                                   // תמונות: �
   }
   return res;
 }
+
+// ---------- התראות לטלפון (תוכן חדש) ----------
+self.addEventListener('push', (e) => {                        // הגיעה התראה מהשרת
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; } // תוכן לא צפוי – מציגים כטקסט
+  e.waitUntil(self.registration.showNotification(d.title || 'הקהילה של נחמי', { // חובה להציג משהו (אחרת הדפדפן חוסם)
+    body: d.body || 'עלה תוכן חדש',                           // "חדש: ..."
+    icon: `${SCOPE}icon-192.png`,                             // האייקון של האפליקציה
+    badge: `${SCOPE}icon-192.png`,
+    dir: 'rtl', lang: 'he',                                   // עברית
+    tag: d.tag || 'new-item',                                 // כמה התראות ברצף → אחת מתחלפת (לא ערימה)
+    renotify: true,
+    data: { url: `${SCOPE}${d.url && /^#\/[\w/-]{0,80}$/.test(d.url) ? d.url : ''}` }, // לאן פותחים (רק כתובת פנימית)
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {           // לחצו על ההתראה
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || SCOPE;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); // האפליקציה כבר פתוחה?
+    for (const w of wins) {
+      if (new URL(w.url).pathname.startsWith(SCOPE) && 'focus' in w) { await w.focus(); return w.navigate(url).catch(() => {}); } // כן – לשם
+    }
+    return self.clients.openWindow(url);                      // לא – פותחים
+  })());
+});

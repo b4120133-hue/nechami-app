@@ -2,6 +2,7 @@
 import { supabase } from './supabase';                                     // החיבור למסד
 import { driveToken, moveToFolder } from './drive';                       // הדרייב (המסכים האלה רק לצוות)
 import type { Item, ItemStatus, PublicRequest } from './types';            // תיאורי נתונים
+import { notifyPublished } from './push';                           // התראה לטלפונים אחרי פרסום
 
 const F = 'id,corner_id,title,kind,body,url,drive_file_id,storage_path,mime,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,advertiser_id,size_bytes,duration_s,allow_download'; // שדות פריט
 
@@ -61,7 +62,7 @@ export async function publishItem(item: Item, patch: Partial<Item> = {}) { // פ
     try { await ready; back = await moveToFolder(item.drive_file_id, folder); }
     catch (e) { throw new Error('לא פורסם: ' + (e as Error).message); }    // לא מפרסמים סרטון שהקהל לא יוכל לראות
   }
-  try { await updateItem(item.id, { ...patch, status: 'published' }); }
+  try { await updateItem(item.id, { ...patch, status: 'published' }); notifyPublished(item.id); } // פורסם → התראה לרשומים (השרת שולח רק פעם אחת לכל פריט)
   catch (e) {                                                              // המסד סירב → הקובץ חוזר למקום הפרטי
     if (inDrive(item) && item.drive_file_id && back[0]) await moveToFolder(item.drive_file_id, back[0]).catch(() => {});
     throw e;
@@ -89,7 +90,7 @@ export async function review(item: Item, decision: 'approved' | 'changes', note:
   const { error } = await supabase.rpc('review_item', {                    // ההחלטה וההערה – פעולה אחת במסד (הכול או כלום)
     p_item: item.id, p_decision: decision, p_note: note, p_publish_to: publishTo,
   });
-  if (!error) return;                                                      // נשמר הכול
+  if (!error) { if (toCommunity) notifyPublished(item.id); return; }       // נשמר הכול. פורסם לקהילה → התראה לרשומים
   if (ready && item.drive_file_id && back[0]) await moveToFolder(item.drive_file_id, back[0]).catch(() => {}); // המסד סירב → הקובץ חוזר למקום הפרטי
   throw new Error(error.code === 'P0002' || error.code === '42501' ? error.message // כבר טופל / אין הרשאה – ההודעה מהמסד
     : 'לא נשמר (לא ההחלטה ולא ההערה). בדקו שיש אינטרנט ונסו שוב');        // שום דבר לא נשמר חלקית
