@@ -330,7 +330,7 @@ function libSaveBtn(src: Src, out: HTMLElement) {                          // מ
 
 // ---------- 6. מוזיקה ----------
 async function musicFiles() {                                              // מחליף את musicFiles: השירים מהטבלה (הקבצים בדלי)
-  const label = Object.fromEntries(yudi<[string, string][]>('NM_MUSIC') ?? []); // שמות הסגנונות של יודי
+  const label: Record<string, string> = { shabbat: '🕯️ שבת וחג', ...Object.fromEntries(yudi<[string, string][]>('NM_MUSIC') ?? []) }; // שמות הסגנונות של יודי (+ שבת וחג – יש לו תיקייה כזו, בלי בחירה אוטומטית)
   return (await listMusic()).map((r) => {  // כל שיר
     musicPaths.set('mu_' + r.id, r.storage_path);                          // "▶" ו-"✓ זה" מורידים דרך dApi המדומה
     return { id: 'mu_' + r.id, name: r.title, style: label[r.style] ?? r.style, mime: r.mime ?? 'audio/mpeg' }; // כמו מהדרייב
