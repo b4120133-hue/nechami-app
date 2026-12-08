@@ -87,6 +87,7 @@ async function fetchAll() {
       if (!data || data.length < 1000) break;                              // הדף האחרון
     }
     if (g !== gen) continue;                                               // נשמר משהו בזמן הטעינה → התמונה ישנה, מביאים שוב
+    for (const op of outbox.values()) { if (op.doc) fresh[op.col].set(op.id, op.doc); else fresh[op.col].delete(op.id); } // שינויים שעוד לא נשלחו – נשארים על המסך
     COLS.forEach((c) => { cache[c] = fresh[c]; ver[c] = fv[c]; });
     ready = true; emitAll(); void saveCache();
     return;
@@ -94,30 +95,99 @@ async function fetchAll() {
 }
 
 const CONFLICT = 'מישהו אחר שינה את זה בדיוק עכשיו במכשיר אחר. הנתונים רועננו – בודקים ושומרים שוב'; // שני מכשירים על אותו לקוח
-const queue = new Map<string, Promise<unknown>>();                        // שמירות לאותו מסמך – אחת אחרי השנייה
-function put(col: Col, id: string, doc: Doc) {                             // שמירה של מסמך אחד (בתור)
-  const key = col + '/' + id;
-  const run = (queue.get(key) ?? Promise.resolve()).catch(() => {}).then(() => write(col, id, doc)); // מחכים לשמירה הקודמת של אותו מסמך
+class NetErr extends Error {}                                              // תקלת רשת (לא "אסור" ולא "התנגשות") – השינוי מחכה בטלפון
+const isNet = (e: { message?: string } | null | undefined) =>             // האם זו תקלת רשת?
+  !navigator.onLine || /fetch|network|load failed|timeout|abort/i.test(e?.message ?? '');
+
+// ---------- תור שינויים שמור בטלפון (לא הולך לאיבוד בלי רשת, ברענון או בסגירה) ----------
+type Op = { col: Col; id: string; doc: Doc | null };                       // שינוי שמחכה לשליחה (doc ריק = מחיקה)
+const outbox = new Map<string, Op>();                                      // מפתח col/id → השינוי האחרון שעוד לא נשלח
+async function saveOutbox() {                                              // שומרים את התור בטלפון לפני שליחה
+  try { await kvSet(CACHE_DB, 'outbox', [...outbox]); } catch { /* אם נכשל – עדיין בזיכרון */ }
+  showPending();                                                           // מעדכנים את הפס "ממתין"
+}
+let pill: HTMLDivElement | null = null;                                    // פס קטן בתחתית המסך
+function say(text: string | null) {                                        // מציג/מסתיר הודעה קטנה
+  if (!text) { pill?.remove(); pill = null; return; }
+  if (!pill) {
+    pill = document.createElement('div'); pill.setAttribute('role', 'status'); // מוכרז לקורא מסך
+    pill.setAttribute('style', 'position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9998;max-width:92vw;padding:10px 16px;border-radius:999px;background:#2b1250;border:1px solid #c9a24a;color:#f6f0e4;font:600 14px Heebo,sans-serif;text-align:center');
+    document.body.appendChild(pill);
+  }
+  pill.textContent = text;
+}
+let sayUntil = 0;                                                          // הודעת התנגשות נשארת כמה שניות
+function showPending() {                                                   // כמה שינויים מחכים לאינטרנט
+  if (Date.now() < sayUntil) return;
+  say(outbox.size ? `⏳ ${outbox.size} שינויים שמורים בטלפון ויישלחו כשיחזור אינטרנט` : null);
+}
+
+const queue = new Map<string, Promise<unknown>>();                        // שליחות לאותו מסמך – אחת אחרי השנייה
+function send(key: string): Promise<void> {                                // שולחים את מה שבתור למסמך הזה (בתור)
+  const run = (queue.get(key) ?? Promise.resolve()).catch(() => {}).then(() => flush(key));
   queue.set(key, run);
-  run.finally(() => { if (queue.get(key) === run) queue.delete(key); }).catch(() => {}); // ניקוי התור
+  run.finally(() => { if (queue.get(key) === run) queue.delete(key); }).catch(() => {}); // ניקוי
   return run;
 }
-async function write(col: Col, id: string, doc: Doc) {
+async function flush(key: string) {                                        // ניסיון שליחה אחד של שינוי שמחכה
+  const op = outbox.get(key);
+  if (!op) return;                                                         // כבר נשלח
+  try {
+    if (op.doc) await write(op.col, op.id, op.doc); else await remove(op.col, op.id); // שמירה או מחיקה
+    if (outbox.get(key) === op) { outbox.delete(key); await saveOutbox(); } // הצליח → יוצא מהתור (אם לא הגיע שינוי חדש בינתיים)
+  } catch (e) {
+    if (e instanceof NetErr) { showPending(); return; }                    // בלי רשת: נשאר בתור, יישלח אחר כך. לא "נכשל"
+    if (outbox.get(key) === op) { outbox.delete(key); await saveOutbox(); } // התנגשות/אסור: השינוי נדחה
+    void loadAll().catch(() => {});                                        // מחזירים את המצב האמיתי מהמסד
+    sayUntil = Date.now() + 8000; say((e as Error).message);               // מודיעים (גם כשזה קרה ברקע)
+    setTimeout(showPending, 8100);
+    throw e;                                                               // ומי שחיכה לשמירה – מקבל את השגיאה
+  }
+}
+function flushAll() { [...outbox.keys()].forEach((k) => send(k).catch(() => {})); } // מנסים לשלוח את כל מה שמחכה
+
+async function change(col: Col, id: string, doc: Doc | null) {             // שינוי מהאפליקציה של יודי (שמירה או מחיקה)
+  if (doc) cache[col].set(id, doc); else cache[col].delete(id);            // מיד על המסך
+  emit(col); void saveCache();
+  outbox.set(col + '/' + id, { col, id, doc });                            // נכנס לתור השמור בטלפון
+  await saveOutbox();                                                      // קודם נשמר בטלפון – רק אחר כך שולחים
+  return send(col + '/' + id);
+}
+
+async function write(col: Col, id: string, doc: Doc) {                     // שמירה אחת במסד, רק אם אף אחד לא שינה מאז
   gen++;                                                                   // רענון שרץ עכשיו – לא ידרוס את השמירה
   const known = ver[col].get(id);                                          // הגרסה שראינו
   let res = known
     ? await supabase.from('crm_docs').update({ doc }).eq('col', col).eq('id', id).eq('updated_at', known).select('updated_at') // רק אם אף אחד לא שינה מאז
     : await supabase.from('crm_docs').insert({ col, id, doc }).select('updated_at'); // מסמך חדש
+  if (res.error && isNet(res.error)) throw new NetErr('אין רשת');
   if (known && !res.error && !res.data?.length) {                          // לא עודכן: או שמישהו שינה, או שנמחק
     const { data: now, error } = await supabase.from('crm_docs').select('updated_at').eq('col', col).eq('id', id).maybeSingle();
-    if (error) throw new Error('השמירה לא הצליחה');
-    if (now) { void loadAll().catch(() => {}); throw new Error(CONFLICT); } // שונה במכשיר אחר → לא דורסים
+    if (error) throw isNet(error) ? new NetErr('אין רשת') : new Error('השמירה לא הצליחה');
+    if (now) throw new Error(CONFLICT);                                    // שונה במכשיר אחר → לא דורסים
     res = await supabase.from('crm_docs').insert({ col, id, doc }).select('updated_at'); // נמחק בינתיים → נוצר מחדש
+    if (res.error && isNet(res.error)) throw new NetErr('אין רשת');
   }
-  if (res.error?.code === '23505') { void loadAll().catch(() => {}); throw new Error(CONFLICT); } // נוצר במקביל במכשיר אחר
+  if (res.error?.code === '23505') throw new Error(CONFLICT);              // נוצר במקביל במכשיר אחר
   if (res.error || !res.data?.length) throw new Error('השמירה לא הצליחה');
   gen++;
-  cache[col].set(id, doc); ver[col].set(id, res.data[0].updated_at); emit(col); void saveCache();
+  ver[col].set(id, res.data[0].updated_at); void saveCache();              // הגרסה החדשה (התוכן כבר במסך)
+}
+
+async function remove(col: Col, id: string) {                              // מחיקה במסד, רק אם אף אחד לא שינה מאז
+  gen++;                                                                   // רענון שרץ עכשיו – לא יחזיר את מה שנמחק
+  const known = ver[col].get(id);                                          // הגרסה שראינו
+  let q = supabase.from('crm_docs').delete().eq('col', col).eq('id', id);
+  if (known) q = q.eq('updated_at', known);                                // לא מוחקים גרסה חדשה שלא ראינו
+  const { data, error } = await q.select('id');
+  if (error) throw isNet(error) ? new NetErr('אין רשת') : new Error('המחיקה לא הצליחה');
+  if (known && !data?.length) {                                            // לא נמחק: או שכבר נמחק, או שמישהו שינה
+    const { data: now, error: e2 } = await supabase.from('crm_docs').select('updated_at').eq('col', col).eq('id', id).maybeSingle();
+    if (e2) throw isNet(e2) ? new NetErr('אין רשת') : new Error('המחיקה לא הצליחה');
+    if (now) throw new Error(CONFLICT);                                    // שונה במכשיר אחר → לא מוחקים את השינוי שלו
+  }
+  gen++;
+  ver[col].delete(id); void saveCache();                                   // נמחק (או כבר לא היה)
 }
 
 const db = {
@@ -130,14 +200,8 @@ const db = {
       },
       doc(id: string) {
         return {
-          set: (data: Doc) => put(col, id, JSON.parse(JSON.stringify(data))), // שמירה (עותק נקי)
-          async delete() {                                                 // מחיקה
-            gen++;                                                         // רענון שרץ עכשיו – לא יחזיר את מה שנמחק
-            const { error } = await supabase.from('crm_docs').delete().eq('col', col).eq('id', id);
-            if (error) throw new Error('המחיקה לא הצליחה');
-            gen++;
-            cache[col].delete(id); ver[col].delete(id); emit(col); void saveCache();
-          },
+          set: (data: Doc) => change(col, id, JSON.parse(JSON.stringify(data))), // שמירה (עותק נקי) – דרך התור
+          delete: () => change(col, id, null),                             // מחיקה – גם היא דרך התור ובודקת גרסה
         };
       },
     };
@@ -166,7 +230,7 @@ async function migrateOldPhoneData() {
       const id = String(x.id ?? '');
       if (!id || id.startsWith('demo_') || cache[c].has(id)) continue;     // בלי דוגמאות, ובלי לדרוס מה שכבר במסד
       const { id: _drop, ...doc } = x; void _drop;                         // המזהה נשמר בנפרד
-      await put(c, id, doc); sent++;
+      await change(c, id, doc); sent++;
     }
   }
   localStorage.setItem(MIGRATED, new Date().toISOString());                // רק אחרי שהכול עלה בהצלחה
@@ -186,13 +250,17 @@ async function start() {
   if (saved) { COLS.forEach((c) => { cache[c] = new Map(saved![c] ?? []); }); ready = true; } // פתיחה מיידית מהעותק (גם בלי רשת)
   if (saved) try { const v = await kvGet<Record<Col, [string, string][]>>(CACHE_DB, 'ver'); if (v) COLS.forEach((x) => { ver[x] = new Map(v[x] ?? []); }); } catch { /* בלי גרסאות – יתרענן מהמסד */ }
 
+  try { const ob = await kvGet<[string, Op][]>(CACHE_DB, 'outbox'); (ob ?? []).forEach(([k, op]) => outbox.set(k, op)); } catch { /* אין תור */ } // שינויים שלא נשלחו בפעם הקודמת
+  for (const op of outbox.values()) { if (op.doc) cache[op.col].set(op.id, op.doc); else cache[op.col].delete(op.id); } // מוצגים מיד
+  showPending();
   window.__crmWait.forEach(([k, r]) => r(k === 'db' ? db : k === 'assets' ? assets : null)); // האפליקציה של יודי מקבלת את המסד
   window.claude = { use: (k: string) => Promise.resolve(k === 'db' ? db : k === 'assets' ? assets : null) };
 
-  try { await loadAll(); await migrateOldPhoneData(); }                    // הנתונים העדכניים + העלאה מהטלפון הישן
+  try { await loadAll(); flushAll(); await migrateOldPhoneData(); }                    // הנתונים העדכניים + העלאה מהטלפון הישן
   catch { if (!ready) { ready = true; emitAll(); } }                       // אין רשת: מציגים מה שיש (השמירה תודיע אם נכשלה)
 
-  const refresh = () => { if (document.visibilityState === 'visible') loadAll().catch(() => {}); }; // רענון: חזרה למסך / כל חצי דקה
+  const refresh = () => { if (document.visibilityState === 'visible') { flushAll(); loadAll().catch(() => {}); } }; // רענון: חזרה למסך / כל חצי דקה – קודם שולחים מה שמחכה
+  addEventListener('online', flushAll);                                    // האינטרנט חזר → שולחים מיד
   document.addEventListener('visibilitychange', refresh);
   setInterval(refresh, 30_000);
 }

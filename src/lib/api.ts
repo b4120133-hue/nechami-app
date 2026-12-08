@@ -67,7 +67,9 @@ export async function sendRequest(r: {                                      // �
   kind: RequestKind; name: string; phone: string; data: Values; photo?: Blob | null;
 }): Promise<void> {
   let photo_path: string | null = null;                                     // איפה נשמרה התמונה (אם יש)
-  if (r.photo) {                                                            // יש תמונה → קודם מעלים אותה
+  if (r.photo) {                                                            // יש תמונה → קודם בודקים שהבקשה תעבור, ורק אז מעלים
+    const chk = await supabase.rpc('request_check', { p_phone: r.phone, p_kind: r.kind }); // נשלח כבר? יותר מדי? (שלא תישאר תמונה יתומה)
+    if (chk.data) throw new Error(chk.data as string);                      // המסד אמר שלא יעבור → לא מעלים בכלל
     photo_path = `req/${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })}/${crypto.randomUUID()}.jpg`; // שם ייחודי לפי התאריך בישראל
     const up = await supabase.storage.from('request-photos').upload(photo_path, r.photo, { contentType: 'image/jpeg' }); // לאחסון הסגור
     if (up.error) throw new Error('העלאת התמונה לא הצליחה. נסו שוב');       // נכשל → לא שולחים חצי בקשה
@@ -75,7 +77,7 @@ export async function sendRequest(r: {                                      // �
   const { error } = await supabase.from('requests').insert({                // שומרים את הבקשה (הקהל לא יכול לקרוא אותה)
     kind: r.kind, name: r.name.trim(), phone: r.phone.replace(/[^\d+]/g, ''), data: r.data, photo_path,
   });
-  if (error) throw new Error(error.message.includes('יותר מדי') ? error.message : 'השליחה לא הצליחה – בדקו את מספר הטלפון ונסו שוב'); // הודעה ברורה
+  if (error) throw new Error(/יותר מדי|כבר נשלחה/.test(error.message) ? error.message : 'השליחה לא הצליחה – בדקו את מספר הטלפון ונסו שוב'); // הודעה ברורה (גם "כבר נשלחה")
 }
 
 const seen = new Set<string>();                                             // מה כבר נספר בביקור הזה
