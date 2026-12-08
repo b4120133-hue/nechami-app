@@ -11,7 +11,7 @@ const SESSION = { access_token: JWT, refresh_token: 'x', token_type: 'bearer', e
   user: { id: UID, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} } };
 
 const hhmm = (min: number) => { const m = Math.round(min) + 120; return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }; // UTC → שעון ישראל (חורף, +2)
-function hebcal(r: Route, shiftCandles = 0) {                                 // תשובה "כמו Hebcal" לפי המיקום שבבקשה
+function hebcal(r: Route, shiftCandles = 0, chagSunday = false) {             // תשובה "כמו Hebcal" לפי המיקום שבבקשה (chagSunday: מוצ"ש הוא ערב חג)
   const u = new URL(r.request().url());
   const lat = +u.searchParams.get('latitude')!, lon = +u.searchParams.get('longitude')!, b = +u.searchParams.get('b')!; // עיר + דקות הדלקה
   const rt = u.searchParams.get('m') === '72';                                // בקשת ר"ת
@@ -21,7 +21,9 @@ function hebcal(r: Route, shiftCandles = 0) {                                 //
   return r.fulfill({ contentType: 'application/json', json: { items: [
     { date: `${fri}T${candles}:00+02:00`, category: 'candles', title: 'Candle lighting', hebrew: 'הדלקת נרות' },
     { date: sat, category: 'parashat', title: 'Parashat Miketz', hebrew: 'פָּרָשַׁת מִקֵּץ' },
-    { date: `${sat}T${hav}:00+02:00`, category: 'havdalah', title: 'Havdalah', hebrew: 'הבדלה' },
+    chagSunday ? { date: `${sat}T${hav}:00+02:00`, category: 'candles', title: 'Candle lighting', hebrew: 'הדלקת נרות' } // כמו ר"ה תשפ"ח: במוצ"ש "הדלקה" ולא "הבדלה"
+      : { date: `${sat}T${hav}:00+02:00`, category: 'havdalah', title: 'Havdalah', hebrew: 'הבדלה' },
+    ...(chagSunday ? [{ date: '2026-12-13', category: 'holiday', yomtov: true, title: 'Rosh Hashana II', hebrew: 'רֹאשׁ הַשָּׁנָה ב׳' }] : []),
   ] } });
 }
 
@@ -55,6 +57,15 @@ test.describe('זמני שבת לסטטוס', () => {
     await open(page, (r) => hebcal(r, 25));                                    // 25 דקות "טעות"
     await expect(page.getByRole('alert')).toContainText('לא מתאים לשקיעה');
     await expect(page.getByRole('img', { name: /זמני שבת/ })).toHaveCount(0);
+  });
+
+  test('חג ביום ראשון (מוצ"ש = ערב חג): צאת השבת מההדלקה של החג + הערה', async ({ page }) => {
+    await open(page, (r) => hebcal(r, 0, true));
+    await expect(page.getByRole('img', { name: /זמני שבת/ })).toBeVisible({ timeout: 20000 });
+    const jlm = CITIES.find((c) => c.name === 'ירושלים')!;
+    await expect(page.getByRole('row', { name: /ירושלים/ })).toContainText(hhmm(sunsetUtcMinutes('2026-12-12', jlm.lat, jlm.lon) + 40)); // צאת השבת
+    await expect(page.getByRole('table')).toContainText('במוצאי שבת נכנס: ראש השנה ב׳'); // ההערה
+    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
   test('המקור לא זמין → הודעה, ואפשר לנסות שוב', async ({ page }) => {

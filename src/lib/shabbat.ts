@@ -63,7 +63,7 @@ export function hebrewDate(iso: string): string {                             //
 }
 
 // ---------- Hebcal ----------
-interface Cal { date: string; time?: string; at?: string; category: string; title: string } // פריט לוח
+interface Cal { date: string; time?: string; at?: string; category: string; title: string; yomtov?: boolean } // פריט לוח (yomtov = יום טוב: אסור במלאכה)
 const cache = new Map<string, Promise<Cal[]>>();                              // אותה בקשה פעם אחת בכל פתיחה
 function hebcal(city: City, start: string, end: string, havdalah: string): Promise<Cal[]> { // havdalah: 'M=on' (צאת הכוכבים) או 'm=72' (ר"ת)
   const url = `https://www.hebcal.com/hebcal?v=1&cfg=json&maj=on&min=on&nx=on&mf=on&ss=on&mod=off&s=on&c=on&${havdalah}&b=${city.candleMin}` +
@@ -75,14 +75,19 @@ function hebcal(city: City, start: string, end: string, havdalah: string): Promi
       try { r = await fetch(url, { signal: AbortSignal.timeout(15000) }); } // עד 15 שניות
       catch { throw new Error('אין חיבור למקור הזמנים (Hebcal). בודקים אינטרנט ומנסים שוב'); }
       if (!r.ok) throw new Error(`מקור הזמנים לא זמין כרגע (${r.status}). מנסים שוב בעוד כמה דקות`);
-      const j = await r.json() as { items?: { date: string; category: string; hebrew?: string; title: string }[] };
+      const j = await r.json() as { items?: { date: string; category: string; hebrew?: string; title: string; yomtov?: boolean }[] };
       if (!j.items?.length) throw new Error('מקור הזמנים החזיר תשובה ריקה');
       return j.items.map((i) => { const t = /T(\d{2}:\d{2})/.exec(i.date); // "2026-12-11T16:01:00+02:00"
-        return { date: i.date.slice(0, 10), time: t?.[1], at: t ? i.date : undefined, category: i.category, title: strip(i.hebrew ?? i.title) }; });
+        return { date: i.date.slice(0, 10), time: t?.[1], at: t ? i.date : undefined, category: i.category, title: strip(i.hebrew ?? i.title), yomtov: i.yomtov }; });
     })();
     cache.set(url, p); p.catch(() => cache.delete(url));                     // נכשל → בפעם הבאה מנסים שוב
   }
   return p;
+}
+
+function exitOf(items: Cal[], saturday: string): Cal | undefined {         // צאת שבת: הבדלה במוצ"ש, ואם מוצ"ש הוא ערב חג – "הדלקת נרות" של החג (שהיא אחרי צאת השבת)
+  return items.find((i) => i.category === 'havdalah' && i.date === saturday)
+    ?? items.find((i) => i.category === 'candles' && i.date === saturday);     // (הבדיקה מול השקיעה למטה מוודאת שזה באמת אחרי צאת הכוכבים)
 }
 
 export async function shabbatTimes(names: string[], withRT: boolean, now = new Date()): Promise<ShabbatTimes> { // הזמנים לשבת הקרובה
@@ -94,25 +99,28 @@ export async function shabbatTimes(names: string[], withRT: boolean, now = new D
   for (const city of cities) {
     const items = await hebcal(city, addDays(friday, -1), addDays(friday, 2), 'M=on'); // צאת הכוכבים
     const candles = items.find((i) => i.category === 'candles' && i.date === friday);
-    const hav = items.find((i) => i.category === 'havdalah' && i.date === saturday);
+    const hav = exitOf(items, saturday);                                      // צאת שבת (או: מוצ"ש שהוא ערב חג – ההדלקה של החג אחרי צאת השבת)
     if (!candles?.at) throw new Error(`לא התקבל זמן הדלקת נרות ל${city.name} (${gregorian(friday)})`);
-    if (!hav?.at) throw new Error(`בשבת ${gregorian(saturday)} אין צאת שבת רגילה (אולי חג צמוד). כאן צריך לבדוק ידנית`);
+    if (!hav?.at) throw new Error(`לא התקבל זמן צאת שבת ל${city.name} (${gregorian(saturday)}). מנסים שוב מאוחר יותר`);
     const before = sunsetUtcMinutes(friday, city.lat, city.lon) - utcMinutes(candles.at); // כמה דקות לפני השקיעה
     if (Math.abs(before - city.candleMin) > 4) throw new Error(`הזמן שהתקבל ל${city.name} (${candles.time}) לא מתאים לשקיעה. לא מפיקים פוסטר – מנסים שוב מאוחר יותר`);
     const after = utcMinutes(hav.at) - sunsetUtcMinutes(saturday, city.lat, city.lon); // כמה דקות אחרי השקיעה
     if (after < 20 || after > 85) throw new Error(`זמן צאת השבת שהתקבל ל${city.name} (${hav.time}) לא סביר. לא מפיקים פוסטר`);
     const row: CityTimes = { city: city.name, candles: candles.time!, havdalah: hav.time! };
     if (withRT) {                                                             // עמודת רבנו תם (72 דקות)
-      const rt = (await hebcal(city, addDays(friday, -1), addDays(friday, 2), 'm=72')).find((i) => i.category === 'havdalah' && i.date === saturday);
+      const rt = exitOf(await hebcal(city, addDays(friday, -1), addDays(friday, 2), 'm=72'), saturday); // כמו למעלה, לפי 72 דקות
       if (!rt?.time) throw new Error(`לא התקבל זמן רבנו תם ל${city.name}`);
       row.rt = rt.time;
     }
     rows.push(row);
     parasha ??= items.find((i) => i.category === 'parashat' && i.date === saturday)?.title; // "פרשת וישב"
-    for (const i of items) {                                                  // מה מיוחד בשבת הזו
-      if (i.date < friday || i.date > saturday) continue;
-      if (i.category === 'roshchodesh') notes.add(i.title);
-      if (i.category === 'holiday' && i.date === saturday) notes.add(i.title.split(':')[0]);
+    const sunday = addDays(friday, 2);
+    for (const i of items) {                                                  // מה מיוחד בשבת הזו (ובחג שצמוד לה)
+      if (i.date < friday || i.date > sunday) continue;
+      if (i.category === 'roshchodesh' && i.date <= saturday) notes.add(i.title);
+      if (i.category === 'holiday' && i.date === saturday) notes.add(i.title.split(':')[0]); // חג בשבת עצמה (גם חנוכה וכו')
+      if (i.category === 'holiday' && i.yomtov && i.date === friday) notes.add(`ערב שבת: ${i.title.split(':')[0]}`); // חג ביום שישי
+      if (i.category === 'holiday' && i.yomtov && i.date === sunday && hav.category === 'candles') notes.add(`במוצאי שבת נכנס: ${i.title.split(':')[0]}`); // חג ביום ראשון
       if (i.category === 'mevarchim') notes.add('שבת מברכים');
     }
   }

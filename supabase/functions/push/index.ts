@@ -2,7 +2,7 @@
 // key         – הקהל: "המפתח הציבורי" שהטלפון צריך כדי להירשם (נוצר פעם אחת ונשמר במסד).
 // subscribe   – הקהל: רישום הטלפון. unsubscribe – ביטול.
 // notify      – רק צוות מחובר: אחרי פרסום פריט לקהילה. נשלחת התראה אחת לכל הרשומים.
-// הגנות: פריט נשלח פעם אחת בלבד (push_claim במסד), לא יותר מהתראה אחת ל-15 דקות, לא בשבת, וטלפון שהסיר את האפליקציה נמחק מהרשימה.
+// הגנות: פריט נשלח פעם אחת בלבד (push_claim במסד), לא יותר מהתראה אחת ל-15 דקות, לא בשבת ובחג (זמנים מ-Hebcal), וטלפון שהסיר את האפליקציה נמחק מהרשימה.
 import { createClient } from 'npm:@supabase/supabase-js@2';                  // הספרייה של Supabase
 import * as webpush from 'jsr:@negrel/webpush@0.5.0';                        // שליחת Web Push (הצפנה + VAPID) – בלי Node
 
@@ -30,10 +30,28 @@ async function vapid(admin: ReturnType<typeof db>) {                          //
   return webpush.importVapidKeys(data!.jwk as webpush.ExportedVapidKeys, { extractable: true });
 }
 
-function shabbatNow(d = new Date()): boolean {                                // שבת (בערך, שעון ישראל): שישי 14:00 – מוצ"ש 22:00
+function shabbatNow(d = new Date()): boolean {                                // גיבוי בלבד (המקור לא ענה): שישי 14:00 – מוצ"ש 22:00, שעון ישראל
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short', hour: 'numeric', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]));
   const h = Number(p.hour);
   return (p.weekday === 'Fri' && h >= 14) || (p.weekday === 'Sat' && h < 22);
+}
+
+let holy: { at: number; ev: { t: number; inn: boolean }[] } | null = null;     // זמני כניסה/יציאה של שבתות וחגים (נשמר שעה)
+async function holyNow(now = new Date()): Promise<boolean> {                  // עכשיו שבת או יום טוב? (לפי Hebcal, ירושלים – הכי מוקדם בכניסה)
+  try {
+    if (!holy || now.getTime() - holy.at > 3_600_000) {
+      const day = (n: number) => new Date(now.getTime() + n * 86_400_000).toISOString().slice(0, 10);
+      const r = await fetch(`https://www.hebcal.com/hebcal?v=1&cfg=json&maj=on&c=on&M=on&i=on&b=40&geo=pos&latitude=31.778&longitude=35.235&tzid=Asia/Jerusalem&start=${day(-3)}&end=${day(2)}`, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error('hebcal ' + r.status);
+      const j = await r.json() as { items: { date: string; category: string }[] };
+      holy = { at: now.getTime(), ev: j.items.filter((i) => (i.category === 'candles' || i.category === 'havdalah') && i.date.includes('T'))
+        .map((i) => ({ t: Date.parse(i.date), inn: i.category === 'candles' })).sort((a, b) => a.t - b.t) };
+    }
+    const t = now.getTime();
+    const last = [...holy.ev].reverse().find((e) => e.t <= t + 20 * 60_000); // 20 דק' לפני הדלקת נרות – כבר שקט
+    if (!last) return false;
+    return last.inn || t < last.t + 35 * 60_000;                              // אחרי צאת שבת/חג – עוד 35 דק' (רבנו תם)
+  } catch (e) { console.error('holy', e); return shabbatNow(now); }            // המקור לא ענה → לפחות שבת לפי השעון
 }
 
 const b64url = (s: unknown, min: number, max: number) => typeof s === 'string' && s.length >= min && s.length <= max && /^[A-Za-z0-9_-]+=*$/.test(s); // בדיקת מפתח מהטלפון
@@ -88,10 +106,10 @@ Deno.serve(async (req) => {
     if (!me) return out({ error: 'רק צוות' }, 403);
     const item = String(body.item ?? '');
     if (!/^[0-9a-f-]{36}$/.test(item)) return out({ error: 'פריט לא תקין' }, 400);
-    if (shabbatNow()) {                                                       // שבת – לא שולחים (וגם לא נשלח אחר כך: הפריט כבר מופיע ב"חדש")
+    if (await holyNow()) {                                                    // שבת או חג – לא שולחים (וגם לא נשלח אחר כך: הפריט כבר מופיע ב"חדש")
       const { data: t } = await admin.rpc('push_claim', { p_item: item });
-      if (typeof t === 'string' && !t.startsWith('!')) await admin.from('push_log').insert({ item_id: item, note: 'שבת – לא נשלח' });
-      return out({ skipped: 'shabbat' });
+      if (typeof t === 'string' && !t.startsWith('!')) await admin.from('push_log').insert({ item_id: item, note: 'שבת / חג – לא נשלח' });
+      return out({ skipped: 'shabbat-or-chag' });
     }
     const { data: title, error } = await admin.rpc('push_claim', { p_item: item }); // "תופסים" – פעם אחת בלבד
     if (error) return out({ error: 'תקלה במסד' }, 500);
