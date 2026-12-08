@@ -2,7 +2,7 @@
 // כל מסכי הניהול מעבירים ל-#/login, ניהול הלקוחות (crm/) מציג מסך "צריך להתחבר",
 // תיבת הדבקת הקישור דוחה זבל, וקישור כניסה מזויף מציג "הקישור כבר שומש" ומנקה את הכתובת.
 // פניות לכניסה (auth) לעולם לא יוצאות לשרת: השומר חוסם אותן, ובבדיקות שצריכות תשובה – עונים תשובה מדומה בדפדפן.
-import { test, expect, openApp } from './fixtures';                           // כלים משותפים
+import { test, expect, openApp, REST } from './fixtures';                           // כלים משותפים
 import type { Page } from '@playwright/test';                                  // תיאור דף
 
 const STAFF_ROUTES = ['review', 'upload', 'library', 'requests', 'stats', 'team']; // כל מסכי הצוות
@@ -39,6 +39,70 @@ test.describe('מסכי צוות לאורחת', () => {
     await login.click();                                                       // לוחצים
     await expect(page).toHaveURL(/\/nechami-app\/#\/login$/);                  // הגענו לכניסת הצוות
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('כניסת צוות'); // המסך הנכון
+  });
+
+  test('studio/ מציג מסך "צריך להתחבר" ולא את המנעול של גוגל', async ({ page, guard }) => {
+    await page.goto('studio/');                                                // סטודיו העריכה
+    await expect(page.getByText('הסטודיו פתוח רק לצוות. צריך להתחבר קודם')).toBeVisible(); // מסך החסימה של הגשר
+    await expect(page.locator('#lock')).toBeHidden();                          // המנעול הישן (גוגל) לא מוצג
+    const login = page.locator('#stBlock').getByRole('link', { name: 'כניסת צוות' }); // הכפתור לכניסה
+    await expect(login).toHaveAttribute('href', '../#/login');                 // מצביע לכניסה באפליקציה
+    expect(guard.blocked).toEqual([]);                                         // שום כתיבה / כניסה
+    expect(guard.consoleErrors).toEqual([]);                                   // בלי שגיאות
+    await login.click();                                                       // לוחצים
+    await expect(page).toHaveURL(/\/nechami-app\/#\/login$/);                  // הגענו לכניסת הצוות
+  });
+});
+
+// ---------- סטודיו לצוות: כניסה מדומה בדפדפן בלבד (טוקן מזויף בזיכרון + תשובה מדומה לטבלת staff). שום דבר לא יוצא לשרת הכניסה ----------
+test.describe('סטודיו לצוות (כניסה מדומה)', () => {
+  const UID = '00000000-0000-4000-8000-000000000abc';                         // משתמש שלא קיים במסד
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url'); // קידוד JWT
+  const JWT = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: UID, exp: 4102444800, role: 'authenticated' })}.x`; // טוקן מזויף – תוקף רחוק, אין רענון
+  const SESSION = { access_token: JWT, refresh_token: 'x', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800,
+    user: { id: UID, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} } }; // כמו ש-Supabase שומר
+
+  async function fakeStaff(page: Page, role: string | null) {                  // "מחובר" עם תפקיד מסוים (או בלי תפקיד)
+    const ref = new URL(REST).hostname.split('.')[0];                          // מזהה הפרויקט (שם המפתח בזיכרון)
+    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${ref}-auth-token`, JSON.stringify(SESSION)]); // כניסה שמורה מזויפת
+    await page.route('**/rest/v1/staff**', (r) => {                            // התשובה של טבלת staff – מדומה
+      const one = (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object'); // שורה אחת או רשימה
+      const row = role ? { role, display_name: 'בדיקה' } : null;
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(one ? row : row ? [row] : []) });
+    });
+  }
+
+  test('איש צוות רואה את הסטודיו, וסדרות pool נטענות מהאתר של יודי', async ({ page, guard }) => {
+    const rel: string[] = [];                                                  // בקשות pool/ יחסיות (אסור)
+    page.on('request', (r) => { if (r.url().includes('/nechami-app/studio/pool/')) rel.push(r.url()); });
+    await fakeStaff(page, 'editor');                                           // עורך
+    await page.goto('studio/');
+    await expect(page.locator('#hEdit')).toBeVisible();                        // מסך הבית של הסטודיו
+    await expect(page.locator('#stBlock')).toHaveCount(0);                     // בלי מסך חסימה
+    await expect(page.locator('#lock')).toBeHidden();                          // בלי המנעול של גוגל
+    await expect(page.locator('#toApp')).toHaveAttribute('href', '../#/');     // כפתור חזרה לאפליקציה
+    expect(await page.evaluate(() => (window as unknown as { __studioStaff: { role: string } }).__studioStaff.role)).toBe('editor'); // התפקיד הגיע מהגשר
+    const pool = page.waitForRequest((r) => r.url().startsWith('https://b4120133-hue.github.io/nechami-studio/pool/')); // בקשה לאתר של יודי
+    await page.locator('#hReady').click();                                     // "סרטונים מוכנים" – מביא סדרות מ-pool
+    await pool;                                                                // יצאה בקשה בכתובת המלאה
+    expect(rel, 'אין בקשות pool/ יחסיות').toEqual([]);
+    expect(guard.blocked).toEqual([]);                                         // שום כתיבה / כניסה
+  });
+
+  test('כפתורי כניסות/ספרייה/אישור מובילים למסכים של האפליקציה', async ({ page }) => {
+    await fakeStaff(page, 'admin');                                            // נחמי
+    await page.goto('studio/');
+    await expect(page.locator('#hStats')).toBeVisible();
+    await page.locator('#hStats').click();                                     // "כניסות לקהילה ומנהל"
+    await expect(page).toHaveURL(/\/nechami-app\/#\/admin\/stats$/);           // המסך של האפליקציה (ולא חלון הכניסה עם גוגל)
+  });
+
+  test('מחובר שאינו בצוות – חסום', async ({ page, guard }) => {
+    await fakeStaff(page, null);                                               // אין שורה בטבלת staff
+    await page.goto('studio/');
+    await expect(page.getByText('אין לך גישה לסטודיו. נחמי יכולה לתת גישה')).toBeVisible(); // מסך החסימה
+    await expect(page.locator('#stBlock').getByRole('link', { name: 'חזרה לאפליקציה' })).toHaveAttribute('href', '../#/');
+    expect(guard.blocked).toEqual([]);
   });
 });
 
