@@ -12,7 +12,7 @@ const SHELL = `shell-${VERSION}`;                             // המגירה ש
 const THUMBS = 'thumbs-v1';                                   // מגירה לתמונות ממוזערות (משותפת לכל הגרסאות)
 const MAX_THUMBS = 150;                                       // כמה תמונות שומרים לכל היותר (שלא יתמלא הטלפון)
 const SCOPE = new URL(self.registration.scope).pathname;      // ‎/nechami-app/
-const SHELL_PATHS = [SCOPE, `${SCOPE}index.html`];            // כתובות שהן "פתיחת האפליקציה" (כל השאר – למשל yafa/, crm/ – לא)
+const SHELL_PATHS = [SCOPE, `${SCOPE}index.html`];            // כתובות שהן "פתיחת האפליקציה" (כל השאר – למשל yafa/, crm/, studio/ – לא)
 
 self.addEventListener('install', (e) => {                     // גרסה חדשה מגיעה
   self.skipWaiting();                                         // נכנסת לתוקף מיד כשההורדה מצליחה
@@ -62,7 +62,7 @@ self.addEventListener('fetch', (e) => {                       // כל בקשה �
 
   if (req.mode === 'navigate') {                              // פתיחת דף
     if (SHELL_PATHS.includes(url.pathname)) e.respondWith(openApp(req)); // האפליקציה – מהמגירה (מיידי)
-    else if (url.pathname.startsWith(`${SCOPE}crm/`)) e.respondWith(networkFirst(req)); // ניהול לקוחות – מהרשת, בלי רשת מהזיכרון
+    else if (url.pathname.startsWith(`${SCOPE}crm/`) || url.pathname.startsWith(`${SCOPE}studio/`)) e.respondWith(networkFirst(req)); // ניהול לקוחות / סטודיו – מהרשת, בלי רשת מהזיכרון
     return;                                                   // כל דף אחר (למשל yafa/) – כרגיל, בלי התערבות
   }
   if (url.pathname.startsWith(`${SCOPE}assets/`)) { e.respondWith(asset(req)); return; } // קבצי קוד/עיצוב עם חתימה בשם
@@ -89,7 +89,7 @@ async function asset(req) {                                   // קובץ עם �
   return res;                                                 // קובץ שנמחק מהשרת → 404 → האפליקציה טוענת את עצמה מחדש לגרסה החדשה
 }
 
-async function networkFirst(req) {                            // "מהרשת קודם" (ניהול לקוחות)
+async function networkFirst(req) {                            // "מהרשת קודם" (ניהול לקוחות, סטודיו)
   const cache = await caches.open(SHELL);
   try {
     const res = await fetch(req, { cache: 'no-cache' });      // מנסה רשת

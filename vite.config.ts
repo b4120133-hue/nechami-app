@@ -21,7 +21,7 @@ function earlyData(): Plugin {
   return {
     name: 'nm-early-data',
     transformIndexHtml(html, ctx) {
-      if (!ctx.path.endsWith('/index.html') || ctx.path.includes('crm')) return html; // רק האפליקציה, לא ניהול הלקוחות
+      if (!ctx.path.endsWith('/index.html') || /crm|studio/.test(ctx.path)) return html; // רק האפליקציה, לא ניהול הלקוחות ולא הסטודיו
       return html.replace('</title>', `</title>\n    <link rel="preconnect" href="${origin}" crossorigin />` + // חיבור מוקדם למסד
         `\n    <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />` +           // ולתמונות הממוזערות
         `\n    <script>/* נתוני מסך הבית מתחילים לרדת מיד */${js}</script>`);
@@ -88,6 +88,7 @@ export default defineConfig({
       input: {
         main: 'index.html',                                // האפליקציה
         crm: 'crm/index.html',                             // ניהול הלקוחות (האפליקציה של יודי, מחוברת למסד)
+        studio: 'studio/index.html',                       // סטודיו העריכה (של יודי, נפתח בכניסת הצוות – scripts/import_studio.py)
       },
     },
   },

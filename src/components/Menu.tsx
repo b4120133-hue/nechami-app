@@ -7,7 +7,7 @@ import { getCorners } from '../lib/api';                                   // ה
 import { supabase } from '../lib/supabase';                                // לספירת "מחכה" ו"בקשות"
 import { useModal } from '../lib/useModal';                                // פוקוס פנימה, Esc, הקפאת המסך מאחור
 
-export const STUDIO_URL = 'https://b4120133-hue.github.io/nechami-studio/';  // הסטודיו הקיים (עד שיעבור פנימה)
+export const STUDIO_URL = `${import.meta.env.BASE_URL}studio/`;           // סטודיו העריכה – בתוך המערכת, נפתח בכניסת הצוות (scripts/import_studio.py)
 const CRM_URL = `${import.meta.env.BASE_URL}crm/`;                         // ניהול הלקוחות – בתוך המערכת, מחובר למסד
 
 function L({ to, ico, children, n, onClose }: { to: string; ico: string; children: string; n?: number; onClose: () => void }) { // שורה בתפריט
@@ -15,9 +15,6 @@ function L({ to, ico, children, n, onClose }: { to: string; ico: string; childre
 }
 function A({ href, ico, children }: { href: string; ico: string; children: string }) { // מסך נפרד באותה אפליקציה (אותה לשונית)
   return <a href={href} className="m-item"><span aria-hidden>{ico}</span>{children}</a>;
-}
-function X({ href, ico, children }: { href: string; ico: string; children: string }) {   // קישור לאפליקציה הקיימת (נפתח בלשונית חדשה)
-  return <a href={href} className="m-item" target="_blank" rel="noopener"><span aria-hidden>{ico}</span>{children}<small><span aria-hidden>↗</span><span className="sr-only">(נפתח בלשונית חדשה)</span></small></a>; // קורא מסך יודע שזה נפתח בחוץ
 }
 
 export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -58,7 +55,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <L onClose={onClose} to="/admin/requests" ico="📨" n={counts.requests}>בקשות מהקהל</L>
             <L onClose={onClose} to="/admin/stats" ico="📊">כמה נכנסו</L>
             <L onClose={onClose} to="/admin/team" ico="👥">צוות</L>
-            <X href={STUDIO_URL} ico="🎬">סטודיו עריכה</X>
+            <A href={STUDIO_URL} ico="🎬">סטודיו עריכה</A>
             <A href={CRM_URL} ico="💼">לקוחות</A>
             <L onClose={onClose} to="/admin/help" ico="❓">איך זה עובד</L>  {/* הסבר קצר על כל מסך */}
           </section>
@@ -70,7 +67,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <L onClose={onClose} to="/admin/library" ico="📚">מה שלחתי</L>
             {canCrm && <A href={CRM_URL} ico="💼">לקוחות</A>}
             <L onClose={onClose} to="/admin/team" ico="👥">צוות וקישורי כניסה</L>
-            <X href={STUDIO_URL} ico="🎬">סטודיו עריכה</X>
+            <A href={STUDIO_URL} ico="🎬">סטודיו עריכה</A>
             <L onClose={onClose} to="/admin/help" ico="❓">איך זה עובד</L>  {/* הסבר קצר לעורכים */}
           </section>
         )}
