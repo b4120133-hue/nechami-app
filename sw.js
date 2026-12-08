@@ -5,14 +5,14 @@
 //   כל בנייה כותבת כאן (vite.config.ts) את רשימת הקבצים שלה ו-VERSION חדש → הקובץ משתנה → הדפדפן מזהה גרסה חדשה בפתיחה הבאה,
 //   מוריד אותה ברקע למגירה חדשה, ובפתיחה שאחריה היא זו שנפתחת. אם האפליקציה פתוחה – מופיע פס עדין "יש גרסה חדשה".
 // למה אין מסך לבן: index.html והקבצים שהוא מפנה אליהם יושבים תמיד באותה מגירה (של אותה גרסה), ונבדק שהם מתאימים זה לזה.
-const VERSION = '43cf3def50a5';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
-const ENTRY = "assets/main-BkwPhZ7y.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
-const PRECACHE = ["assets/main-BkwPhZ7y.js","assets/main-CKbryzSQ.css","assets/supabase-Bb0vHVY_.js","assets/config-B_1-W8so.js","assets/Advertise-DNij5Kj6.js","assets/forms-D6bP_0Uh.js","assets/CornerPage-Duv3vToo.js","assets/ItemPage-a3WYKfjM.js","assets/LegacyCorner-DOwfNxjt.js","assets/RequestForm-DOW62kdx.js","logo.png","icon-192.png","manifest.webmanifest"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
+const VERSION = 'f0b4d8e0fdf9';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
+const ENTRY = "assets/main-CxhpyrDS.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
+const PRECACHE = ["assets/main-CxhpyrDS.js","assets/main-CGCi4BxE.css","assets/rolldown-runtime-Dl_DZoUm.js","assets/supabase-Bb0vHVY_.js","assets/config-B_1-W8so.js","assets/Advertise-B3Sif-Sc.js","assets/forms-D6bP_0Uh.js","assets/CornerPage-Cpcw9GNY.js","assets/ItemPage-DVfjw3lE.js","assets/MediaView-CisSKd14.js","assets/storage-B1QIW6A8.js","assets/LegacyCorner-DKAF4SUF.js","assets/RequestForm-CVlcUI3n.js","logo.png","icon-192.png","manifest.webmanifest"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
 const SHELL = `shell-${VERSION}`;                             // המגירה של הגרסה הזו
 const THUMBS = 'thumbs-v1';                                   // מגירה לתמונות ממוזערות (משותפת לכל הגרסאות)
 const MAX_THUMBS = 150;                                       // כמה תמונות שומרים לכל היותר (שלא יתמלא הטלפון)
 const SCOPE = new URL(self.registration.scope).pathname;      // ‎/nechami-app/
-const SHELL_PATHS = [SCOPE, `${SCOPE}index.html`];            // כתובות שהן "פתיחת האפליקציה" (כל השאר – למשל yafa/, crm/ – לא)
+const SHELL_PATHS = [SCOPE, `${SCOPE}index.html`];            // כתובות שהן "פתיחת האפליקציה" (כל השאר – למשל yafa/, crm/, studio/ – לא)
 
 self.addEventListener('install', (e) => {                     // גרסה חדשה מגיעה
   self.skipWaiting();                                         // נכנסת לתוקף מיד כשההורדה מצליחה
@@ -62,7 +62,7 @@ self.addEventListener('fetch', (e) => {                       // כל בקשה �
 
   if (req.mode === 'navigate') {                              // פתיחת דף
     if (SHELL_PATHS.includes(url.pathname)) e.respondWith(openApp(req)); // האפליקציה – מהמגירה (מיידי)
-    else if (url.pathname.startsWith(`${SCOPE}crm/`)) e.respondWith(networkFirst(req)); // ניהול לקוחות – מהרשת, בלי רשת מהזיכרון
+    else if (url.pathname.startsWith(`${SCOPE}crm/`) || url.pathname.startsWith(`${SCOPE}studio/`)) e.respondWith(networkFirst(req)); // ניהול לקוחות / סטודיו – מהרשת, בלי רשת מהזיכרון
     return;                                                   // כל דף אחר (למשל yafa/) – כרגיל, בלי התערבות
   }
   if (url.pathname.startsWith(`${SCOPE}assets/`)) { e.respondWith(asset(req)); return; } // קבצי קוד/עיצוב עם חתימה בשם
@@ -89,7 +89,7 @@ async function asset(req) {                                   // קובץ עם �
   return res;                                                 // קובץ שנמחק מהשרת → 404 → האפליקציה טוענת את עצמה מחדש לגרסה החדשה
 }
 
-async function networkFirst(req) {                            // "מהרשת קודם" (ניהול לקוחות)
+async function networkFirst(req) {                            // "מהרשת קודם" (ניהול לקוחות, סטודיו)
   const cache = await caches.open(SHELL);
   try {
     const res = await fetch(req, { cache: 'no-cache' });      // מנסה רשת
