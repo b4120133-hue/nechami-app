@@ -1,6 +1,6 @@
 # מכניס את סטודיו העריכה של יודי (nechami-studio) לתוך המערכת, כמו שהוא (שלב א).
 # הקוד של יודי לא משתנה – רק החלפות קטנות: כניסה עם כניסת הצוות של האפליקציה במקום חשבון גוגל, כפתור חזרה לאפליקציה,
-# בלי קובץ התקנה ובלי sw משלו, קבצי pool/ מהאתר של יודי, וכפתורי כניסות/ספרייה/אישור שמובילים למסכים של האפליקציה.
+# בלי קובץ התקנה ובלי sw משלו, קבצי pool/ מהאחסון של האפליקציה, וכפתורי כניסות/ספרייה/אישור שמובילים למסכים של האפליקציה.
 # יודי מעדכן את הסטודיו כמה פעמים ביום → להריץ שוב אחרי כל עדכון:  git -C ../repos/nechami-studio pull  ואז  python scripts/import_studio.py
 # כל החלפה חייבת להימצא בדיוק פעם אחת. אם יודי שינה את השורה – הסקריפט עוצר עם הודעה, ולא נכתב קובץ חצי-מוחלף.
 import pathlib, re, sys                                                  # קבצים, חיפוש תבניות, הודעות
@@ -12,7 +12,8 @@ SRC = next((p / "repos" / "nechami-studio" / "index.html" for p in (V2.parent, V
 if SRC is None:                                                          # אין עותק מקומי של המאגר של יודי
     sys.exit("לא נמצא repos/nechami-studio/index.html – קודם git clone של המאגר של יודי")
 OUT = V2 / "studio" / "index.html"                                       # לאן נכנס
-YUDI = "https://b4120133-hue.github.io/nechami-studio/"                  # האתר של יודי: שם נמצאים pool/ ותמונת נחמית (נבדק: עונה עם CORS פתוח)
+YUDI = "https://b4120133-hue.github.io/nechami-studio/"                  # האתר של יודי: תמונת נחמית (נבדק: עונה עם CORS פתוח)
+POOL = "https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"  # pool/ (סדרות נחמית, תשובות) – בדלי הציבורי של האפליקציה, לא ב-GitHub
 
 html = SRC.read_text(encoding="utf-8")                                   # קוראים את הקובץ שלו
 
@@ -52,13 +53,13 @@ swap('icon:"icon-192.png",badge:"icon-192.png"', 'icon:"../icon-192.png",badge:"
 n = html.count('"pool/')                                                 # A5: כל הכתובות "pool/..." (סדרות, סרטונים, תשובות)
 if n < 10:                                                               # פחות מהצפוי → כנראה יודי שינה את המבנה
     sys.exit(f"נמצאו רק {n} כתובות pool/ – לבדוק ידנית")
-html = html.replace('"pool/', f'"{YUDI}pool/')                           # מהאתר של יודי (שם הן מתעדכנות)
+html = html.replace('"pool/', f'"{POOL}')                                # מהאחסון של האפליקציה (הצינור של יודי מעלה לשם – pipeline/app_sync.py)
 left = re.findall(r"""['`]pool/""", html)                                # pool/ בגרש בודד או בגרש הפוך – לא מטופל
 if left:
     sys.exit(f"נשארו כתובות pool/ יחסיות בצורה אחרת: {len(left)}")
-print(f"✓ A5 {n} כתובות pool/ → {YUDI}pool/")
+print(f"✓ A5 {n} כתובות pool/ → {POOL}")
 swap('const i=new Image(); i.onload=()=>{ imgCache[src]=i;',             # תמונה מ-pool שמצוירת על קנבס ונשלחת – צריך CORS, אחרת השמירה נחסמת
-     'const i=new Image(); if (/^https:\\/\\/b4120133-hue\\.github\\.io\\//.test(src)) i.crossOrigin="anonymous"; i.onload=()=>{ imgCache[src]=i;',
+     'const i=new Image(); if (/^https:\\/\\/(b4120133-hue\\.github\\.io|iaexoqubblgancpjhbgz\\.supabase\\.co)\\//.test(src)) i.crossOrigin="anonymous"; i.onload=()=>{ imgCache[src]=i;',
      "A5 תמונות pool מצוירות על קנבס (crossOrigin)")
 
 # ---------- 3. A4 המנעול של גוגל → כניסת הצוות של האפליקציה ----------
