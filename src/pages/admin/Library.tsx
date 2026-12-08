@@ -40,6 +40,27 @@ function LibraryInner() {
   const [tick, setTick] = useState(0);
   const [failed, setFailed] = useState(false);                             // הטעינה נכשלה?
   const cname = (id: string | null) => corners.data?.find((c) => c.id === id)?.title ?? 'בלי פינה';
+  const [folder, setFolder] = useState<string | null>(null);               // באיזו תיקייה (פינה) אנחנו; ריק = ראש הספרייה
+  const NONE = 'none';                                                     // "תיקייה" לפריטים בלי פינה
+  const all = corners.data ?? [];                                          // כל הפינות
+  const kids = (pid: string | null) => all.filter((c) => (c.parent_id ?? null) === pid); // תתי-תיקיות של תיקייה
+  const under = (id: string): string[] => [id, ...kids(id).flatMap((c) => under(c.id))]; // תיקייה + כל מה שבתוכה
+  const countIn = (id: string) => {                                        // כמה פריטים בתיקייה (כולל תתי-תיקיות)
+    if (id === NONE) return items?.filter((i) => !i.corner_id || !all.some((c) => c.id === i.corner_id)).length ?? 0;
+    const ids = under(id); return items?.filter((i) => i.corner_id && ids.includes(i.corner_id)).length ?? 0;
+  };
+  const path = (id: string | null) => {                                    // שביל: ספרייה ‹ מתכונים ‹ פרווה
+    const out: { id: string; title: string }[] = [];
+    let c = all.find((x) => x.id === id);
+    while (c) { out.unshift({ id: c.id, title: c.title }); c = all.find((x) => x.id === c!.parent_id); } // עולים עד הראש
+    return out;
+  };
+  const searching = term.trim().length >= 2;                               // בחיפוש – רשימה אחת מכל התיקיות
+  const here = searching ? items : items?.filter((i) =>                    // הפריטים שמוצגים כאן
+    folder === NONE ? !i.corner_id || !all.some((c) => c.id === i.corner_id) : folder !== null && i.corner_id === folder);
+  const subs = searching ? [] : folder === null                            // התיקיות שמוצגות כאן
+    ? [...kids(null), ...(countIn(NONE) ? [{ id: NONE, title: 'בלי פינה', icon: '📂' }] : [])]
+    : folder === NONE ? [] : kids(folder);
 
   useEffect(() => { if (admin) prepareDrive(); }, [admin]);               // נחמי: טוענים את Google מראש
   useEffect(() => {                                                        // טעינה לפי סינון/חיפוש
@@ -60,9 +81,23 @@ function LibraryInner() {
       <main className="page">
         <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 חיפוש לפי שם" aria-label="חיפוש בספרייה לפי שם" /> {/* שם לשדה גם לקורא מסך */}
         <div className="tabs">{TABS.map(([l], i) => <button key={l} className={'tab' + (i === tab ? ' on' : '')} aria-pressed={i === tab} onClick={() => setTab(i)}>{l}</button>)}</div> {/* הלשונית הנבחרת מוכרזת */}
-        {failed ? <LoadFailed onRetry={() => setTick((t) => t + 1)} /> : !items ? <p className="note">טוען…</p> : !items.length ? <p className="note">אין כאן פריטים</p> : (
+        {!searching && folder !== null && (                                 /* שביל התיקיות – לחיצה חוזרת אחורה */
+          <nav className="crumbs" aria-label="איפה אני בספרייה">
+            <button className="link" onClick={() => setFolder(null)}>📚 ספרייה</button>
+            {(folder === NONE ? [{ id: NONE, title: 'בלי פינה' }] : path(folder)).map((c) => (
+              <span key={c.id}> ‹ {c.id === folder ? <b aria-current="page">{c.title}</b> : <button className="link" onClick={() => setFolder(c.id)}>{c.title}</button>}</span>))}
+          </nav>)}
+        {failed ? <LoadFailed onRetry={() => setTick((t) => t + 1)} /> : !items ? <p className="note">טוען…</p> : (<>
+          {subs.length > 0 && (                                              /* תיקיות (פינות) – כמו במחשב */
+            <div className="corners folders">
+              {subs.map((c) => { const n = countIn(c.id); return (
+                <button key={c.id} className={'corner' + (n ? '' : ' empty')} onClick={() => setFolder(c.id)} aria-label={`${c.title}, ${n} פריטים`}>
+                  <span className="ico" aria-hidden>{c.icon ?? '📁'}</span>{c.title}<small className="cnt">{n}</small>
+                </button>); })}
+            </div>)}
+          {!here?.length ? (folder !== null || searching ? <p className="note">אין כאן פריטים</p> : null) : (
           <div className="rows">
-            {items.map((it) => {
+            {here.map((it) => {
               const expired = it.expires_at && new Date(it.expires_at) < new Date();
               return (
                 <button key={it.id} className="row" onClick={() => canOpen(it) && setEdit(it)} disabled={!canOpen(it)}>
@@ -75,7 +110,8 @@ function LibraryInner() {
               );
             })}
           </div>
-        )}
+          )}
+        </>)}
       </main>
       {edit && <Edit item={edit} admin={admin} note={notes[edit.id]} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); setTick((t) => t + 1); }} />}
     </>

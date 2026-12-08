@@ -267,3 +267,11 @@ label.choice input { width: 22px; height: 22px; }
 .note small { display: block; margin-top: 4px; font-size: 14px; }           /* שורה שנייה במצב ריק */
 /* ----- פס "יש גרסה חדשה" (מופיע רק כשעלתה גרסה בזמן שהאפליקציה פתוחה) ----- */
 .update-bar { position: fixed; inset-inline: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 50; min-height: var(--tap); border: 0; border-radius: 999px; background: var(--gold); color: var(--deep); font: inherit; font-weight: 800; box-shadow: 0 6px 20px #0006; } /* כפתור רחב בתחתית */
+
+/* ----- ספרייה לפי תיקיות (פינות) ----- */
+.folders { margin-bottom: 14px; }                                 /* רווח לפני רשימת הפריטים */
+.folders .corner { color: inherit; font-family: inherit; cursor: pointer; } /* כפתור שנראה כמו כרטיס פינה */
+.folders .corner.empty { opacity: .55; }                          /* תיקייה ריקה – חלשה יותר */
+.folders .cnt { font-weight: 600; font-size: 13px; color: var(--gold-soft); } /* מספר הפריטים */
+.crumbs { margin: 0 0 12px; line-height: 2; }                     /* שביל: ספרייה ‹ פינה */
+.crumbs .link { background: none; border: 0; padding: 6px 2px; min-height: 44px; color: var(--gold-soft); font: inherit; text-decoration: underline; cursor: pointer; } /* לחיץ ונוח לאצבע */
