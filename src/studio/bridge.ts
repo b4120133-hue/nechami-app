@@ -4,6 +4,7 @@
 // לא מגדירים כאן window.claude: הסטודיו בודק window.claude.use("sample") ובלעדיו פשוט מדלג על התכונה הזו.
 import { supabase } from '../lib/supabase';                                // אותו חיבור ואותה התחברות כמו באפליקציה הראשית
 import { afterOpen, installGoogleFree } from './google-free';              // שלב ב: דרייב/גיליונות/טפסים של גוגל → Supabase
+import { installInbox } from './inbox';                                   // בקשות/אישורים לקלוד של יודי → התיבה שלנו (גם המייל, בתקופת המעבר)
 
 type Role = 'admin' | 'editor';                                            // מי מותר בסטודיו: נחמי (מנהלת) ועורכים
 type Staff = { uid: string; role: Role; name: string | null };             // מה שהסטודיו מקבל (lockState / isAdmin)
@@ -56,4 +57,5 @@ declare global {                                                           // ה
 }
 
 installGoogleFree();                                                       // מיד – לפני שאפשר ללחוץ על משהו (הדף עוד מוסתר)
+installInbox();                                                            // כל "מייל" לקלוד נשמר גם בתיבה
 start().catch(() => block('לא הצלחתי לבדוק את הכניסה. מרעננים את הדף', false)); // תקלה לא צפויה → לא פותחים, ומסבירים

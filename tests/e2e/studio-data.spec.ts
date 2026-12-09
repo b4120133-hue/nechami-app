@@ -218,3 +218,33 @@ test.describe('סטודיו בלי גוגל (שלב ב)', () => {  // כל הב�
     expect(guard.consoleErrors.filter((e) => e.startsWith('pageerror')), 'בלי שגיאות קוד').toEqual([]); // שום קריסה
   });
 });
+
+test.describe('תיבה לקלוד של יודי (studio-inbox)', () => {                  // כל "מייל" לקלוד נשמר גם אצלנו
+  test('מייל עם NECHAMIT נשמר בתיבה (נושא + טקסט + קוד הדוגמה); מייל אחר – לא', async ({ page }) => {
+    await fakeStaff(page, 'editor');                                          // עורך מחובר
+    await fakeDb(page);                                                       // מסד מדומה
+    const puts: { action: string; subject: string; body: string }[] = [];    // מה נשלח לתיבה
+    await page.route('**/functions/v1/studio-inbox', (r) => {                // הפונקציה בשרת – מדומה
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+      if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      puts.push(r.request().postDataJSON());
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '{"ok":true,"id":"x"}' });
+    });
+    await page.goto('studio/');                                               // הסטודיו
+    await expect(page.locator('#stBlock')).toHaveCount(0);                   // נפתח (צוות)
+    const send = (subject: string, body: string) => page.evaluate(([s, b]) => { // כמו שהסטודיו של יודי שולח
+      const a = document.createElement('a');
+      a.href = 'mailto:x@example.com?subject=' + encodeURIComponent(s) + '&body=' + encodeURIComponent(b);
+      a.addEventListener('click', (e) => e.preventDefault());                // בבדיקה לא פותחים תוכנת מייל
+      document.body.appendChild(a); a.click(); a.remove();
+    }, [subject, body]);
+    const body = 'החלטות של נחמי – בוקר טוב:\n\n✓ 2026-12-10 – מאושר\n\nNECHAMIT-APPROVAL:{"id":"nm1","items":[{"date":"2026-12-10","file":"a.mp4","ok":true}]}\nNECHAMIT-SAMPLE:QUJD+/=:END';
+    await send('אישור לנחמית: בוקר טוב [nm1]', body);
+    await expect.poll(() => puts.length).toBe(1);                            // נשמר פעם אחת
+    expect(puts[0]).toEqual({ action: 'put', subject: 'אישור לנחמית: בוקר טוב [nm1]', body }); // בדיוק כמו המייל (כולל + ו-=)
+    await send('שלום', 'סתם מייל');                                           // מייל שאינו לקלוד
+    await send('אישור לנחמית: בוקר טוב [nm1]', body);                         // לחיצה כפולה מיד
+    await page.waitForTimeout(500);
+    expect(puts.length).toBe(1);                                              // לא נשמר שוב, והמייל הרגיל לא נשמר
+  });
+});
