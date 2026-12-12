@@ -1,16 +1,16 @@
 // העלאת קבצים לגוגל דרייב מתוך האפליקציה. הקוד הועבר מאפליקציית הספרייה של יודי (אותו חיבור, אותו מפתח Google).
 // הקבצים הגדולים (סרטונים) נשארים בדרייב; במסד נשמר רק "הקישור" אליהם.
 
-const CLIENT_ID = '927937584842-r10vtf6s84u2lmfrt78j24dc3elvqn4l.apps.googleusercontent.com'; // החיבור הקיים של יודי ל-Google (ציבורי, לא סוד)
+export const CLIENT_ID = '927937584842-r10vtf6s84u2lmfrt78j24dc3elvqn4l.apps.googleusercontent.com'; // החיבור הקיים של יודי ל-Google (ציבורי, לא סוד)
 const SCOPE = 'https://www.googleapis.com/auth/drive';                     // הרשאה לדרייב (כמו בספרייה הקיימת)
 
-type TokenClient = { requestAccessToken: (o?: { prompt?: string }) => void; callback: (r: { access_token?: string; expires_in?: number; error?: string }) => void };
+export type TokenClient = { requestAccessToken: (o?: { prompt?: string }) => void; callback: (r: { access_token?: string; expires_in?: number; error?: string }) => void };
 declare global { interface Window { google?: { accounts: { oauth2: { initTokenClient: (c: object) => TokenClient } } } } } // תיאור הספרייה של Google
 
 let token: { value: string; until: number } | null = null;                 // "כרטיס כניסה" לדרייב (בזיכרון בלבד)
 let client: TokenClient | null = null;                                     // מנהל ההתחברות של Google
 
-function loadGis(): Promise<void> {                                        // טוען את ספריית ההתחברות של Google (פעם אחת)
+export function loadGis(): Promise<void> {                                        // טוען את ספריית ההתחברות של Google (פעם אחת)
   if (window.google?.accounts) return Promise.resolve();                   // כבר טעון
   return new Promise((ok, fail) => {
     const s = document.createElement('script');                            // מוסיפים את הסקריפט לדף

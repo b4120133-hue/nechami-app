@@ -108,9 +108,42 @@ test.describe('סטודיו לצוות (כניסה מדומה)', () => {
   });
 });
 
+test.describe('כניסה עם גוגל', () => {
+  // חלון Google מדומה + תשובת שרת מדומה. שום דבר לא יוצא לגוגל או לשרת.
+  async function fake(page: Page, status: number, body: object, sent: string[]) {
+    await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body:
+      'window.google={accounts:{oauth2:{initTokenClient:c=>({requestAccessToken:()=>{window.gScope=c.scope;c.callback({access_token:"tok"})}})}}}' })); // החלון "מאשר" מיד
+    await page.route('**/functions/v1/staff-google', (r) => {                  // השרת
+      if (r.request().method() === 'POST') sent.push(r.request().postData() ?? ''); // מה נשלח
+      return r.fulfill({ status, json: body, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    });
+  }
+
+  test('חשבון שלא בצוות: הודעה ברורה, ומבקשים מגוגל מייל בלבד', async ({ page }) => {
+    const sent: string[] = [];
+    await fake(page, 403, { error: 'not_staff' }, sent);
+    await openApp(page, '/login');
+    await page.getByRole('button', { name: 'כניסה עם גוגל' }).click();
+    await expect(page.getByRole('alert')).toContainText('החשבון הזה לא ברשימת הצוות'); // הודעה ברורה
+    expect(JSON.parse(sent[0])).toEqual({ token: 'tok' });                     // נשלח רק האישור של גוגל
+    expect(await page.evaluate(() => (window as unknown as { gScope: string }).gScope)).toBe('openid email'); // בלי דרייב
+  });
+
+  test('חשבון צוות: האסימון מהשרת נשלח לאימות', async ({ page }) => {
+    const hits: string[] = [];
+    await fakeExpiredVerify(page, hits);                                       // אימות מדומה
+    await fake(page, 200, { t: 'hash', ty: 'magiclink' }, []);
+    await openApp(page, '/login');
+    await page.getByRole('button', { name: 'כניסה עם גוגל' }).click();
+    await expect(page.getByRole('alert')).toHaveText('הכניסה לא הצליחה. נסו שוב'); // האימות המדומה נכשל → הודעה
+    expect(hits).toHaveLength(1);                                              // הגענו לאימות
+  });
+});
+
 test.describe('מסך הכניסה', () => {
   test('תיבת הדבקת הקישור דוחה טקסט שאינו קישור כניסה', async ({ page, guard }) => {
     await openApp(page, '/login');                                             // מסך הכניסה
+    await page.getByRole('button', { name: 'כניסה בדרך אחרת' }).click();       // פותחים את הדרכים האחרות
     await page.getByRole('button', { name: /להדביק כאן את הקישור/ }).click();  // פותחים את תיבת ההדבקה
     const box = page.getByRole('textbox', { name: 'הקישור מהוואטסאפ' });       // התיבה
     for (const junk of ['שלום', 'https://example.com/?x=1', 'https://b4120133-hue.github.io/nechami-app/?t=&ty=magiclink']) { // זבל מכמה סוגים
@@ -125,6 +158,7 @@ test.describe('מסך הכניסה', () => {
     const hits: string[] = [];                                                 // ניסיונות אימות
     await fakeExpiredVerify(page, hits);                                       // תשובה מדומה
     await openApp(page, '/login');                                             // מסך הכניסה
+    await page.getByRole('button', { name: 'כניסה בדרך אחרת' }).click();       // פותחים את הדרכים האחרות
     await page.getByRole('button', { name: /להדביק כאן את הקישור/ }).click();  // תיבת ההדבקה
     await page.getByRole('textbox', { name: 'הקישור מהוואטסאפ' }).fill('https://b4120133-hue.github.io/nechami-app/?t=pkce_bogus&ty=magiclink#/'); // קישור מזויף
     await page.getByRole('button', { name: 'כניסה עם הקישור' }).click();       // מנסים
@@ -149,6 +183,7 @@ test.describe('מסך הכניסה', () => {
 
   test('טופס המייל לא שולח כתובת לא תקינה', async ({ page, guard }) => {
     await openApp(page, '/login');                                             // מסך הכניסה
+    await page.getByRole('button', { name: 'כניסה בדרך אחרת' }).click();       // פותחים את הדרכים האחרות
     const email = page.getByRole('textbox', { name: 'המייל שלך' });            // שדה המייל
     await expect(email).toHaveAttribute('type', 'email');                      // מקלדת מייל
     await page.getByRole('button', { name: 'שליחת מייל כניסה' }).click();      // ריק

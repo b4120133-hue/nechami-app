@@ -45,6 +45,7 @@ test.describe('נגישות בסיסית', () => {
       await checkPage(page, `טופס ${kind}`);                                   // בודקים
     }
     await openApp(page, '/login');                                             // כניסה
+    await page.getByRole('button', { name: 'כניסה בדרך אחרת' }).click();       // פותחים את הדרכים האחרות
     await page.getByRole('button', { name: /להדביק כאן את הקישור/ }).click();  // גם תיבת ההדבקה
     await checkPage(page, 'כניסה');                                            // בודקים
   });

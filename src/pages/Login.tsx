@@ -1,9 +1,9 @@
-// כניסת צוות: מכניסים מייל, מקבלים מייל עם קישור (או קוד), לוחצים – ונכנסים. בלי סיסמאות לזכור.
-import { useState, type FormEvent } from 'react';                     // כלים של React
+// כניסת צוות: "כניסה עם גוגל" – בוחרים חשבון ונכנסים. גיבוי: קישור מוואטסאפ או מייל. בלי סיסמאות לזכור.
+import { useEffect, useState, type FormEvent } from 'react';                     // כלים של React
 import { Navigate } from 'react-router-dom';                          // מחובר כבר → הביתה
 import { TopBar } from '../components/TopBar';                        // הפס העליון
 import { useAuth } from '../lib/auth';                               // מי מחובר
-import { loginWithPastedLink, sendLoginCode, verifyLoginCode } from '../lib/login'; // קוד במייל / קישור מודבק
+import { loginWithGoogle, loginWithPastedLink, prepareGoogle, sendLoginCode, verifyLoginCode } from '../lib/login'; // קוד במייל / קישור מודבק
 
 export default function Login() {
   const { session, role, ready } = useAuth();                         // האם כבר מחוברים
@@ -11,6 +11,17 @@ export default function Login() {
   const [step, setStep] = useState<'email' | 'code'>('email');        // שלב: מייל או קוד
   const [busy, setBusy] = useState(false);                            // עובד עכשיו?
   const [msg, setMsg] = useState<string | null>(null);                // הודעה
+  const [gMsg, setGMsg] = useState<string | null>(null);              // הודעה של הכניסה עם גוגל
+  const [other, setOther] = useState(false);                          // "דרך אחרת" פתוח?
+
+  useEffect(() => { prepareGoogle().catch(() => {}); }, []);          // טוענים את Google מראש
+
+  async function google() {                                           // "כניסה עם גוגל"
+    setBusy(true); setGMsg(null);
+    try { await loginWithGoogle(); }                                  // הצליח → המסך מתחלף לבד
+    catch (x) { setGMsg((x as Error).message); }
+    finally { setBusy(false); }
+  }
 
   if (ready && session) {                                             // כבר מחוברים:
     return role ? <Navigate to="/" replace /> : (                     // מהצוות → הביתה
@@ -33,8 +44,14 @@ export default function Login() {
     <>
       <TopBar title="כניסת צוות" />
       <main className="page">
-        <form onSubmit={go} className="login">
-          <p className="note small">קיבלת קישור כניסה בוואטסאפ? פשוט לוחצים עליו – ונכנסים. אפשר גם להיכנס עם מייל:</p> {/* הדרך הרגילה: קישור ממסך "צוות" */}
+        <div className="login">                                         {/* הדרך הרגילה: גוגל */}
+          <button type="button" className="btn wide" disabled={busy} onClick={google}>{busy ? 'רגע…' : 'כניסה עם גוגל'}</button>
+          <p className="note small">בוחרים את חשבון הג'ימייל – ונכנסים. נשארים מחוברים בטלפון הזה.</p>
+          {gMsg && <p className="note err" role="alert">{gMsg}</p>}
+          {!other && <button type="button" className="link" onClick={() => setOther(true)}>כניסה בדרך אחרת</button>}
+        </div>
+        {other && <><form onSubmit={go} className="login">
+          <p className="note small">קיבלת קישור כניסה בוואטסאפ? פשוט לוחצים עליו – ונכנסים. אפשר גם להיכנס עם מייל:</p> {/* גיבוי: קישור ממסך "צוות" */}
           <label className="field">המייל שלך
             <input type="email" required autoComplete="email" dir="ltr" value={email} disabled={step === 'code'}
               onChange={(e) => setEmail(e.target.value)} /></label>
@@ -46,7 +63,7 @@ export default function Login() {
           <button className="btn wide" disabled={busy}>{busy ? 'רגע…' : step === 'email' ? 'שליחת מייל כניסה' : 'כניסה עם קוד'}</button>
           {step === 'code' && <button type="button" className="link" onClick={() => { setStep('email'); setMsg(null); }}>מייל אחר / קוד חדש</button>}
         </form>
-        <PasteLink />                                                    {/* אייפון: האפליקציה על המסך לא נפתחת מהקישור */}
+        <PasteLink /></>}                                                    {/* אייפון: האפליקציה על המסך לא נפתחת מהקישור */}
       </main>
     </>
   );
