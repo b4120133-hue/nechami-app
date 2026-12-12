@@ -6,6 +6,7 @@ import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסי
 import { useCached } from '../lib/cache';                        // טעינה מהירה עם זיכרון
 import { getCorners, getNewItems, searchItems } from '../lib/api'; // קריאות למסד
 import { useDebounced } from '../lib/useDebounced';              // מחכה שיסיימו להקליד
+import { InstallButton } from '../components/InstallButton';     // "📲 להוריד לטלפון"
 import { PushButton } from '../components/PushButton';           // "🔔 לקבל התראה"
 import { VideoOfDay } from '../components/VideoOfDay';           // "🎬 סרטון היום"
 import { isNew } from '../lib/media';                            // האם פריט חדש (מאז הביקור הקודם)
@@ -52,6 +53,7 @@ export default function Home() {
           </section>
         ) : (                                                     // ----- מצב רגיל -----
           <>
+            <InstallButton />                                     {/* התקנה כאפליקציה – לכל מי שנכנס */}
             {(fresh.data?.length ?? 0) > 0 && (                   // "חדש השבוע" – רק אם יש משהו
               <section>
                 <h2 className="section-title">✨ חדש{since && <span className="since">{unseen.length === 1 ? 'אחד חדש' : `${unseen.length}${unseen.length >= 12 ? '+' : ''} חדשים`} מאז הביקור הקודם</span>}</h2>

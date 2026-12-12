@@ -1,4 +1,5 @@
 // נקודת הפתיחה: כאן האפליקציה "נדלקת".
+import './lib/install';                                          // תופס את אפשרות ההתקנה מוקדם
 import { StrictMode } from 'react';                              // מצב בדיקות של React (מתריע על טעויות)
 import { createRoot } from 'react-dom/client';                   // מחבר את React לדף
 import App from './App';                                         // מפת המסכים
