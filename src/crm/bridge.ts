@@ -35,13 +35,10 @@ async function kvSet(name: string, key: string, v: unknown) {              // כ
 }
 
 // ---------- מסך "צריך להתחבר" (כשאין גישה) ----------
-function wipePhone() {                                                     // מוחקים מהטלפון כל עותק של הלקוחות
+function wipePhone() {                                                     // מוחקים מהטלפון את העותק של המערכת החדשה
   dbs.get(CACHE_DB)?.then((d) => d.close(), () => {}); dbs.delete(CACHE_DB); // סוגרים קודם, אחרת המחיקה מחכה
   try { indexedDB.deleteDatabase(CACHE_DB); } catch { /* אין */ }          // העותק של המערכת החדשה
-  if (localStorage.getItem(MIGRATED)) {                                    // מה שהאפליקציה הישנה שמרה – כבר עלה למסד, אז מוחקים גם אותו
-    try { indexedDB.deleteDatabase(OLD_DB); } catch { /* אין */ }
-    COLS.forEach((c) => { try { localStorage.removeItem('crm_' + c); } catch { /* אין */ } });
-  }
+  // את מה שהאפליקציה הישנה שמרה (OLD_DB) לא מוחקים אף פעם – אולי זה העותק היחיד של הלקוחות
 }
 function block(msg: string, withLogin: boolean, wipe = true) {             // מכסה את כל המסך בהודעה ברורה
   if (wipe) wipePhone();                                                   // אין גישה → לא משאירים עותק של הלקוחות בטלפון
@@ -221,11 +218,12 @@ const assets = {                                                           // ת
 // ---------- העלאה חד-פעמית של מה שנשמר בטלפון באפליקציה הישנה ----------
 async function migrateOldPhoneData() {
   if (localStorage.getItem(MIGRATED)) return;                              // כבר עלה מהטלפון הזה
-  let sent = 0;
+  let sent = 0, found = 0, unread = false;                                 // כמה נשלחו; כמה היו בטלפון; האם משהו לא נקרא
   for (const c of COLS) {
     let arr: Doc[] | undefined;
-    try { arr = await kvGet<Doc[]>(OLD_DB, 'crm_' + c); } catch { /* אין מאגר ישן */ }
+    try { arr = await kvGet<Doc[]>(OLD_DB, 'crm_' + c); } catch { unread = true; }              // לא הצלחנו לקרוא → ננסה שוב בפעם הבאה
     if (!Array.isArray(arr)) { try { arr = JSON.parse(localStorage.getItem('crm_' + c) || 'null') ?? undefined; } catch { /* אין */ } }
+    found += arr?.length ?? 0;
     for (const x of arr ?? []) {
       const id = String(x.id ?? '');
       if (!id || id.startsWith('demo_') || cache[c].has(id)) continue;     // בלי דוגמאות, ובלי לדרוס מה שכבר במסד
@@ -233,7 +231,7 @@ async function migrateOldPhoneData() {
       await change(c, id, doc); sent++;
     }
   }
-  localStorage.setItem(MIGRATED, new Date().toISOString());                // רק אחרי שהכול עלה בהצלחה
+  if (found && !unread && !outbox.size) localStorage.setItem(MIGRATED, new Date().toISOString()); // מסמנים רק כשהכול באמת הגיע למסד
   if (sent) console.info('crm: הועלו מהטלפון', sent, 'מסמכים');
 }
 
