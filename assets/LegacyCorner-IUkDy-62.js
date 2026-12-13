@@ -1,0 +1,1 @@
+import{O as e,S as t,b as n,k as r,p as i}from"./main-Ddz5vk4o.js";var a=t();function o(){let{n:t=``}=r(),{data:o,loading:s}=n(`corners`,i),c=o?.find(e=>!e.parent_id&&e.sort===Number(t));return c?(0,a.jsx)(e,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(e,{to:`/`,replace:!0})}export{o as default};

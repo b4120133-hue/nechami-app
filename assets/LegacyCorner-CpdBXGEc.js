@@ -1,1 +1,0 @@
-import{T as e,d as t,g as n,v as r,w as i}from"./main-Ct_OUrtb.js";var a=r();function o(){let{n:r=``}=e(),{data:o,loading:s}=n(`corners`,t),c=o?.find(e=>!e.parent_id&&e.sort===Number(r));return c?(0,a.jsx)(i,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(i,{to:`/`,replace:!0})}export{o as default};
