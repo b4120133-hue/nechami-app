@@ -1,0 +1,1 @@
+import{A as e,C as t,w as n}from"./main-CjCF3dpi.js";var r=n();function i({admin:n=!1,children:i}){let{ready:a,role:o}=t();return a?o?n&&o!==`admin`?(0,r.jsx)(e,{to:`/`,replace:!0}):(0,r.jsx)(r.Fragment,{children:i}):(0,r.jsx)(e,{to:`/login`,replace:!0}):(0,r.jsx)(`p`,{className:`note`,children:`טוען…`})}export{i as t};
