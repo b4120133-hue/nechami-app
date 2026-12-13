@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';                      // כלים של React
 import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
-import { listItems, stats } from '../../lib/admin';
+import { howLong, listItems, stats, visitStats, type VisitStats } from '../../lib/admin';
 import type { Item } from '../../lib/types';
 import { LoadFailed } from '../../components/LoadFailed';              // הודעת "לא הצלחנו לטעון"
 
@@ -13,10 +13,12 @@ export default function Stats() {
 function StatsInner() {
   const [s, setS] = useState<Awaited<ReturnType<typeof stats>> | null>(null); // הנתונים
   const [items, setItems] = useState<Item[]>([]);                          // לשמות הפריטים
+  const [v, setV] = useState<VisitStats | null>(null);                      // אנשים שונים וזמן שהייה
   const [failed, setFailed] = useState(false);                             // העדכון האחרון נכשל?
   const [tick, setTick] = useState(0);                                     // "לנסות שוב"
   useEffect(() => {
-    const load = () => stats(30).then((v) => { setS(v); setFailed(false); }, () => setFailed(true)); // 30 יום אחורה; נכשל → לא מאפסים ל-0, רק מסמנים
+    const load = () => { visitStats().then(setV, () => {}); return stats(30).then((v) => { setS(v); setFailed(false); }, () => setFailed(true)); // 30 יום אחורה; נכשל → לא מאפסים ל-0, רק מסמנים
+    };
     load();
     listItems({ status: ['published', 'archived'], limit: 500 }).then(setItems, () => {});
     const again = () => { if (document.visibilityState === 'visible') load(); }; // חוזרים לאפליקציה → מספרים עדכניים
@@ -54,6 +56,7 @@ function StatsInner() {
               <div><b>{month.toLocaleString('he-IL')}</b><span>30 יום</span></div>
             </div>
             {!month && <p className="note small">עוד אין כניסות ב-30 הימים האחרונים. כשהקהל ייכנס, המספרים יופיעו כאן</p>} {/* אין עדיין נתונים */}
+            {v && <People v={v} />}                                        {/* אנשים שונים וזמן */}
             <h2 className="section-title">כניסות בכל יום</h2>
             <div className="bars" role="img" aria-label={`כניסות ב-30 הימים האחרונים, סה״כ ${month}`}>
               {days.map(([d, n]) => <i key={d} style={{ height: `${(n / max) * 100}%` }} title={`${d}: ${n}`} />)}
@@ -63,10 +66,46 @@ function StatsInner() {
               <ol className="top">{top.map(([id, n]) => (
                 <li key={id}><span>{items.find((i) => i.id === id)?.title ?? 'פריט'}</span><b>{n.toLocaleString('he-IL')}</b></li>))}</ol>
             )}
-            <p className="note small">כל פתיחה של האפליקציה נספרת פעם אחת בביקור, וכל צפייה בפריט נספרת פעם אחת בביקור.</p>
+            <p className="note small">כל פתיחה של האפליקציה נספרת פעם אחת בביקור, וכל צפייה בפריט נספרת פעם אחת בביקור. צוות מחובר לא נספר.</p>
           </>
         )}
       </main>
+    </>
+  );
+}
+
+const num = (n: number) => n.toLocaleString('he-IL');                      // 1234 → 1,234
+function People({ v }: { v: VisitStats }) {                                // אנשים שונים, כמה חוזרים, וכמה זמן נשארים
+  return (
+    <>
+      <h2 className="section-title">אנשים שונים</h2>
+      <div className="kpis">
+        <div><b>{num(v.people.today)}</b><span>היום</span></div>
+        <div><b>{num(v.people.week)}</b><span>השבוע</span></div>
+        <div><b>{num(v.people.month)}</b><span>30 יום</span></div>
+      </div>
+      <p className="note small">מההתחלה: {num(v.people.all)} אנשים</p>
+      <h2 className="section-title">זמן ממוצע בכניסה</h2>
+      <div className="kpis">
+        <div><b>{howLong(v.avg.today)}</b><span>היום</span></div>
+        <div><b>{howLong(v.avg.week)}</b><span>השבוע</span></div>
+        <div><b>{howLong(v.avg.month)}</b><span>30 יום</span></div>
+      </div>
+      <p className="note small">סך הכול היום: {howLong(v.totalToday)}</p>
+      <h2 className="section-title">כמה פעמים כל אחד נכנס (30 יום)</h2>
+      <div className="kpis">
+        <div><b>{num(v.freq.once)}</b><span>פעם אחת</span></div>
+        <div><b>{num(v.freq.few)}</b><span>2–4 פעמים</span></div>
+        <div><b>{num(v.freq.many)}</b><span>5 ומעלה</span></div>
+      </div>
+      {!!v.top.length && (
+        <>
+          <h2 className="section-title">המבקרים הכי קבועים (30 יום)</h2>
+          <ol className="top">{v.top.map((t, i) => (
+            <li key={i}><span>מבקר {i + 1}{t.seconds !== null && ` · ${howLong(t.seconds)} סך הכול`}</span><b>{num(t.visits)} כניסות</b></li>))}</ol>
+        </>
+      )}
+      <p className="note small">הספירה בלי שמות ובלי טלפונים. כל טלפון נחשב אדם אחד, ולכן המספרים הם בערך.</p>
     </>
   );
 }

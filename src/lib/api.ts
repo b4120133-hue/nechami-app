@@ -92,10 +92,11 @@ export async function sendRequest(r: {                                      // �
   if (error) throw new Error(/יותר מדי|כבר נשלחה/.test(error.message) ? error.message : 'השליחה לא הצליחה – בדקו את מספר הטלפון ונסו שוב'); // הודעה ברורה (גם "כבר נשלחה")
 }
 
+export const countable = () => location.hostname === 'b4120133-hue.github.io' && !hasStoredSession(); // סופרים רק קהל, ורק באתר האמיתי (לא צוות, לא אתר הבדיקה)
+
 const seen = new Set<string>();                                             // מה כבר נספר בביקור הזה
 export function track(itemId?: string) {                                    // "נכנסו לאפליקציה" / "צפו בפריט"
-  if (location.hostname !== 'b4120133-hue.github.io') return;               // נספר רק באתר האמיתי – לא במחשב ולא באתר הבדיקה
-  if (hasStoredSession()) return;                                              // נחמי/יודי/עורכים – לא נספרים כקהל
+  if (!countable()) return;                                                 // צוות / אתר בדיקה – לא נספרים
   const key = itemId ?? 'open';                                             // מה סופרים
   try { if (sessionStorage.getItem('nm2:t:' + key)) return; sessionStorage.setItem('nm2:t:' + key, '1'); } // פעם אחת לביקור
   catch { if (seen.has(key)) return; seen.add(key); }                       // (אם הזיכרון חסום – בזיכרון הדף)

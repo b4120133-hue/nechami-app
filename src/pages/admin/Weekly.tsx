@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';                              // כלים של React
 import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
-import { weeklySummary, type Weekly } from '../../lib/admin';
+import { howLong, weeklySummary, type Weekly } from '../../lib/admin';
 import { LoadFailed } from '../../components/LoadFailed';
 
 export default function WeeklyPage() {
@@ -20,6 +20,7 @@ function asText(w: Weekly): string {                                      // ה�
     `${il(w.from)}–${il(w.to)}`,
     ``,
     `👀 ${w.opens.toLocaleString('he-IL')} כניסות לאפליקציה ${trend}`.trim(),
+    ...(w.people ? [`👩 ${w.people.toLocaleString('he-IL')} אנשים שונים${w.avg !== null ? `, בממוצע ${howLong(w.avg)} בכל כניסה` : ''}`] : []),
     `🆕 ${w.newItems.length} פריטים חדשים עלו לקהילה`,
     `📩 ${w.requests.toLocaleString('he-IL')} בקשות חדשות מהקהל`,
   ];
@@ -44,6 +45,7 @@ function Inner() {
         <div><b>{w.newItems.length}</b><span>פריטים חדשים</span></div>
         <div><b>{w.requests.toLocaleString('he-IL')}</b><span>בקשות חדשות</span></div>
       </div>
+      {!!w.people && <p className="note small">👩 {w.people.toLocaleString('he-IL')} אנשים שונים השבוע{w.avg !== null && ` · בממוצע ${howLong(w.avg)} בכל כניסה`}</p>}
       {!!w.opensPrev && (                                                  // השוואה לשבוע שעבר (רק אם היה מה למדוד)
         <p className="note small" role="status">
           {diff === 0 ? 'אותו מספר כניסות כמו בשבוע שעבר' : diff > 0 ? `📈 ${diff.toLocaleString('he-IL')} כניסות יותר מהשבוע שעבר` : `📉 ${(-diff).toLocaleString('he-IL')} כניסות פחות מהשבוע שעבר`}

@@ -217,7 +217,7 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .kpis b { font-size: 26px; color: var(--gold-soft); } .kpis span { color: var(--muted); font-size: 14px; }
 .bars { display: flex; align-items: flex-end; gap: 3px; height: 140px; background: #ffffff0a; border-radius: var(--radius); padding: 10px; }
 .bars i { flex: 1; background: var(--gold); border-radius: 3px 3px 0 0; min-height: 2px; }
-ol.top { padding-inline-start: 22px; } ol.top li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid #ffffff10; } ol.top b { color: var(--gold-soft); } /* רק הרשימה ב"כמה נכנסו" – לא הפס העליון שגם הוא .top */
+ol.top { display: block; position: static; background: none; border: 0; backdrop-filter: none; padding: 0; padding-inline-start: 22px; } ol.top b { white-space: nowrap; } ol.top li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid #ffffff10; } ol.top b { color: var(--gold-soft); } /* רק הרשימה ב"כמה נכנסו" – לא הפס העליון שגם הוא .top */
 
 @media (min-width: 560px) {                                      /* מסך רחב (מחשב/טאבלט) */
   .corners { grid-template-columns: repeat(4, 1fr); }            /* 4 פינות בשורה */

@@ -137,9 +137,29 @@ export async function stats(days = 30) {                                   // כ
   return { byDay, byItem };
 }
 
+export interface VisitStats {                                              // אנשים שונים וזמן שהייה (בלי שמות)
+  people: { today: number; week: number; weekPrev: number; month: number; all: number }; // כמה אנשים שונים
+  avg: { today: number | null; week: number | null; month: number | null }; // ממוצע שניות לביקור
+  totalToday: number;                                                      // סך הכול שניות היום
+  freq: { once: number; few: number; many: number };                       // נכנסו פעם אחת / 2–4 / 5+
+  top: { visits: number; seconds: number | null }[];                       // הכי קבועים
+}
+export async function visitStats(): Promise<VisitStats> {
+  const { data, error } = await supabase.rpc('visit_stats');
+  if (error) throw error;
+  return data as VisitStats;
+}
+export function howLong(s: number | null): string {                        // 135 → "2:15 דק׳"
+  if (s === null) return '–';
+  if (s < 60) return `${s} שנ׳`;
+  if (s < 3600) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} דק׳`;
+  return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')} שע׳`;
+}
+
 export interface Weekly {                                                  // סיכום שבועי לנחמי
   opens: number; opensPrev: number;                                        // כניסות לאפליקציה: השבוע / השבוע שעבר
   newItems: { id: string; title: string; kind: string }[];                 // מה פורסם לקהילה השבוע
+  people: number | null; avg: number | null;                               // אנשים שונים וזמן ממוצע השבוע (ריק = לא נטען)
   requests: number;                                                        // כמה בקשות חדשות הגיעו השבוע
   top: { id: string; title: string; views: number }[];                     // הפריטים הכי נצפים השבוע
   from: string; to: string;                                                // תאריכי השבוע (להצגה)
@@ -167,6 +187,7 @@ export async function weeklySummary(): Promise<Weekly> {                   // מ
     .eq('status', 'published').gte('published_at', since).order('published_at', { ascending: false });
   if (it.error) throw it.error;
 
+  const vs = await visitStats().catch(() => null);                          // אנשים וזמן (תוספת – לא מפילה את הסיכום)
   const req = await supabase.from('requests').select('id', { count: 'exact', head: true }).gte('created_at', since); // כמה בקשות חדשות
   const topIds = Object.entries(views).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id); // 5 הכי נצפים השבוע
   const names = topIds.length                                              // שמות שלהם (גם אם פורסמו מזמן)
@@ -175,7 +196,7 @@ export async function weeklySummary(): Promise<Weekly> {                   // מ
   const top = topIds.map((id) => ({ id, title: names.get(id) ?? 'פריט', views: views[id] })); // רשימה מוכנה להצגה
 
   return {
-    opens, opensPrev,
+    opens, opensPrev, people: vs?.people?.week ?? null, avg: vs?.avg?.week ?? null,
     newItems: (it.data ?? []).map((r) => ({ id: r.id, title: r.title, kind: r.kind })),
     requests: req.count ?? 0, top, from: days[7], to: days[13],
   };
