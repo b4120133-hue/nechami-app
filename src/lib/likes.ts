@@ -6,6 +6,7 @@ import { getJson, restUrl } from './rest';                        // קריאה 
 
 const KEY = 'nm2:liked';                                          // מה אהבתי (בטלפון הזה)
 const list = (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } };
+export const likedIds = list;                                     // כל מה שאהבתי, לפי סדר הסימון
 export const isLiked = (id: string) => list().includes(id);       // סימנתי כבר?
 function remember(id: string, on: boolean) {                      // זוכרים בטלפון
   try { localStorage.setItem(KEY, JSON.stringify(on ? [...new Set([...list(), id])] : list().filter((x) => x !== id))); } catch { /* חסום */ }

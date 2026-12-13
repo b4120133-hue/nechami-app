@@ -3,18 +3,24 @@ import { useParams } from 'react-router-dom';                   // מזהה הפ
 import { TopBar } from '../components/TopBar';                  // הפס העליון
 import { peekItem, useCached } from '../lib/cache';                       // טעינה מהירה
 import { getItem, track } from '../lib/api';                    // קריאה למסד + ספירת צפייה
-import { useEffect, useMemo } from 'react';                              // פעולה כשהמסך נפתח
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';                              // פעולה כשהמסך נפתח
 import { MediaView } from '../components/MediaView';           // הסרטון / התמונה / ה-PDF
 import { LikeButton } from '../components/LikeButton';         // ❤️ אהבתי
 import { SaveToPhone } from '../components/SaveToPhone';       // "לשמור בטלפון" – רק כשנחמי התירה
 
+import { useAuth } from '../lib/auth';                          // נחמי?
 import type { Item } from '../lib/types';                       // תיאור פריט
 
+const ItemAdmin = lazy(() => import('../components/ItemAdmin')); // כפתורי הניהול – הקהל לא מוריד אותם
+
 export default function ItemPage() {
+  const { role, asPublic } = useAuth();                         // מנהלת רואה גם כפתורי ניהול
+  const [edited, setEdited] = useState<{ id: string; patch: Partial<Item> } | null>(null); // מה שנחמי שינתה עכשיו
   const { id = '' } = useParams();                              // מזהה הפריט
   const { data, loading } = useCached(`i:${id}`, () => getItem(id)); // הפריט (מיידי אם כבר נצפה)
   const listed = useMemo(() => peekItem<Item>(id), [id]);       // או מהרשימה שממנה הגיעו
-  const item = data ?? (loading ? listed : null);               // עד שמגיעה התשובה הטרייה
+  const base = data ?? (loading ? listed : null);               // עד שמגיעה התשובה הטרייה
+  const item = base && edited?.id === id ? { ...base, ...edited.patch } : base; // עם השינוי, אם היה
   useEffect(() => { if (id) track(id); }, [id]);                // סופרים צפייה (פעם אחת לביקור)
 
   if (!item) {                                                  // עוד לא נטען / לא קיים
@@ -42,6 +48,7 @@ export default function ItemPage() {
         <SaveToPhone item={item} />                               {/* מופיע רק אם מותר להוריד */}
         <LikeButton key={id} id={id} />                           {/* לב – גם בלי התחברות */}
         <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={share}>💬 לשתף לחברה</button> {/* שיתוף */}
+        {role === 'admin' && !asPublic && <Suspense fallback={null}><ItemAdmin key={id} id={id} onChange={(p) => setEdited((e) => ({ id, patch: { ...(e?.id === id ? e.patch : {}), ...p } }))} /></Suspense>} {/* נחמי: לערוך / להוריד */}
       </main>
     </>
   );

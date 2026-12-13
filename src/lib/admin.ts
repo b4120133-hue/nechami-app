@@ -4,7 +4,7 @@ import { driveToken, moveToFolder } from './drive';                       // ה�
 import type { Item, ItemStatus, PublicRequest } from './types';            // תיאורי נתונים
 import { notifyPublished } from './push';                           // התראה לטלפונים אחרי פרסום
 
-const F = 'id,corner_id,title,kind,body,url,drive_file_id,storage_path,mime,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,advertiser_id,size_bytes,duration_s,allow_download'; // שדות פריט
+const F = 'id,corner_id,title,kind,body,url,drive_file_id,storage_path,mime,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,advertiser_id,size_bytes,duration_s,allow_download,publish_at,publish_quiet'; // שדות פריט
 
 const myId = async () => (await supabase.auth.getSession()).data.session?.user.id; // מי אני – מהטלפון, בלי לשאול את השרת (המסד בודק ממילא)
 
@@ -16,6 +16,12 @@ export async function listItems(o: { status?: ItemStatus[]; mine?: string; q?: s
   const { data, error } = await r;
   if (error) throw error;
   return (data ?? []) as Item[];
+}
+
+export async function fullItem(id: string): Promise<Item | null> {         // פריט אחד עם כל השדות (לניהול)
+  const { data, error } = await supabase.from('items').select(F).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data as Item | null;
 }
 
 export async function updateItem(id: string, patch: Partial<Item>) {      // שינוי פריט (שם, פינה, תאריך סיום, שלב)
@@ -120,6 +126,30 @@ export async function setRequestStatus(id: string, status: 'new' | 'handled' | '
   const uid = await myId();
   const { error } = await supabase.from('requests').update({ status, handled_by: status === 'new' ? null : uid }).eq('id', id);
   if (error) throw new Error('השמירה לא הצליחה');
+}
+
+export async function scheduleItems(list: { id: string; at: string | null }[]) { // תזמון כמה פריטים יחד, בלי התראות (at בשעון ישראל; ריק = ביטול)
+  const { data, error } = await supabase.rpc('schedule_items', { p_list: list });
+  if (error) throw new Error('התזמון לא נשמר. בדקי שיש אינטרנט ונסי שוב');
+  return data as number;                                                   // כמה נשמרו בפועל
+}
+
+export async function scheduled(): Promise<Item[]> {                       // מה עומד לעלות לבד, לפי הסדר
+  const { data, error } = await supabase.from('items').select(F).not('publish_at', 'is', null).order('publish_at').limit(200);
+  if (error) throw error;
+  return (data ?? []) as Item[];
+}
+
+export async function requestToClient(id: string, note: string) {          // בקשה → לקוח (מי שכבר רשום לפי הטלפון – לא נוגעים)
+  const { data, error } = await supabase.rpc('request_to_client', { p_request: id, p_note: note });
+  if (error) throw new Error(error.code === 'P0002' ? error.message : 'לא נשמר. בדקי שיש אינטרנט ונסי שוב');
+  return data as { num: number | string; name: string; existed: boolean };
+}
+
+export async function photoBlob(path: string): Promise<Blob> {             // התמונה עצמה מהבקשה (כדי לפרסם אותה)
+  const { data, error } = await supabase.storage.from('request-photos').download(path);
+  if (error || !data) throw new Error('לא הצלחנו להביא את התמונה. נסי שוב בעוד רגע');
+  return data;
 }
 
 export async function photoUrl(path: string) {                             // קישור זמני (שעה) לתמונה מטופס – רק לצוות

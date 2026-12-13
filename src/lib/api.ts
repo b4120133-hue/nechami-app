@@ -59,6 +59,15 @@ export async function getItem(id: string): Promise<Item | null> {           // �
   return (data as Item | null) ?? null;
 }
 
+export async function getItemsByIds(ids: string[]): Promise<Item[]> {        // פריטים לפי מזהים ("השמורים שלי") – רק מה שבקהילה
+  const ok = ids.filter((i) => /^[0-9a-f-]{36}$/.test(i)).slice(0, 100);   // 100 האחרונים
+  if (!ok.length) return [];
+  if (anon()) return getJson<Item[]>(restUrl('items', { select: ITEM_FIELDS, id: `in.(${ok.join(',')})`, status: 'eq.published' })); // קהל
+  const { data, error } = await supabase.from('items').select(ITEM_FIELDS).in('id', ok).eq('status', 'published').or(live()); // צוות
+  if (error) throw error;
+  return (data ?? []) as Item[];
+}
+
 export async function searchItems(q: string): Promise<Item[]> {             // חיפוש בכל הפינות
   const term = q.trim();                                                   // מנקה רווחים
   if (term.length < 2) return [];                                          // מילה קצרה מדי – לא מחפשים

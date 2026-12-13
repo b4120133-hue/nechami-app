@@ -1,20 +1,21 @@
 // "ספרייה": כל התוכן, בכל השלבים. נחמי משנה שם, מעבירה פינה, קובעת תאריך סיום, מפרסמת או מורידה.
 // עורך רואה כאן רק את מה שהוא שלח, ואת ההערה של נחמי אם הוחזר לתיקון – ויכול לתקן את השם/פינה ולשלוח שוב לאישור.
-import { useEffect, useMemo, useRef, useState } from 'react';              // כלים של React
+import { lazy, Suspense, useEffect, useState } from 'react';              // כלים של React
 import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
 import { useAuth } from '../../lib/auth';
 import { useCached } from '../../lib/cache';
 import { getCorners } from '../../lib/api';
-import { lastNotes, listItems, publishItem, resubmit, titleTaken, unpublishItem, updateItem } from '../../lib/admin';
+import { lastNotes, listItems, scheduleItems } from '../../lib/admin';
+import { planByTitle, when } from '../../lib/schedule';                   // תזמון לפי התאריך שבשם
 import { prepareDrive } from '../../lib/drive';                          // Google מוכן מראש (שהחלון לא ייחסם)
 import { LoadFailed } from '../../components/LoadFailed';               // "לא הצלחנו לטעון"
 import { thumbUrl } from '../../lib/media';
 import { drop, fresh, keep, recall } from '../../lib/memory';            // מה שכבר נטען – מיד
 import { useDebounced } from '../../lib/useDebounced';
 import type { Item, ItemStatus } from '../../lib/types';
-import { ShareStatus } from '../../components/ShareStatus';            // שיתוף לסטטוס
-import { useModal } from '../../lib/useModal';                          // חלון נגיש: פוקוס, Esc, הקפאת הרקע
+
+const Edit = lazy(() => import('../../components/EditItem'));             // חלון העריכה
 
 const TABS: [string, ItemStatus[]][] = [                                    // לשוניות סינון
   ['הכול', []], ['בקהילה', ['published']], ['מחכה', ['pending_review']], ['לתיקון', ['changes_requested']],
@@ -63,6 +64,17 @@ function LibraryInner() {
     while (c) { out.unshift({ id: c.id, title: c.title }); c = all.find((x) => x.id === c!.parent_id); } // עולים עד הראש
     return out;
   };
+  const plan = admin ? planByTitle(recall<Item[]>('lib:0:') ?? items ?? []) : []; // סרטונים עם תאריך בשם שעוד לא תוזמנו
+  const [planning, setPlanning] = useState<'ask' | 'busy' | null>(null);   // חלונית התזמון
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null); // מה יצא
+  async function planAll() {                                               // "לתזמן את כולם"
+    setPlanning('busy'); setSaid(null);
+    try {
+      const n = await scheduleItems(plan.map(({ id, at }) => ({ id, at: at.replace('T', ' ') })));
+      setSaid({ ok: true, text: `${n} סרטונים תוזמנו ✓` }); drop('lib:'); drop('today'); setTick((t) => t + 1);
+    } catch (e) { setSaid({ ok: false, text: (e as Error).message }); }
+    setPlanning(null);
+  }
   const searching = term.trim().length >= 2;                               // בחיפוש – רשימה אחת מכל התיקיות
   const here = searching ? items : items?.filter((i) =>                    // הפריטים שמוצגים כאן
     folder === NONE ? !i.corner_id || !all.some((c) => c.id === i.corner_id) : folder !== null && i.corner_id === folder);
@@ -90,6 +102,16 @@ function LibraryInner() {
       <main className="page">
         <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 חיפוש לפי שם" aria-label="חיפוש בספרייה לפי שם" /> {/* שם לשדה גם לקורא מסך */}
         <div className="tabs">{TABS.map(([l], i) => <button key={l} className={'tab' + (i === tab ? ' on' : '')} aria-pressed={i === tab} onClick={() => setTab(i)}>{l}</button>)}</div> {/* הלשונית הנבחרת מוכרזת */}
+        {said && <p className={said.ok ? 'pill ok' : 'err'} role={said.ok ? 'status' : 'alert'}>{said.text}</p>}
+        {plan.length > 0 && !searching && (                                 /* יש סרטונים עם תאריך בשם → להעלות אותם לבד */
+          <section className="missing" aria-label="תזמון לפי תאריך">
+            <p><b>🗓️ {plan.length} סרטונים עם תאריך בשם</b><br />אפשר שכל אחד יעלה לבד ביום שלו, בלי התראה לטלפונים.</p>
+            {!planning ? <button className="btn wide" onClick={() => setPlanning('ask')}>לתזמן את כולם</button> : <>
+              <ul className="plain">{plan.slice(0, 4).map((p) => <li key={p.id}>{p.title.slice(0, 34)}… · {p.at.slice(11)}</li>)}</ul>
+              <p className="small">ועד {plan[plan.length - 1].at.slice(8, 10)}.{plan[plan.length - 1].at.slice(5, 7)}. בוקר ב-7:00, יצירה ב-16:00, לילה ב-20:30. כל אחד אפשר לשנות או לבטל בלחיצה עליו.</p>
+              <div className="two"><button className="btn" disabled={planning === 'busy'} onClick={planAll}>{planning === 'busy' ? 'רגע…' : 'כן, לתזמן'}</button>
+                <button className="btn ghost" disabled={planning === 'busy'} onClick={() => setPlanning(null)}>לא עכשיו</button></div></>}
+          </section>)}
         {!searching && folder !== null && (                                 /* שביל התיקיות – לחיצה חוזרת אחורה */
           <nav className="crumbs" aria-label="איפה אני בספרייה">
             <button className="link" onClick={() => setFolder(null)}>📚 ספרייה</button>
@@ -113,6 +135,7 @@ function LibraryInner() {
                   <span className="r-thumb" style={{ backgroundImage: thumbUrl(it) ? `url("${thumbUrl(it)}")` : undefined }} />
                   <span className="r-text"><b>{it.title}</b>
                     <small>{cname(it.corner_id)} · <i className={'st ' + it.status}>{STATUS_LABEL[it.status]}</i>
+                      {it.publish_at && <> · 🗓️ יעלה {when(it.publish_at)}</>}
                       {it.expires_at && <> · {expired ? 'הסתיים' : 'עד'} {new Date(it.expires_at).toLocaleDateString('he-IL')}</>}</small>
                     {notes[it.id] && <small className="fixnote">הערת נחמי: {notes[it.id]}</small>}</span>
                 </button>
@@ -122,75 +145,11 @@ function LibraryInner() {
           )}
         </>)}
       </main>
-      {edit && <Edit item={edit} admin={admin} note={notes[edit.id]} onClose={() => setEdit(null)} onSaved={(patch) => {                                                  // נשמר → הרשימה משתנה מיד, ומתרעננת ברקע
+      {edit && <Suspense fallback={null}><Edit item={edit} admin={admin} note={notes[edit.id]} onClose={() => setEdit(null)} onSaved={(patch) => {                                                  // נשמר → הרשימה משתנה מיד, ומתרעננת ברקע
         const all = recall<Item[]>('lib:0:')?.map((i) => (i.id === edit.id ? { ...i, ...patch } : i));
-        drop('lib:'); drop('review'); if (all) keep('lib:0:', all);        // שאר הרשימות ייבנו ממנה
+        drop('lib:'); drop('review'); drop('today'); if (all) keep('lib:0:', all);        // שאר הרשימות ייבנו ממנה
         setEdit(null); setTick((t) => t + 1);
-      }} />}
+      }} /></Suspense>}
     </>
-  );
-}
-
-function Edit({ item, admin, note, onClose, onSaved }: { item: Item; admin: boolean; note?: string; onClose: () => void; onSaved: (patch: Partial<Item>) => void }) { // חלון עריכה (נחמי – הכול; עורך – שם/פינה ושליחה שוב)
-  const corners = useCached('corners', getCorners);
-  const options = useMemo(() => {
-    const all = corners.data ?? [];
-    return all.filter((c) => !c.parent_id).flatMap((p) => [p, ...all.filter((c) => c.parent_id === p.id)]);
-  }, [corners.data]);
-  const [title, setTitle] = useState(item.title);
-  const [corner, setCorner] = useState(item.corner_id ?? '');
-  const [until, setUntil] = useState(item.expires_at ? item.expires_at.slice(0, 10) : '');
-  const [dl, setDl] = useState(!!item.allow_download);                     // מותר לקהל לשמור לטלפון?
-  const [err, setErr] = useState<string | null>(null);
-
-  const [busy, setBusy] = useState(false);                                 // עובד (העברה בדרייב לוקחת שנייה-שתיים)
-  const box = useRef<HTMLDivElement>(null);                                // החלון
-  useModal(true, box, onClose);                                            // פוקוס נכנס, Esc סוגר, חוזרים לשורה שנלחצה
-  async function save(status?: ItemStatus) {                               // שמירה (ואולי שינוי שלב)
-    if (!title.trim()) { setErr('צריך שם'); return; }
-    const patch = { title: title.trim(), corner_id: corner || null,
-      ...(admin ? { expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null, allow_download: dl } : {}) }; // תאריך סיום והיתר הורדה – רק נחמי
-    setBusy(true); setErr(null);
-    try {
-      let warn: string | null = null;                                      // אזהרה (נשמר, אבל משהו בדרייב לא הסתדר)
-      if (status === 'published') await publishItem(item, patch);          // פרסום: הקובץ עובר לתיקיית הקהילה בדרייב
-      else if (status === 'archived') warn = await unpublishItem(item, patch, 'archived'); // הורדה: לתיקיית "הורד מהקהילה"
-      else if (status === 'draft' && item.status === 'published') warn = await unpublishItem(item, patch, 'draft'); // מהקהילה חזרה לספרייה: גם הקובץ יוצא מהתיקייה הגלויה
-      else if (status === 'pending_review') {                              // עורך: "תיקנתי – שליחה שוב"
-        if (await titleTaken(patch.title, patch.corner_id, item.id)) throw new Error('כבר יש פריט בשם הזה בפינה הזו. משנים קצת את השם');
-        await resubmit(item, patch);
-      }
-      else if (!status && item.status === 'published' && patch.corner_id !== item.corner_id) await publishItem(item, patch); // פינה אחרת → גם הקובץ עובר לתיקייה שלה
-      else await updateItem(item.id, { ...patch, ...(status ? { status } : {}) }); // סתם שמירה
-      if (warn) { setErr(warn); setBusy(false); return; }                  // לא סוגרים – שיראו ויוכלו לנסות שוב
-      onSaved({ ...patch, ...(status ? { status } : {}) });
-    } catch (e) { setErr((e as Error).message); setBusy(false); }
-  }
-
-  return (
-    <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="edit-title" ref={box} tabIndex={-1}> {/* חלון עריכה נגיש */}
-        <div className="sheet-head"><b id="edit-title">עריכה: {item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
-        <label className="field">שם<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-        <label className="field">פינה<select value={corner} onChange={(e) => setCorner(e.target.value)}>
-          <option value="">בלי פינה</option>
-          {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}</select></label>
-        {note && <p className="note small fixnote">הערת נחמי: {note}</p>}  {/* מה ביקשה לתקן */}
-        {admin && (item.kind === 'video' || item.kind === 'image') && <label className="check" style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '10px 0' }}>
-          <input type="checkbox" checked={dl} onChange={(e) => setDl(e.target.checked)} /> מותר לקהל לשמור לטלפון / למחשב</label>} {/* ברירת מחדל: לא – צופים רק באפליקציה */}
-        {admin && <label className="field">עד מתי להציג (לפרסום בתשלום)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>}
-        {err && <p className="err" role="alert">{err}</p>}              {/* שגיאה מוכרזת */}
-        <button className="btn wide" disabled={busy} onClick={() => save()}>{busy ? "רגע…" : "שמירה"}</button>
-        {!admin && <button className="btn wide" style={{ marginTop: 10 }} disabled={busy} onClick={() => save('pending_review')}>✓ תיקנתי – לשלוח שוב לאישור</button>}
-        {!admin && <p className="note small">כדי להחליף את הסרטון עצמו – מעלים קובץ חדש ב"להעלות" (בשם קצת אחר), ואת זה אפשר להשאיר.</p>}
-        {admin && <ShareStatus item={item} />}                            {/* לשתף לסטטוס בוואטסאפ */}
-        {admin && <div className="two" style={{ marginTop: 10 }}>
-          {item.status !== 'published'
-            ? <button className="btn ghost" disabled={busy} onClick={() => save('published')}>לפרסם בקהילה</button>
-            : <button className="btn ghost" disabled={busy} onClick={() => save('archived')}>להוריד מהקהילה</button>}
-          {item.status !== 'draft' && <button className="btn ghost" disabled={busy} onClick={() => save('draft')}>להחזיר לספרייה</button>}
-        </div>}
-      </div>
-    </div>
   );
 }

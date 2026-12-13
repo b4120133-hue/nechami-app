@@ -16,7 +16,7 @@ import { previousVisit } from '../lib/visits';                   // מתי הי�
 const MissingClients = lazy(() => import('../components/MissingClients')); // השלמת לקוחות – רק לצוות מורשה, הקהל לא מוריד את זה
 
 export default function Home() {
-  const { canCrm, asPublic } = useAuth();                         // מורשה ללקוחות?
+  const { role, name, canCrm, asPublic } = useAuth();                         // מורשה ללקוחות?
   const corners = useCached('corners', getCorners);              // הפינות (מוצגות מיד מהזיכרון)
   const fresh = useCached('new', () => getNewItems(12));          // 12 הפריטים החדשים
   const [q, setQ] = useState('');                                 // מה שהוקלד בחיפוש
@@ -57,7 +57,8 @@ export default function Home() {
           </section>
         ) : (                                                     // ----- מצב רגיל -----
           <>
-            {canCrm && !asPublic && <Suspense fallback={null}><MissingClients /></Suspense>} {/* חסרים לקוחות? מבקשים */}
+            {canCrm && name === 'נחמי' && !asPublic && <Suspense fallback={null}><MissingClients /></Suspense>} {/* העברת הלקוחות, פעם אחת: רק בחשבון של נחמי (השם במסך הצוות), לא אצל שאר הצוות ולא אצל הקהל */}
+            {role === 'admin' && !asPublic && <Link to="/admin/today" className="btn wide" style={{ marginTop: 14 }}>☀️ היום שלי</Link>} {/* נחמי: מה מחכה לי */}
             <InstallButton />                                     {/* התקנה כאפליקציה – לכל מי שנכנס */}
             {(fresh.data?.length ?? 0) > 0 && (                   // "חדש השבוע" – רק אם יש משהו
               <section>

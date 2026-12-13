@@ -25,6 +25,21 @@ function ReviewInner() {
   const [failed, setFailed] = useState(false);                             // הטעינה נכשלה?
   const [open, setOpen] = useState<Item | null>(null);                     // הפריט שנפתח לצפייה
   const [tick, setTick] = useState(0);                                     // "לרענן את הרשימה"
+  const [pick, setPick] = useState<string[] | null>(null);                 // בחירת כמה יחד (ריק = לא במצב בחירה)
+  const [busy, setBusy] = useState<string | null>(null);                   // "מאשר 2 מתוך 5"
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null); // מה יצא
+  const can = (it: Item) => !!it.corner_id && (!!it.storage_path || !it.drive_file_id); // בלי פינה / קובץ ישן בדרייב – מאשרים אחד-אחד
+  async function approveAll() {                                            // מאשר את כל מה שסומן, אחד אחרי השני
+    const todo = (items ?? []).filter((i) => pick?.includes(i.id)), bad: string[] = [], done: string[] = [];
+    setSaid(null);
+    for (const [n, it] of todo.entries()) {
+      setBusy(`מאשר ${n + 1} מתוך ${todo.length}…`);
+      try { await review(it, 'approved', ''); done.push(it.id); } catch { bad.push(it.title); } // אחד נכשל → ממשיכים לשאר
+    }
+    const left = (items ?? []).filter((i) => !done.includes(i.id));
+    keep('review', left); drop('lib:'); drop('counts'); setItems(left); setPick(null); setBusy(null); setTick((t) => t + 1);
+    setSaid(bad.length ? { ok: false, text: `${done.length} אושרו. לא הצליח: ${bad.join(', ')}. נסי שוב` } : { ok: true, text: `${done.length} עלו לקהילה ✓` });
+  }
   const corners = useCached('corners', getCorners);                        // שמות הפינות
   const cname = (id: string | null) => corners.data?.find((c) => c.id === id)?.title ?? 'בלי פינה';
 
@@ -39,13 +54,20 @@ function ReviewInner() {
     <>
       <TopBar title="מחכה לאישור" />
       <main className="page">
+        {said && <p className={said.ok ? 'pill ok' : 'err'} role={said.ok ? 'status' : 'alert'}>{said.text}</p>}
+        {items && items.length > 1 && (!pick ? <button className="btn ghost wide" style={{ margin: '12px 0' }} onClick={() => setPick([])}>לאשר כמה יחד</button> : (
+          <div className="two" style={{ margin: '12px 0' }}>
+            <button className="btn" disabled={!pick.length || !!busy} onClick={approveAll}>{busy ?? (pick.length ? `✓ לאשר ולפרסם ${pick.length}` : 'סמני מה לאשר')}</button>
+            <button className="btn ghost" disabled={!!busy} onClick={() => setPick(pick.length ? null : items.filter(can).map((i) => i.id))}>{pick.length ? 'ביטול' : 'לסמן הכול'}</button>
+          </div>))}
         {failed && !items ? <LoadFailed onRetry={() => setTick((t) => t + 1)} /> : !items ? <p className="note">טוען…</p> : !items.length ? <p className="note">אין כרגע מה לאשר 🎉</p> : (
           <div className="rows">
             {items.map((it) => (                                           // שורה לכל פריט
-              <button key={it.id} className="row" onClick={() => setOpen(it)}>
+              <button key={it.id} className={'row' + (pick?.includes(it.id) ? ' picked' : '')} aria-pressed={pick ? pick.includes(it.id) : undefined} disabled={!!busy || (!!pick && !can(it))}
+                onClick={() => (pick ? setPick(pick.includes(it.id) ? pick.filter((x) => x !== it.id) : [...pick, it.id]) : setOpen(it))}>
                 <span className="r-thumb" style={{ backgroundImage: thumbUrl(it) ? `url("${thumbUrl(it)}")` : undefined }} />
                 <span className="r-text"><b>{it.title}</b><small>{cname(it.corner_id)}</small></span>
-                <span className="r-go" aria-hidden>לצפייה ←</span> {/* החץ לא מוקרא */}
+                <span className="r-go" aria-hidden>{!pick ? 'לצפייה ←' : !can(it) ? 'רק לבד' : pick.includes(it.id) ? '☑️' : '⬜'}</span> {/* החץ לא מוקרא */}
               </button>
             ))}
           </div>

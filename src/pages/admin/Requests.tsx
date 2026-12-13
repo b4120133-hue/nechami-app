@@ -1,8 +1,10 @@
 // "בקשות מהקהל": כל הטפסים שנשלחו (פרסום, יד 2, שידוכים, אבידות, ערכות שבת, התנדבות) ברשימה אחת.
 import { useEffect, useState } from 'react';                               // כלים של React
+import { useNavigate } from 'react-router-dom';                            // מעבר למסך ההעלאה
+import { canPublish, clientNote, isPaid, toDraft } from '../../lib/from-request'; // בקשה → פרסום / לקוח
 import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
-import { listRequests, photoUrl, setRequestStatus } from '../../lib/admin';
+import { listRequests, photoBlob, photoUrl, requestToClient, setRequestStatus } from '../../lib/admin';
 import { drop, fresh, keep, recall } from '../../lib/memory';            // מה שכבר נטען – מיד
 import { ILS, KIND_LABEL, type RequestKind } from '../../lib/forms';
 import type { PublicRequest } from '../../lib/types';
@@ -58,6 +60,19 @@ function Card({ r, onChange }: { r: PublicRequest; onChange: () => void }) {  //
   const [img, setImg] = useState<string | null>(null);                     // קישור לתמונה (נטען בלחיצה)
   const [err, setErr] = useState<string | null>(null);                     // שגיאה בכרטיס הזה
   const [busy, setBusy] = useState(false);                                 // שומר עכשיו (שלא ילחצו פעמיים)
+  const [info, setInfo] = useState<string | null>(null);                   // "נוסף ללקוחות"
+  const navigate = useNavigate();
+  const toPublish = async () => {                                          // "להפוך לפרסום": פותח את ההעלאה עם הכול בפנים (שום דבר לא עולה עדיין)
+    setBusy(true); setErr(null);
+    try { const photo = r.photo_path ? await photoBlob(r.photo_path) : undefined; keep('draft', toDraft(r, photo)); navigate('/admin/upload'); }
+    catch (e) { setErr((e as Error).message); setBusy(false); }
+  };
+  const toClient = async () => {                                           // "להוסיף ללקוחות"
+    setBusy(true); setErr(null);
+    try { const c = await requestToClient(r.id, clientNote(r)); setInfo(c.existed ? `כבר רשום אצלך: ${c.name}, לקוח ${c.num}` : `נוסף ללקוחות ✓ מספר ${c.num}`); }
+    catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  };
   const phone = r.phone.replace(/^0/, '972');                              // מספר בינלאומי לוואטסאפ
   const set = async (s: 'new' | 'handled' | 'spam') => {                  // "טופל" / "ספאם" / "לחדשות"
     setBusy(true); setErr(null);
@@ -83,10 +98,13 @@ function Card({ r, onChange }: { r: PublicRequest; onChange: () => void }) {  //
         : <button className="link" onClick={openPhoto}>📷 להציג את התמונה</button>)}
       <div className="req-actions">
         <a className="btn small" href={`https://wa.me/${phone}`} target="_blank" rel="noopener">וואטסאפ</a>
+        {r.status !== 'spam' && canPublish(r) && <button className="btn small" disabled={busy} onClick={toPublish}>📣 להפוך לפרסום</button>}
+        {r.status !== 'spam' && isPaid(r) && !info && <button className="btn ghost small" disabled={busy} onClick={toClient}>💼 להוסיף ללקוחות</button>}
         {r.status !== 'handled' && <button className="btn ghost small" disabled={busy} onClick={() => set('handled')}>✓ טופל</button>}
         {r.status !== 'new' && <button className="btn ghost small" disabled={busy} onClick={() => set('new')}>להחזיר לחדשות</button>}
         {r.status === 'new' && <button className="btn ghost small" disabled={busy} onClick={() => set('spam')}>ספאם</button>}
       </div>
+      {info && <p className="note ok small" role="status">{info}</p>}
       {err && <p className="err" role="alert">{err}</p>}                  {/* מה השתבש בכרטיס הזה */}
     </article>
   );

@@ -43,7 +43,7 @@ function good(res) {                                          // תשובה שש
 self.addEventListener('activate', (e) => {                    // הגרסה החדשה נכנסת
   e.waitUntil((async () => {
     for (const k of await caches.keys())                      // עובר על כל המגירות
-      if (k !== SHELL && k !== THUMBS) await caches.delete(k); // מוחק מה שלא שייך לגרסה הזו (כולל nechami-v16 של האפליקציה הישנה)
+      if (k !== SHELL && k !== THUMBS && k !== 'share-in') await caches.delete(k); // מוחק מה שלא שייך לגרסה הזו (כולל nechami-v16 של האפליקציה הישנה)
     await self.clients.claim();                               // משתלט על החלונות הפתוחים (הם יקבלו פס "יש גרסה חדשה")
   })());
 });
@@ -54,6 +54,7 @@ self.addEventListener('message', (e) => {                     // הדף שואל
 
 self.addEventListener('fetch', (e) => {                       // כל בקשה שהאפליקציה שולחת
   const req = e.request;
+  if (req.method === 'POST' && new URL(req.url).origin === location.origin && new URL(req.url).pathname === `${SCOPE}share`) { e.respondWith(shareIn(req)); return; } // "שיתוף" מהגלריה / וואטסאפ
   if (req.method !== 'GET') return;                           // שליחות (טפסים) – לא נוגעים
   const url = new URL(req.url);                               // הכתובת המבוקשת
 
@@ -69,6 +70,18 @@ self.addEventListener('fetch', (e) => {                       // כל בקשה �
   if (PRECACHE.some((u) => new URL(u, self.location).pathname === url.pathname)) // לוגו/אייקונים/מניפסט
     e.respondWith(caches.match(req, { cacheName: SHELL, ignoreSearch: true, ignoreVary: true }).then((hit) => hit || fetch(req)));
 });
+
+async function shareIn(req) {                                 // קובץ ששותף לאפליקציה: נשמר רגע במגירה, והמסך לוקח אותו (src/lib/share-in.ts)
+  try {
+    const d = await req.formData(), f = d.get('file'), c = await caches.open('share-in');
+    const text = [d.get('text'), d.get('url')].filter(Boolean).join('\n');
+    const has = f && typeof f !== 'string' && f.size > 0;     // יש קובץ?
+    await c.delete('file');                                   // לא מערבבים עם שיתוף קודם
+    if (has) await c.put('file', new Response(f));
+    await c.put('meta', new Response(JSON.stringify({ title: d.get('title') || '', text, name: has ? f.name : '', type: has ? f.type : '' })));
+  } catch { /* לא נקרא – המסך ייפתח ריק */ }
+  return Response.redirect(`${SCOPE}#/share`, 303);           // ומשם למסך ההעלאה
+}
 
 async function openApp(req) {                                 // פתיחת האפליקציה: מהמגירה אם הגרסה שלמה, אחרת מהרשת
   const cache = await caches.open(SHELL);

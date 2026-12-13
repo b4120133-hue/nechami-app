@@ -25,9 +25,9 @@ test('לב: נדלק מיד, נזכר ברענון, ואפשר לבטל', async 
   expect(guard.blocked.filter((u) => u.includes('like_item'))).toEqual([]);    // מאתר בדיקה לא נשלח כלום
 });
 
-async function staff(page: Page, o: { phone?: boolean; up?: boolean; crm?: boolean }) { // מורשית ללקוחות, מסד ריק
-  const saved = new Map<string, unknown>();
-  await page.route('**/rest/v1/staff**', (r) => r.fulfill({ json: [{ role: o.crm === false ? 'editor' : 'admin', can_crm: o.crm !== false, display_name: 'נחמי' }], headers: CORS }));
+async function staff(page: Page, o: { phone?: boolean; up?: boolean; crm?: boolean; name?: string; has?: boolean }) { // מורשית ללקוחות, מסד ריק
+  const saved = new Map<string, unknown>(o.has ? [['customers/קיים', {}]] : []);
+  await page.route('**/rest/v1/staff**', (r) => r.fulfill({ json: [{ role: o.crm === false ? 'editor' : 'admin', can_crm: o.crm !== false, display_name: o.name ?? 'נחמי' }], headers: CORS }));
   await page.route('**/rest/v1/crm_docs**', (r) => {
     const q = r.request();
     if (q.method() === 'HEAD') return r.fulfill({ status: 200, headers: { ...CORS, 'content-range': `*/${[...saved.keys()].filter((k) => k.startsWith('customers/')).length}` } });
@@ -81,6 +81,15 @@ test('אין לקוחות בשום מקום: מבקש קובץ גיבוי וקו
   await expect(page.getByText('הלקוחות כאן ✓ 1 לקוחות ו-1 הזמנות')).toBeVisible();
   expect([...saved.keys()].sort()).toEqual(['customers/a', 'orders/b']);
 });
+
+for (const [who, o] of [['מנהל אחר (לא נחמי)', { name: 'SAVYON' }], ['נחמי, כשהלקוחות כבר במסד', { has: true }]] as const)
+  test(`${who}: לא שואלים ולא לוקחים כלום מהטלפון`, async ({ page }) => {
+    const saved = await staff(page, { phone: true, ...o });
+    await expect(page.getByRole('heading', { name: 'הפינות' })).toBeVisible();
+    await page.waitForTimeout(2000);
+    await expect(page.getByLabel('השלמת הלקוחות')).toHaveCount(0);
+    expect(saved.has('customers/c1')).toBe(false);
+  });
 
 test('מי שאין לו גישה ללקוחות לא רואה את הבקשה', async ({ page }) => {
   await staff(page, { phone: true, crm: false });

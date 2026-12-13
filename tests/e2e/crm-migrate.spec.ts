@@ -1,5 +1,5 @@
 // העברת הלקוחות מהטלפון (האפליקציה הישנה) למסד. הכול מדומה – שום לקוח לא נכתב באמת.
-// הכלל: העותק הישן בטלפון לא נמחק אף פעם, ו"הועבר" מסומן רק כשהכול באמת הגיע.
+// הכלל: מסך הלקוחות לא מעלה כלום לבד (ההעברה – רק מדף הבית, אצל נחמי), והעותק הישן בטלפון לא נמחק אף פעם.
 import type { Page } from '@playwright/test';
 import { test, expect, REST } from './fixtures';
 
@@ -32,29 +32,18 @@ const old = (page: Page) => page.evaluate(() => new Promise<number>((ok) => { //
   r.onupgradeneeded = () => r.result.createObjectStore('kv');
   r.onsuccess = () => { const g = r.result.transaction('kv').objectStore('kv').get('crm_customers'); g.onsuccess = () => { r.result.close(); ok((g.result ?? []).length); }; };
 }));
-const marked = (page: Page) => page.evaluate(() => localStorage.getItem('crm_sb_migrated')); // סומן "הועבר"?
 
-test('הלקוחות עולים מהטלפון, והעותק הישן נשאר גם אחרי יציאה', async ({ page }) => {
-  const saved = new Map<string, unknown>();
+test('פתיחת מסך הלקוחות לא מעלה כלום מהטלפון, והעותק הישן לא נמחק', async ({ page }) => {
+  const saved = new Map<string, unknown>(), writes: string[] = [];
   await setup(page, { up: true }, saved);
+  page.on('request', (r) => { if (r.url().includes('/rest/v1/crm_docs') && r.method() !== 'GET') writes.push(r.method()); });
+  const loaded = page.waitForResponse('**/rest/v1/crm_docs**');   // המסך קרא מהמסד
   await page.goto('crm/');
-  await expect.poll(() => marked(page)).not.toBeNull();           // הסתיים
-  expect([...saved.keys()]).toContain('c1');                      // הגיע למסד
+  await loaded; await page.waitForTimeout(2500);
+  expect(writes).toEqual([]);                                     // לא נכתב כלום
+  expect(saved.size).toBe(0);
   await page.evaluate((k) => localStorage.removeItem(k), KEY);    // יצאו מהחשבון
   await page.goto('crm/?x=1');
   await expect(page.getByText('ניהול הלקוחות פתוח רק לצוות')).toBeVisible();
   expect(await old(page)).toBe(1);                                // לא נמחק
-});
-
-test('האינטרנט נופל באמצע: לא מסומן כהועבר, לא נמחק, ועולה כשהוא חוזר', async ({ page }) => {
-  const net = { up: false }; const saved = new Map<string, unknown>();
-  await setup(page, net, saved);
-  await page.goto('crm/');
-  await expect(page.getByText(/שינויים שמורים בטלפון/)).toBeVisible(); // ממתין
-  expect(await marked(page)).toBeNull();                          // לא סומן
-  expect(await old(page)).toBe(1);                                // קיים
-  net.up = true;
-  await page.goto('crm/?x=2');                                    // נכנסים שוב עם אינטרנט
-  await expect.poll(() => saved.has('c1')).toBe(true);            // עלה
-  expect(await old(page)).toBe(1);
 });

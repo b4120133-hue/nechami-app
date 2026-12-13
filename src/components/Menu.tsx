@@ -50,6 +50,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
         {staffView && role === 'admin' && (                               // ----- נחמי -----
           <section>
             <h3>הניהול שלי</h3>
+            <L onClose={onClose} to="/admin/today" ico="☀️">היום שלי</L>
             <L onClose={onClose} to="/admin/review" ico="✅" n={counts.pending}>מחכה לאישור</L>
             <L onClose={onClose} to="/admin/upload" ico="⬆️">להעלות</L>
             <L onClose={onClose} to="/admin/library" ico="📚">ספרייה</L>
@@ -86,6 +87,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
         <section>                                                          {/* ----- לכולם ----- */}
           <h3>הקהילה</h3>
           <L onClose={onClose} to="/" ico="🏠">דף הבית</L>
+          <L onClose={onClose} to="/liked" ico="❤️">השמורים שלי</L>
           <L onClose={onClose} to="/publish" ico="📣">פרסום בקהילה</L>
           {(corners.data ?? []).filter((c) => !c.parent_id).map((c) => (   // כל הפינות
             <L key={c.id} onClose={onClose} to={`/c/${c.id}`} ico={c.icon ?? '📁'}>{c.title}</L>

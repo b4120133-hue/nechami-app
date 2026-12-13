@@ -293,3 +293,5 @@ ul.plain { list-style: none; padding: 0; margin: 0; } ul.plain li { padding: 8px
 .like.on { border-color: var(--gold-soft); color: var(--gold-soft); } /* סימנתי לב */
 .missing { margin: 14px 0; padding: 16px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--gold-soft); } /* "חסרים לקוחות" */
 .missing p { margin: 8px 0 12px; }
+.row.picked { border-color: var(--gold); background: #e8b84a22; } /* סומן לאישור ביחד */
+.req header .count { font-style: normal; background: var(--gold); color: var(--deep); font-weight: 800; font-size: 13px; border-radius: 999px; padding: 2px 9px; } /* מספר ליד כותרת ב"היום שלי" */

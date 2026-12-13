@@ -28,6 +28,17 @@ export function peekItem<T extends { id: string }>(id: string): T | undefined { 
   } catch { /* זיכרון חסום/פגום */ }
 }
 
+export function dropItem(id: string) {                                     // פריט הורד מהקהילה → נעלם מיד מהרשימות ששמורות בטלפון
+  try {
+    localStorage.removeItem(PREFIX + 'i:' + id);
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith(PREFIX + 'c:') && k !== PREFIX + 'new') continue;
+      const list = JSON.parse(localStorage.getItem(k) ?? '[]') as { id: string }[];
+      if (list.some?.((i) => i.id === id)) localStorage.setItem(k, JSON.stringify(list.filter((i) => i.id !== id)));
+    }
+  } catch { /* זיכרון חסום/פגום */ }
+}
+
 function write<T>(key: string, value: T) {                                 // כתיבה לזיכרון
   try {
     store(key).setItem(PREFIX + key, JSON.stringify(value));               // שומר

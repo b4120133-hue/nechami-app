@@ -2,6 +2,7 @@
 // key         – הקהל: "המפתח הציבורי" שהטלפון צריך כדי להירשם (נוצר פעם אחת ונשמר במסד).
 // subscribe   – הקהל: רישום הטלפון. unsubscribe – ביטול.
 // notify      – רק צוות מחובר: אחרי פרסום פריט לקהילה. נשלחת התראה אחת לכל הרשומים.
+// due         – השעון של המסד: מפרסם את מה שתוזמן והגיע זמנו (לא בשבת ובחג).
 // הגנות: פריט נשלח פעם אחת בלבד (push_claim במסד), לא יותר מהתראה אחת ל-15 דקות, לא בשבת ובחג (זמנים מ-Hebcal), וטלפון שהסיר את האפליקציה נמחק מהרשימה.
 import { createClient } from 'npm:@supabase/supabase-js@2';                  // הספרייה של Supabase
 import * as webpush from 'jsr:@negrel/webpush@0.5.0';                        // שליחת Web Push (הצפנה + VAPID) – בלי Node
@@ -55,6 +56,36 @@ async function holyNow(now = new Date()): Promise<boolean> {                  //
 }
 
 const b64url = (s: unknown, min: number, max: number) => typeof s === 'string' && s.length >= min && s.length <= max && /^[A-Za-z0-9_-]+=*$/.test(s); // בדיקת מפתח מהטלפון
+
+async function sendNew(admin: ReturnType<typeof db>, item: string): Promise<Record<string, unknown>> { // שולח לכל הרשומים "חדש: …" על פריט אחד
+  const { data: title, error } = await admin.rpc('push_claim', { p_item: item }); // "תופסים" – פעם אחת בלבד
+  if (error) throw new Error('push_claim: ' + error.message);
+  if (typeof title !== 'string' || title.startsWith('!')) return { skipped: String(title ?? '').slice(1) || 'none' };
+
+  const server = await webpush.ApplicationServer.new({ contactInformation: APP, vapidKeys: await vapid(admin) });
+  const msg = JSON.stringify({ title: 'הקהילה של נחמי', body: `חדש: ${title}`, url: `#/i/${item}`, tag: 'new-item' }); // מה שמופיע בטלפון
+  let sent = 0, gone = 0, last = '';
+  for (;;) {                                                                // כל הרשומים, 500 בכל פעם (לפי הסדר – מחיקה באמצע לא גורמת לדלג על אף אחד)
+    const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth,fails').gt('endpoint', last).order('endpoint').limit(500);
+    if (!subs?.length) break;
+    for (let i = 0; i < subs.length; i += 50) {                             // 50 במקביל
+      await Promise.all(subs.slice(i, i + 50).map(async (s) => {
+        try {
+          await server.subscribe({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }).pushTextMessage(msg, { ttl: 60 * 60 * 24, urgency: webpush.Urgency.Normal }); // נשמרת יום אם הטלפון כבוי
+          sent++; await admin.from('push_subs').update({ last_ok: new Date().toISOString(), fails: 0 }).eq('endpoint', s.endpoint);
+        } catch (e) {
+          const st = e instanceof webpush.PushMessageError ? e.response.status : 0;
+          if (st === 404 || st === 410 || s.fails >= 4) { gone++; await admin.from('push_subs').delete().eq('endpoint', s.endpoint); } // הסירה את האפליקציה / נכשל 5 פעמים
+          else await admin.from('push_subs').update({ fails: s.fails + 1 }).eq('endpoint', s.endpoint);
+        }
+      }));
+    }
+    if (subs.length < 500) break;
+    last = subs[subs.length - 1].endpoint;                                  // ממשיכים מאחרי האחרון
+  }
+  await admin.from('push_log').insert({ item_id: item, sent, gone });         // יומן
+  return { sent, gone };
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });  // בדיקה מקדימה של הדפדפן
@@ -111,33 +142,15 @@ Deno.serve(async (req) => {
       if (typeof t === 'string' && !t.startsWith('!')) await admin.from('push_log').insert({ item_id: item, note: 'שבת / חג – לא נשלח' });
       return out({ skipped: 'shabbat-or-chag' });
     }
-    const { data: title, error } = await admin.rpc('push_claim', { p_item: item }); // "תופסים" – פעם אחת בלבד
-    if (error) return out({ error: 'תקלה במסד' }, 500);
-    if (typeof title !== 'string' || title.startsWith('!')) return out({ skipped: String(title ?? '').slice(1) || 'none' });
+    try { return out(await sendNew(admin, item)); } catch (e) { console.error(e); return out({ error: 'תקלה במסד' }, 500); }
+  }
 
-    const server = await webpush.ApplicationServer.new({ contactInformation: APP, vapidKeys: await vapid(admin) });
-    const msg = JSON.stringify({ title: 'הקהילה של נחמי', body: `חדש: ${title}`, url: `#/i/${item}`, tag: 'new-item' }); // מה שמופיע בטלפון
-    let sent = 0, gone = 0, last = '';
-    for (;;) {                                                                // כל הרשומים, 500 בכל פעם (לפי הסדר – מחיקה באמצע לא גורמת לדלג על אף אחד)
-      const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth,fails').gt('endpoint', last).order('endpoint').limit(500);
-      if (!subs?.length) break;
-      for (let i = 0; i < subs.length; i += 50) {                             // 50 במקביל
-        await Promise.all(subs.slice(i, i + 50).map(async (s) => {
-          try {
-            await server.subscribe({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }).pushTextMessage(msg, { ttl: 60 * 60 * 24, urgency: webpush.Urgency.Normal }); // נשמרת יום אם הטלפון כבוי
-            sent++; await admin.from('push_subs').update({ last_ok: new Date().toISOString(), fails: 0 }).eq('endpoint', s.endpoint);
-          } catch (e) {
-            const st = e instanceof webpush.PushMessageError ? e.response.status : 0;
-            if (st === 404 || st === 410 || s.fails >= 4) { gone++; await admin.from('push_subs').delete().eq('endpoint', s.endpoint); } // הסירה את האפליקציה / נכשל 5 פעמים
-            else await admin.from('push_subs').update({ fails: s.fails + 1 }).eq('endpoint', s.endpoint);
-          }
-        }));
-      }
-      if (subs.length < 500) break;
-      last = subs[subs.length - 1].endpoint;                                  // ממשיכים מאחרי האחרון
-    }
-    await admin.from('push_log').insert({ item_id: item, sent, gone });       // יומן
-    return out({ sent, gone });
+  if (body.action === 'due') {                                                // ----- פרסום מתוזמן (השעון של המסד קורא כל 5 דקות) -----
+    if (await holyNow()) return out({ skipped: 'shabbat-or-chag' });          // בשבת ובחג לא מפרסמים; אחרי צאת השבת – ממשיכים
+    const { data: rows, error } = await admin.rpc('publish_due');             // מפרסם רק מה שמנהלת תזמנה והגיע זמנו (קריאה מבחוץ לא יכולה להקדים כלום)
+    if (error) { console.error('due', error); return out({ error: 'תקלה במסד' }, 500); }
+    for (const r of (rows ?? []) as { id: string; quiet: boolean }[]) if (!r.quiet) await sendNew(admin, r.id).catch((e) => console.error('due push', e)); // התראה – רק לפריט רגיל, לא לברכות
+    return out({ published: rows?.length ?? 0 });
   }
 
   return out({ error: 'פעולה לא מוכרת' }, 400);

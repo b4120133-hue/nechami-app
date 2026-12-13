@@ -8,8 +8,6 @@ type Doc = Record<string, unknown>;                                        // מ
 type Snap = { id: string; data: () => Doc }[];                             // הצורה שהאפליקציה שלו מצפה לה
 const COLS: Col[] = ['customers', 'orders', 'settings'];
 const CACHE_DB = 'nechami-crm-sb';                                         // עותק מקומי של מה שבמסד (פתיחה מיידית, גם בלי קליטה)
-const OLD_DB = 'nechami-crm';                                              // איפה האפליקציה הישנה שמרה בטלפון
-const MIGRATED = 'crm_sb_migrated';                                        // סימן: הנתונים הישנים מהטלפון כבר עלו
 
 // ---------- זיכרון מקומי (IndexedDB) ----------
 const dbs = new Map<string, Promise<IDBDatabase>>();                       // מאגר שכבר נפתח – לא פותחים שוב בכל קריאה
@@ -38,7 +36,7 @@ async function kvSet(name: string, key: string, v: unknown) {              // כ
 function wipePhone() {                                                     // מוחקים מהטלפון את העותק של המערכת החדשה
   dbs.get(CACHE_DB)?.then((d) => d.close(), () => {}); dbs.delete(CACHE_DB); // סוגרים קודם, אחרת המחיקה מחכה
   try { indexedDB.deleteDatabase(CACHE_DB); } catch { /* אין */ }          // העותק של המערכת החדשה
-  // את מה שהאפליקציה הישנה שמרה (OLD_DB) לא מוחקים אף פעם – אולי זה העותק היחיד של הלקוחות
+  // את מה שהאפליקציה הישנה שמרה ('nechami-crm') לא מוחקים אף פעם – אולי זה העותק היחיד של הלקוחות
 }
 function block(msg: string, withLogin: boolean, wipe = true) {             // מכסה את כל המסך בהודעה ברורה
   if (wipe) wipePhone();                                                   // אין גישה → לא משאירים עותק של הלקוחות בטלפון
@@ -215,26 +213,6 @@ const assets = {                                                           // ת
   },
 };
 
-// ---------- העלאה חד-פעמית של מה שנשמר בטלפון באפליקציה הישנה ----------
-async function migrateOldPhoneData() {
-  if (localStorage.getItem(MIGRATED)) return;                              // כבר עלה מהטלפון הזה
-  let sent = 0, found = 0, unread = false;                                 // כמה נשלחו; כמה היו בטלפון; האם משהו לא נקרא
-  for (const c of COLS) {
-    let arr: Doc[] | undefined;
-    try { arr = await kvGet<Doc[]>(OLD_DB, 'crm_' + c); } catch { unread = true; }              // לא הצלחנו לקרוא → ננסה שוב בפעם הבאה
-    if (!Array.isArray(arr)) { try { arr = JSON.parse(localStorage.getItem('crm_' + c) || 'null') ?? undefined; } catch { /* אין */ } }
-    found += arr?.length ?? 0;
-    for (const x of arr ?? []) {
-      const id = String(x.id ?? '');
-      if (!id || id.startsWith('demo_') || cache[c].has(id)) continue;     // בלי דוגמאות, ובלי לדרוס מה שכבר במסד
-      const { id: _drop, ...doc } = x; void _drop;                         // המזהה נשמר בנפרד
-      await change(c, id, doc); sent++;
-    }
-  }
-  if (found && !unread && !outbox.size) localStorage.setItem(MIGRATED, new Date().toISOString()); // מסמנים רק כשהכול באמת הגיע למסד
-  if (sent) console.info('crm: הועלו מהטלפון', sent, 'מסמכים');
-}
-
 // ---------- הפעלה ----------
 async function start() {
   const { data: s } = await supabase.auth.getSession();                    // מחובר?
@@ -254,7 +232,7 @@ async function start() {
   window.__crmWait.forEach(([k, r]) => r(k === 'db' ? db : k === 'assets' ? assets : null)); // האפליקציה של יודי מקבלת את המסד
   window.claude = { use: (k: string) => Promise.resolve(k === 'db' ? db : k === 'assets' ? assets : null) };
 
-  try { await loadAll(); flushAll(); await migrateOldPhoneData(); }                    // הנתונים העדכניים + העלאה מהטלפון הישן
+  try { await loadAll(); flushAll(); }                                     // הנתונים העדכניים. מהטלפון לא עולה כאן כלום – רק מדף הבית, אצל נחמי, אחרי לחיצה (crm-import.ts)
   catch { if (!ready) { ready = true; emitAll(); } }                       // אין רשת: מציגים מה שיש (השמירה תודיע אם נכשלה)
 
   const refresh = () => { if (document.visibilityState === 'visible') { flushAll(); loadAll().catch(() => {}); } }; // רענון: חזרה למסך / כל חצי דקה – קודם שולחים מה שמחכה
