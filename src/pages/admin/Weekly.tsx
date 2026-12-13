@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';                              // כ�
 import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
 import { howLong, weeklySummary, type Weekly } from '../../lib/admin';
+import { fresh, recall } from '../../lib/memory';                      // מה שכבר נטען – מיד
 import { LoadFailed } from '../../components/LoadFailed';
 
 export default function WeeklyPage() {
@@ -29,10 +30,10 @@ function asText(w: Weekly): string {                                      // ה�
 }
 
 function Inner() {
-  const [w, setW] = useState<Weekly | null>(null);                        // הנתונים
+  const [w, setW] = useState<Weekly | null>(() => recall<Weekly>('weekly') ?? null);                        // הנתונים
   const [failed, setFailed] = useState(false);                            // נכשל?
   const [tick, setTick] = useState(0);                                    // "לנסות שוב"
-  useEffect(() => { weeklySummary().then((v) => { setW(v); setFailed(false); }, () => setFailed(true)); }, [tick]); // טעינה
+  useEffect(() => { fresh('weekly', weeklySummary).then((v) => { setW(v); setFailed(false); }, () => setFailed(true)); }, [tick]); // טעינה
 
   if (!w && failed) return <Shell><LoadFailed text="אין חיבור, נסו שוב" onRetry={() => { setFailed(false); setTick((t) => t + 1); }} /></Shell>;
   if (!w) return <Shell><p className="note">טוען…</p></Shell>;

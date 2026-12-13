@@ -6,6 +6,8 @@ import { notifyPublished } from './push';                           // התרא�
 
 const F = 'id,corner_id,title,kind,body,url,drive_file_id,storage_path,mime,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,advertiser_id,size_bytes,duration_s,allow_download'; // שדות פריט
 
+const myId = async () => (await supabase.auth.getSession()).data.session?.user.id; // מי אני – מהטלפון, בלי לשאול את השרת (המסד בודק ממילא)
+
 export async function listItems(o: { status?: ItemStatus[]; mine?: string; q?: string; limit?: number } = {}): Promise<Item[]> { // רשימת פריטים לספרייה
   let r = supabase.from('items').select(F).order('updated_at', { ascending: false }).limit(o.limit ?? 200); // החדשים קודם
   if (o.status?.length) r = r.in('status', o.status);                     // סינון לפי שלב
@@ -23,8 +25,8 @@ export async function updateItem(id: string, patch: Partial<Item>) {      // ש�
 }
 
 export async function createItem(it: Partial<Item>) {                      // פריט חדש (אחרי העלאה)
-  const { data: u } = await supabase.auth.getUser();                       // מי מעלה
-  const { error } = await supabase.from('items').insert({ ...it, created_by: u.user?.id });
+  const uid = await myId();                                                // מי מעלה
+  const { error } = await supabase.from('items').insert({ ...it, created_by: uid });
   if (error) throw new Error(error.code === '23505' ? 'כבר יש פריט בשם הזה בפינה הזו. משנים קצת את השם' : 'השמירה לא הצליחה. בדקו שיש אינטרנט ונסו שוב');
 }
 
@@ -115,8 +117,8 @@ export async function listRequests(status: 'new' | 'handled' | 'spam'): Promise<
 }
 
 export async function setRequestStatus(id: string, status: 'new' | 'handled' | 'spam') { // סימון "טופל" / "ספאם"
-  const { data: u } = await supabase.auth.getUser();
-  const { error } = await supabase.from('requests').update({ status, handled_by: status === 'new' ? null : u.user?.id }).eq('id', id);
+  const uid = await myId();
+  const { error } = await supabase.from('requests').update({ status, handled_by: status === 'new' ? null : uid }).eq('id', id);
   if (error) throw new Error('השמירה לא הצליחה');
 }
 
@@ -175,7 +177,14 @@ export async function weeklySummary(): Promise<Weekly> {                   // מ
   const thisWeek = new Set(days.slice(7)), prevWeek = new Set(days.slice(0, 7)); // חלוקה לשני שבועות
   const since = new Date(Date.now() - 7 * 864e5).toISOString();            // לפני שבוע (לפריטים ולבקשות)
 
-  const st = await supabase.from('daily_stats').select('day,item_id,opens').gte('day', days[0]); // כניסות וצפיות ב-14 יום
+  const [st, it, vs, req] = await Promise.all([                             // הכול יחד, לא אחד אחרי השני
+    supabase.from('daily_stats').select('day,item_id,opens').gte('day', days[0]), // כניסות וצפיות ב-14 יום
+    supabase.from('items').select('id,title,kind,published_at')             // מה פורסם לקהילה השבוע
+      .eq('status', 'published').gte('published_at', since).order('published_at', { ascending: false }),
+    visitStats().catch(() => null),                                         // אנשים וזמן (תוספת – לא מפילה את הסיכום)
+    supabase.from('requests').select('id', { count: 'exact', head: true }).gte('created_at', since), // כמה בקשות חדשות
+  ]);
+  if (it.error) throw it.error;
   if (st.error) throw st.error;
   let opens = 0, opensPrev = 0; const views: Record<string, number> = {};  // סיכום
   for (const r of st.data ?? []) {
@@ -183,12 +192,6 @@ export async function weeklySummary(): Promise<Weekly> {                   // מ
     else if (thisWeek.has(r.day)) views[r.item_id] = (views[r.item_id] ?? 0) + r.opens; // צפייה בפריט (רק השבוע)
   }
 
-  const it = await supabase.from('items').select('id,title,kind,published_at') // מה פורסם לקהילה השבוע
-    .eq('status', 'published').gte('published_at', since).order('published_at', { ascending: false });
-  if (it.error) throw it.error;
-
-  const vs = await visitStats().catch(() => null);                          // אנשים וזמן (תוספת – לא מפילה את הסיכום)
-  const req = await supabase.from('requests').select('id', { count: 'exact', head: true }).gte('created_at', since); // כמה בקשות חדשות
   const topIds = Object.entries(views).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id); // 5 הכי נצפים השבוע
   const names = topIds.length                                              // שמות שלהם (גם אם פורסמו מזמן)
     ? new Map(((await supabase.from('items').select('id,title').in('id', topIds)).data ?? []).map((r) => [r.id, r.title]))

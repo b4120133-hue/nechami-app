@@ -10,6 +10,7 @@ import { lastNotes, listItems, publishItem, resubmit, titleTaken, unpublishItem,
 import { prepareDrive } from '../../lib/drive';                          // Google מוכן מראש (שהחלון לא ייחסם)
 import { LoadFailed } from '../../components/LoadFailed';               // "לא הצלחנו לטעון"
 import { thumbUrl } from '../../lib/media';
+import { drop, fresh, keep, recall } from '../../lib/memory';            // מה שכבר נטען – מיד
 import { useDebounced } from '../../lib/useDebounced';
 import type { Item, ItemStatus } from '../../lib/types';
 import { ShareStatus } from '../../components/ShareStatus';            // שיתוף לסטטוס
@@ -23,6 +24,12 @@ const STATUS_LABEL: Record<ItemStatus, string> = {                  // שם הש
   published: 'בקהילה', pending_review: 'מחכה לאישור', changes_requested: 'הוחזר לתיקון', draft: 'בספרייה', archived: 'הורד מהקהילה',
 };
 
+const inTab = (i: Item, tab: number) => !TABS[tab][1].length || TABS[tab][1].includes(i.status); // שייך ללשונית?
+function quick(tab: number, term: string): Item[] | undefined {             // מה שאפשר להציג מיד, עד שהמסד עונה
+  return recall<Item[]>(`lib:${tab}:${term}`)                              // בדיוק הסינון הזה כבר נטען
+    ?? recall<Item[]>('lib:0:')?.filter((i) => inTab(i, tab) && (term.trim().length < 2 || i.title.toLowerCase().includes(term.trim().toLowerCase()))); // או מתוך הרשימה המלאה
+}
+
 export default function Library() {
   return <StaffOnly><LibraryInner /></StaffOnly>;
 }
@@ -30,11 +37,12 @@ export default function Library() {
 function LibraryInner() {
   const { role, session } = useAuth();
   const admin = role === 'admin';
+  const uid = session?.user.id;                                            // מי אני
   const corners = useCached('corners', getCorners);
   const [tab, setTab] = useState(0);                                       // איזו לשונית
   const [q, setQ] = useState('');                                          // חיפוש
   const term = useDebounced(q, 300);
-  const [items, setItems] = useState<Item[] | null>(null);
+  const [items, setItems] = useState<Item[] | null>(() => quick(0, '') ?? null);
   const [notes, setNotes] = useState<Record<string, string>>({});          // הערות תיקון
   const [edit, setEdit] = useState<Item | null>(null);                     // פריט בעריכה
   const [tick, setTick] = useState(0);
@@ -65,14 +73,15 @@ function LibraryInner() {
   useEffect(() => { if (admin) prepareDrive(); }, [admin]);               // נחמי: טוענים את Google מראש
   useEffect(() => {                                                        // טעינה לפי סינון/חיפוש
     let alive = true; setFailed(false);
-    listItems({ status: TABS[tab][1], q: term, mine: admin ? undefined : session?.user.id })
+    const now = quick(tab, term); if (now) setItems(now);                  // מיד מהזיכרון
+    fresh(`lib:${tab}:${term}`, () => listItems({ status: TABS[tab][1], q: term, mine: admin ? undefined : uid })) // וטרי מהמסד
       .then(async (list) => {
         if (!alive) return; setItems(list);
         const n = await lastNotes(list.filter((i) => i.status === 'changes_requested').map((i) => i.id)).catch(() => ({})); // הערות (לא קריטי)
         if (alive) setNotes(n);
       }, () => { if (alive) { setItems(null); setFailed(true); } });       // נכשל → הודעה, לא "אין פריטים"
     return () => { alive = false; };
-  }, [tab, term, admin, session, tick]);
+  }, [tab, term, admin, uid, tick]);
   const canOpen = (it: Item) => admin || it.status === 'draft' || it.status === 'changes_requested'; // עורך – רק מה שעוד לא אושר
 
   return (
@@ -113,12 +122,16 @@ function LibraryInner() {
           )}
         </>)}
       </main>
-      {edit && <Edit item={edit} admin={admin} note={notes[edit.id]} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); setTick((t) => t + 1); }} />}
+      {edit && <Edit item={edit} admin={admin} note={notes[edit.id]} onClose={() => setEdit(null)} onSaved={(patch) => {                                                  // נשמר → הרשימה משתנה מיד, ומתרעננת ברקע
+        const all = recall<Item[]>('lib:0:')?.map((i) => (i.id === edit.id ? { ...i, ...patch } : i));
+        drop('lib:'); drop('review'); if (all) keep('lib:0:', all);        // שאר הרשימות ייבנו ממנה
+        setEdit(null); setTick((t) => t + 1);
+      }} />}
     </>
   );
 }
 
-function Edit({ item, admin, note, onClose, onSaved }: { item: Item; admin: boolean; note?: string; onClose: () => void; onSaved: () => void }) { // חלון עריכה (נחמי – הכול; עורך – שם/פינה ושליחה שוב)
+function Edit({ item, admin, note, onClose, onSaved }: { item: Item; admin: boolean; note?: string; onClose: () => void; onSaved: (patch: Partial<Item>) => void }) { // חלון עריכה (נחמי – הכול; עורך – שם/פינה ושליחה שוב)
   const corners = useCached('corners', getCorners);
   const options = useMemo(() => {
     const all = corners.data ?? [];
@@ -150,7 +163,7 @@ function Edit({ item, admin, note, onClose, onSaved }: { item: Item; admin: bool
       else if (!status && item.status === 'published' && patch.corner_id !== item.corner_id) await publishItem(item, patch); // פינה אחרת → גם הקובץ עובר לתיקייה שלה
       else await updateItem(item.id, { ...patch, ...(status ? { status } : {}) }); // סתם שמירה
       if (warn) { setErr(warn); setBusy(false); return; }                  // לא סוגרים – שיראו ויוכלו לנסות שוב
-      onSaved();
+      onSaved({ ...patch, ...(status ? { status } : {}) });
     } catch (e) { setErr((e as Error).message); setBusy(false); }
   }
 

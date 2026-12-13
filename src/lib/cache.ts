@@ -18,6 +18,16 @@ function read<T>(key: string): T | undefined {                             // ק
   catch { return undefined; }                                              // זיכרון חסום/פגום – מתעלמים
 }
 
+export function peekItem<T extends { id: string }>(id: string): T | undefined { // פריט שכבר הופיע ברשימה (בית / פינה) → נפתח מיד
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith(PREFIX + 'c:') && k !== PREFIX + 'new') continue;  // רק רשימות של פריטים
+      const hit = (JSON.parse(localStorage.getItem(k) ?? '[]') as T[]).find?.((i) => i.id === id);
+      if (hit) return hit;
+    }
+  } catch { /* זיכרון חסום/פגום */ }
+}
+
 function write<T>(key: string, value: T) {                                 // כתיבה לזיכרון
   try {
     store(key).setItem(PREFIX + key, JSON.stringify(value));               // שומר

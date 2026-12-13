@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';                                     // מ
 import { useCached } from '../lib/cache';                                  // הפינות מהזיכרון
 import { getCorners } from '../lib/api';                                   // הפינות מהמסד
 import { supabase } from '../lib/supabase';                                // לספירת "מחכה" ו"בקשות"
+import { keep, recall } from '../lib/memory';                              // המספרים מהפעם הקודמת – מיד
 import { useModal } from '../lib/useModal';                                // פוקוס פנימה, Esc, הקפאת המסך מאחור
 
 export const STUDIO_URL = `${import.meta.env.BASE_URL}studio/`;           // סטודיו העריכה – בתוך המערכת, נפתח בכניסת הצוות (scripts/import_studio.py)
@@ -21,7 +22,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
   const { role, name, canCrm, asPublic, setAsPublic, signOut, session } = useAuth(); // מי אני
   const corners = useCached('corners', getCorners);                        // הפינות
   const staffView = !!role && !asPublic;                                   // מציגים תפריט צוות?
-  const [counts, setCounts] = useState({ pending: 0, requests: 0 });       // מספרים על הכפתורים
+  const [counts, setCounts] = useState(() => recall<{ pending: number; requests: number }>('counts') ?? { pending: 0, requests: 0 });       // מספרים על הכפתורים
 
   useEffect(() => {                                                        // כשהתפריט נפתח אצל נחמי – סופרים מה מחכה
     if (!open || role !== 'admin') return;
@@ -29,7 +30,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
     Promise.all([
       supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'pending_review'), // כמה מחכים לאישור
       supabase.from('requests').select('id', { count: 'exact', head: true }).eq('status', 'new'),        // כמה בקשות חדשות
-    ]).then(([a, b]) => { if (alive) setCounts({ pending: a.count ?? 0, requests: b.count ?? 0 }); });
+    ]).then(([a, b]) => { if (alive) setCounts(keep('counts', { pending: a.count ?? 0, requests: b.count ?? 0 })); });
     return () => { alive = false; };
   }, [open, role]);
 

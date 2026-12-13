@@ -6,6 +6,7 @@ import { StaffOnly } from '../../components/StaffOnly';                    // ר
 import { useAuth } from '../../lib/auth';                                  // מי אני
 import { useModal } from '../../lib/useModal';                              // חלון נגיש: פוקוס, Esc, הקפאת הרקע
 import { loginLink, NO_EMAIL, newTeamEmail, removeMember, saveMember, team, type Member } from '../../lib/admin';
+import { fresh, recall } from '../../lib/memory';                      // מה שכבר נטען – מיד
 import { LoadFailed } from '../../components/LoadFailed';               // "לא הצלחנו לטעון"
 
 export default function Team() {
@@ -19,7 +20,7 @@ function TeamInner() {
   const { role, session } = useAuth();                                     // התפקיד שלי
   const isAdmin = role === 'admin';                                        // נחמי?
   const me = session?.user.email?.toLowerCase();                           // המייל שלי
-  const [list, setList] = useState<Member[] | null>(null);                 // הצוות
+  const [list, setList] = useState<Member[] | null>(() => recall<Member[]>('team') ?? null); // הצוות
   const [tick, setTick] = useState(0);                                     // רענון אחרי שינוי
   const [edit, setEdit] = useState<Member | 'new' | null>(null);           // מה פתוח לעריכה
   const [link, setLink] = useState<{ link: string; name: string } | null>(null); // קישור שנוצר עכשיו
@@ -29,7 +30,7 @@ function TeamInner() {
 
   useEffect(() => {                                                        // טוענים את הרשימה
     let alive = true; setFailed(false);
-    team().then((l) => { if (alive) setList(l); }, () => { if (alive) { setList(null); setFailed(true); } }); // נכשל → הודעה, לא רשימה ריקה
+    fresh('team', team).then((l) => { if (alive) setList(l); }, () => { if (alive) { setList(null); setFailed(true); } }); // נכשל → הודעה, לא רשימה ריקה
     return () => { alive = false; };
   }, [tick]);
   const canLink = (m: Member) => isAdmin || m.email === me;               // מי רשאי לשלוח קישור (כמו בשרת): מנהל – לכולם, עורך – רק לעצמו

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';                               // כ
 import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
 import { listRequests, photoUrl, setRequestStatus } from '../../lib/admin';
+import { drop, fresh, keep, recall } from '../../lib/memory';            // מה שכבר נטען – מיד
 import { ILS, KIND_LABEL, type RequestKind } from '../../lib/forms';
 import type { PublicRequest } from '../../lib/types';
 import { LoadFailed } from '../../components/LoadFailed';              // הודעת "לא הצלחנו לטעון"
@@ -25,12 +26,12 @@ export default function Requests() {
 
 function RequestsInner() {
   const [status, setStatus] = useState<'new' | 'handled' | 'spam'>('new');  // לשונית
-  const [list, setList] = useState<PublicRequest[] | null>(null);
+  const [list, setList] = useState<PublicRequest[] | null>(() => recall<PublicRequest[]>('req:new') ?? null);
   const [tick, setTick] = useState(0);
   const [failed, setFailed] = useState(false);                             // הטעינה נכשלה?
   useEffect(() => {                                                        // טוען את הלשונית
     let alive = true;                                                      // מגן: תשובה של לשונית קודמת לא דורסת את החדשה
-    listRequests(status).then((v) => { if (alive) { setList(v); setFailed(false); } }, () => alive && setFailed(true)); // נכשל → הודעה עם "לנסות שוב" (ולא "אין בקשות")
+    fresh('req:' + status, () => listRequests(status)).then((v) => { if (alive) { setList(v); setFailed(false); } }, () => alive && setFailed(true)); // נכשל → הודעה עם "לנסות שוב" (ולא "אין בקשות")
     return () => { alive = false; };                                       // עברו לשונית / יצאו מהמסך – מתעלמים מהתשובה הישנה
   }, [status, tick]);
 
@@ -40,11 +41,14 @@ function RequestsInner() {
       <main className="page">
         <div className="tabs">
           {([['new', 'חדשות'], ['handled', 'טופלו'], ['spam', 'ספאם']] as const).map(([k, l]) =>
-            <button key={k} className={'tab' + (k === status ? ' on' : '')} aria-pressed={k === status} onClick={() => { if (k !== status) { setStatus(k); setList(null); setFailed(false); } }}>{l}</button>)} {/* לשונית חדשה → "טוען…"; הנבחרת מוכרזת */}
+            <button key={k} className={'tab' + (k === status ? ' on' : '')} aria-pressed={k === status} onClick={() => { if (k !== status) { setStatus(k); setList(recall<PublicRequest[]>('req:' + k) ?? null); setFailed(false); } }}>{l}</button>)} {/* לשונית חדשה → "טוען…"; הנבחרת מוכרזת */}
         </div>
         {failed ? <LoadFailed what="את הבקשות" onRetry={() => { setFailed(false); setTick((t) => t + 1); }} /> // לא הצלחנו לטעון
           : !list ? <p className="note">טוען…</p> : !list.length ? <p className="note">{EMPTY[status]}</p> :
-          list.map((r) => <Card key={r.id} r={r} onChange={() => setTick((t) => t + 1)} />)}
+          list.map((r) => <Card key={r.id} r={r} onChange={() => {                             // סומן → יורד מהרשימה מיד
+            const left = list.filter((x) => x.id !== r.id);
+            drop('req:'); drop('counts'); keep('req:' + status, left); setList(left); setTick((t) => t + 1);
+          }} />)}
       </main>
     </>
   );

@@ -4,6 +4,7 @@ import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
 import { howLong, listItems, stats, visitStats, type VisitStats } from '../../lib/admin';
 import type { Item } from '../../lib/types';
+import { fresh, recall } from '../../lib/memory';                      // מה שכבר נטען – מיד
 import { LoadFailed } from '../../components/LoadFailed';              // הודעת "לא הצלחנו לטעון"
 
 export default function Stats() {
@@ -11,16 +12,16 @@ export default function Stats() {
 }
 
 function StatsInner() {
-  const [s, setS] = useState<Awaited<ReturnType<typeof stats>> | null>(null); // הנתונים
-  const [items, setItems] = useState<Item[]>([]);                          // לשמות הפריטים
-  const [v, setV] = useState<VisitStats | null>(null);                      // אנשים שונים וזמן שהייה
+  const [s, setS] = useState<Awaited<ReturnType<typeof stats>> | null>(() => recall<Awaited<ReturnType<typeof stats>>>('stats') ?? null); // הנתונים
+  const [items, setItems] = useState<Item[]>(() => recall<Item[]>('statItems') ?? []);                          // לשמות הפריטים
+  const [v, setV] = useState<VisitStats | null>(() => recall<VisitStats>('visitStats') ?? null);                      // אנשים שונים וזמן שהייה
   const [failed, setFailed] = useState(false);                             // העדכון האחרון נכשל?
   const [tick, setTick] = useState(0);                                     // "לנסות שוב"
   useEffect(() => {
-    const load = () => { visitStats().then(setV, () => {}); return stats(30).then((v) => { setS(v); setFailed(false); }, () => setFailed(true)); // 30 יום אחורה; נכשל → לא מאפסים ל-0, רק מסמנים
+    const load = () => { fresh('visitStats', visitStats).then(setV, () => {}); return fresh('stats', () => stats(30)).then((v) => { setS(v); setFailed(false); }, () => setFailed(true)); // 30 יום אחורה; נכשל → לא מאפסים ל-0, רק מסמנים
     };
     load();
-    listItems({ status: ['published', 'archived'], limit: 500 }).then(setItems, () => {});
+    fresh('statItems', () => listItems({ status: ['published', 'archived'], limit: 500 })).then(setItems, () => {});
     const again = () => { if (document.visibilityState === 'visible') load(); }; // חוזרים לאפליקציה → מספרים עדכניים
     document.addEventListener('visibilitychange', again);
     const t = setInterval(load, 60_000);                                   // ומתעדכן לבד כל דקה כשהמסך פתוח

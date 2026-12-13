@@ -1,15 +1,19 @@
 // מסך פריט: נגן לסרטון / תמונה / טקסט, וכפתור שיתוף בוואטסאפ.
 import { useParams } from 'react-router-dom';                   // מזהה הפריט מהכתובת
 import { TopBar } from '../components/TopBar';                  // הפס העליון
-import { useCached } from '../lib/cache';                       // טעינה מהירה
+import { peekItem, useCached } from '../lib/cache';                       // טעינה מהירה
 import { getItem, track } from '../lib/api';                    // קריאה למסד + ספירת צפייה
-import { useEffect } from 'react';                              // פעולה כשהמסך נפתח
+import { useEffect, useMemo } from 'react';                              // פעולה כשהמסך נפתח
 import { MediaView } from '../components/MediaView';           // הסרטון / התמונה / ה-PDF
 import { SaveToPhone } from '../components/SaveToPhone';       // "לשמור בטלפון" – רק כשנחמי התירה
 
+import type { Item } from '../lib/types';                       // תיאור פריט
+
 export default function ItemPage() {
   const { id = '' } = useParams();                              // מזהה הפריט
-  const { data: item, loading } = useCached(`i:${id}`, () => getItem(id)); // הפריט (מיידי אם כבר נצפה)
+  const { data, loading } = useCached(`i:${id}`, () => getItem(id)); // הפריט (מיידי אם כבר נצפה)
+  const listed = useMemo(() => peekItem<Item>(id), [id]);       // או מהרשימה שממנה הגיעו
+  const item = data ?? (loading ? listed : null);               // עד שמגיעה התשובה הטרייה
   useEffect(() => { if (id) track(id); }, [id]);                // סופרים צפייה (פעם אחת לביקור)
 
   if (!item) {                                                  // עוד לא נטען / לא קיים

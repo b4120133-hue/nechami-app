@@ -1,6 +1,7 @@
 // מי מחובר: קהל (לא מחובר), נחמי (מנהלת) או עורך. כל מסך שואל מכאן – לא מהמסד ישירות.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'; // כלים של React
 import type { Session } from '@supabase/supabase-js';                       // תיאור "חיבור" של Supabase
+import { forgetAll } from './memory';                                      // הזיכרון של מסכי הצוות
 import { supabase } from './supabase';                                      // החיבור למסד
 
 export type Role = 'admin' | 'editor' | null;                                // מנהלת / עורך / קהל
@@ -36,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let alive = true;                                                       // מגן מעדכון מאוחר
     const uid = session.user.id;                                            // מי זה
     const key = 'nm2:staff:' + uid;                                         // התשובה האחרונה (לפתיחה בלי רשת)
+    forgetAll();                                                            // מישהו נכנס → לא משאירים נתונים של מי שהיה כאן קודם
     let timer: ReturnType<typeof setTimeout> | undefined;                   // ניסיון חוזר
     const load = (wait: number) => {
       supabase.from('staff').select('role,display_name,can_crm').eq('user_id', uid).maybeSingle() // מה התפקיד שלי?
@@ -51,9 +53,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try { localStorage.setItem(key, JSON.stringify(s)); } catch { /* לא קריטי */ }
         });
     };
+    try { const c = JSON.parse(localStorage.getItem(key) ?? 'null'); if (c?.role) setStaff(c); } catch { /* אין */ } // מה שידענו – מיד, בלי לחכות לרשת (ההרשאה האמיתית נבדקת במסד)
     load(3000);
     return () => { alive = false; clearTimeout(timer); };
-  }, [session]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user.id]);                                                  // רק כשמתחלף אדם (לא בכל חידוש אוטומטי של הכניסה)
 
   const mine = session && staff?.uid === session.user.id ? staff : null;    // התפקיד רק אם הוא של המחובר הנוכחי
   const ready = checked && (!session || !!mine);                            // סיימנו לבדוק הכול
@@ -65,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {                                             // יציאה מהחשבון
     const uid = session?.user.id;                                           // מי יוצא
-    await supabase.auth.signOut(); setAsPublic(false);
+    await supabase.auth.signOut(); setAsPublic(false); forgetAll();         // יוצאים ושוכחים הכול
     try { if (uid) localStorage.removeItem('nm2:staff:' + uid); } catch { /* אין */ } // שוכחים את התפקיד שנשמר
     try { indexedDB.deleteDatabase('nechami-crm-sb'); } catch { /* אין */ } // מוחקים את העותק של הלקוחות מהטלפון
   };

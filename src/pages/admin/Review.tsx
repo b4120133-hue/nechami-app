@@ -5,6 +5,7 @@ import { StaffOnly } from '../../components/StaffOnly';                    // ר
 import { listItems, review } from '../../lib/admin';                       // פעולות
 import { thumbUrl } from '../../lib/media';                                 // תמונה ממוזערת
 import { MediaView } from '../../components/MediaView';                    // הקובץ עצמו
+import { drop, fresh, keep, recall } from '../../lib/memory';              // מה שכבר נטען – מיד
 import { useCached } from '../../lib/cache';                               // שמות הפינות
 import { getCorners } from '../../lib/api';
 import type { Item } from '../../lib/types';
@@ -20,7 +21,7 @@ export default function Review() {
 }
 
 function ReviewInner() {
-  const [items, setItems] = useState<Item[] | null>(null);                 // מה מחכה
+  const [items, setItems] = useState<Item[] | null>(() => recall<Item[]>('review') ?? null); // מה מחכה
   const [failed, setFailed] = useState(false);                             // הטעינה נכשלה?
   const [open, setOpen] = useState<Item | null>(null);                     // הפריט שנפתח לצפייה
   const [tick, setTick] = useState(0);                                     // "לרענן את הרשימה"
@@ -30,7 +31,7 @@ function ReviewInner() {
   useEffect(() => { prepareDrive(); }, []);                                // טוענים את Google מראש
   useEffect(() => {                                                        // טוען מהמסד
     let alive = true; setFailed(false);
-    listItems({ status: ['pending_review'] }).then((l) => alive && setItems(l), () => alive && setFailed(true));
+    fresh('review', () => listItems({ status: ['pending_review'] })).then((l) => alive && setItems(l), () => alive && setFailed(true));
     return () => { alive = false; };
   }, [tick]);
 
@@ -50,7 +51,11 @@ function ReviewInner() {
           </div>
         )}
       </main>
-      {open && <Decide item={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); setTick((t) => t + 1); }} />}
+      {open && <Decide item={open} onClose={() => setOpen(null)} onDone={() => {                                                     // הוחלט → יורד מהרשימה מיד
+        const left = (items ?? []).filter((i) => i.id !== open.id);
+        keep('review', left); drop('lib:'); drop('counts');
+        setItems(left); setOpen(null); setTick((t) => t + 1);
+      }} />}
     </>
   );
 }

@@ -1,8 +1,8 @@
 // מפת המסכים של האפליקציה: איזו כתובת פותחת איזה מסך.
-import { lazy, Suspense, type ComponentType } from 'react'; // טעינת מסכים רק כשצריך (פתיחה מהירה)
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'; // טעינת מסכים רק כשצריך (פתיחה מהירה)
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'; // ניתוב לפי # (עובד ב-GitHub Pages בלי הגדרות)
 import Home from './pages/Home';                                 // הבית נטען מיד – הוא המסך הראשון
-import { AuthProvider } from './lib/auth';                       // מי מחובר (קהל / נחמי / עורך)
+import { AuthProvider, useAuth } from './lib/auth';                       // מי מחובר (קהל / נחמי / עורך)
 import { LinkNotice } from './components/LinkNotice';           // הודעה כשקישור כניסה ישן
 import { LoadBoundary } from './components/LoadFailed';         // מסך שלא נטען → הודעה עם רענון (לא מסך ריק)
 
@@ -41,11 +41,25 @@ const Shabbat = page(() => import('./pages/admin/Shabbat'));    // זמני שב
 const Team = page(() => import('./pages/admin/Team'));          // צוות + קישורי כניסה בוואטסאפ
 const Help = page(() => import('./pages/admin/Help'));          // "איך זה עובד" – הסבר לצוות
 
+// מכינים מראש ברקע (אחרי שהבית כבר מוצג) את המסכים הבאים, כדי שלחיצה תפתח אותם מיד.
+function WarmUp() {
+  const { role } = useAuth();                                    // קהל / עורך / נחמי
+  useEffect(() => {
+    const t = setTimeout(() => {                                 // לא מתחרה בפתיחה עצמה
+      Promise.all([import('./pages/CornerPage'), import('./pages/ItemPage'), ...(role ? [import('./lib/warm').then((m) => m.warm(role))] : [])])
+        .catch(() => {});                                        // אין רשת – ייטען בלחיצה, כרגיל
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [role]);
+  return null;                                                   // לא מציג כלום
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <HashRouter>
         <LinkNotice />
+        <WarmUp />
         <LoadBoundary>                                            {/* אם טעינת מסך נכשלה – הודעה ברורה במקום מסך ריק */}
         <Suspense fallback={<p className="note">טוען…</p>}>       {/* מה מוצג בשבריר השנייה של הטעינה */}
           <Routes>
