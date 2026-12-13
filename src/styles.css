@@ -290,3 +290,6 @@ div.viewer[aria-busy] { background-position: center; background-repeat: no-repea
 .corner { position: relative; }                                           /* מקום לנקודה */
 .corner .dot { position: absolute; top: 8px; inset-inline-end: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); } /* יש חדש בפינה */
 ul.plain { list-style: none; padding: 0; margin: 0; } ul.plain li { padding: 8px 0; border-bottom: 1px solid #ffffff10; } /* רשימת "מה חדש" בסיכום השבועי */
+.like.on { border-color: var(--gold-soft); color: var(--gold-soft); } /* סימנתי לב */
+.missing { margin: 14px 0; padding: 16px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--gold-soft); } /* "חסרים לקוחות" */
+.missing p { margin: 8px 0 12px; }

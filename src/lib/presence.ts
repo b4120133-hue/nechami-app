@@ -11,6 +11,7 @@ function stored(store: Storage, key: string): string {            // קוד שמ
   try { const v = store.getItem(key) || crypto.randomUUID(); store.setItem(key, v); return v; }
   catch { return crypto.randomUUID(); }                           // זיכרון חסום → רק לביקור הזה
 }
+export const visitorId = () => (visitor ||= stored(localStorage, 'nm2:visitor')); // הקוד של הטלפון הזה (גם ללבבות)
 function pause() { if (since) { total += Date.now() - since; since = 0; } } // עוצרים את השעון
 function send() {                                                 // מדווחים כמה זמן עד עכשיו
   if (!countable()) return;                                       // בינתיים נכנסו כצוות → מפסיקים
@@ -21,7 +22,7 @@ function send() {                                                 // מדווח�
 
 export function startPresence() {
   if (!countable() || location.hash.startsWith('#/go')) return;   // צוות / אתר בדיקה / מעבר לוואטסאפ – לא נספר
-  visitor = stored(localStorage, 'nm2:visitor');
+  visitorId();
   visit = stored(sessionStorage, 'nm2:visit');
   try { total = Number(sessionStorage.getItem('nm2:vs')) || 0; } catch { /* מתחילים מ-0 */ }
   if (!document.hidden) since = Date.now();

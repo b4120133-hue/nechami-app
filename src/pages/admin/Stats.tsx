@@ -4,6 +4,8 @@ import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
 import { howLong, listItems, stats, visitStats, type VisitStats } from '../../lib/admin';
 import type { Item } from '../../lib/types';
+import { likeCounts } from '../../lib/likes';                          // ❤️
+import { useCached } from '../../lib/cache';
 import { fresh, recall } from '../../lib/memory';                      // מה שכבר נטען – מיד
 import { LoadFailed } from '../../components/LoadFailed';              // הודעת "לא הצלחנו לטעון"
 
@@ -15,6 +17,8 @@ function StatsInner() {
   const [s, setS] = useState<Awaited<ReturnType<typeof stats>> | null>(() => recall<Awaited<ReturnType<typeof stats>>>('stats') ?? null); // הנתונים
   const [items, setItems] = useState<Item[]>(() => recall<Item[]>('statItems') ?? []);                          // לשמות הפריטים
   const [v, setV] = useState<VisitStats | null>(() => recall<VisitStats>('visitStats') ?? null);                      // אנשים שונים וזמן שהייה
+  const likes = useCached('likes', likeCounts);                             // כמה לבבות לכל פריט
+  const loved = Object.entries(likes.data ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 10); // הכי אהובים
   const [failed, setFailed] = useState(false);                             // העדכון האחרון נכשל?
   const [tick, setTick] = useState(0);                                     // "לנסות שוב"
   useEffect(() => {
@@ -67,6 +71,11 @@ function StatsInner() {
               <ol className="top">{top.map(([id, n]) => (
                 <li key={id}><span>{items.find((i) => i.id === id)?.title ?? 'פריט'}</span><b>{n.toLocaleString('he-IL')}</b></li>))}</ol>
             )}
+            {!!loved.length && <>
+              <h2 className="section-title">❤️ הכי אהובים</h2>
+              <ol className="top">{loved.map(([id, n]) => (
+                <li key={id}><span>{items.find((i) => i.id === id)?.title ?? 'פריט'}</span><b>{n.toLocaleString('he-IL')}</b></li>))}</ol>
+            </>}
             <p className="note small">כל פתיחה של האפליקציה נספרת פעם אחת בביקור, וכל צפייה בפריט נספרת פעם אחת בביקור. צוות מחובר לא נספר.</p>
           </>
         )}

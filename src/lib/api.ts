@@ -92,7 +92,8 @@ export async function sendRequest(r: {                                      // �
   if (error) throw new Error(/יותר מדי|כבר נשלחה/.test(error.message) ? error.message : 'השליחה לא הצליחה – בדקו את מספר הטלפון ונסו שוב'); // הודעה ברורה (גם "כבר נשלחה")
 }
 
-export const countable = () => location.hostname === 'b4120133-hue.github.io' && !hasStoredSession(); // סופרים רק קהל, ורק באתר האמיתי (לא צוות, לא אתר הבדיקה)
+export const REAL_HOST = () => location.hostname === 'b4120133-hue.github.io'; // האתר האמיתי (לא מחשב / אתר בדיקה)
+export const countable = () => REAL_HOST() && !hasStoredSession(); // סופרים רק קהל, ורק באתר האמיתי (לא צוות, לא אתר הבדיקה)
 
 const seen = new Set<string>();                                             // מה כבר נספר בביקור הזה
 export function track(itemId?: string) {                                    // "נכנסו לאפליקציה" / "צפו בפריט"

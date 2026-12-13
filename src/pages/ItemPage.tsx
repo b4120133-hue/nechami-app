@@ -5,6 +5,7 @@ import { peekItem, useCached } from '../lib/cache';                       // ט�
 import { getItem, track } from '../lib/api';                    // קריאה למסד + ספירת צפייה
 import { useEffect, useMemo } from 'react';                              // פעולה כשהמסך נפתח
 import { MediaView } from '../components/MediaView';           // הסרטון / התמונה / ה-PDF
+import { LikeButton } from '../components/LikeButton';         // ❤️ אהבתי
 import { SaveToPhone } from '../components/SaveToPhone';       // "לשמור בטלפון" – רק כשנחמי התירה
 
 import type { Item } from '../lib/types';                       // תיאור פריט
@@ -39,7 +40,8 @@ export default function ItemPage() {
           <a className="btn wide" style={{ marginTop: 14 }} href={item.url} target="_blank" rel="noopener">לפתיחת הקישור</a> // קישור חיצוני
         )}
         <SaveToPhone item={item} />                               {/* מופיע רק אם מותר להוריד */}
-        <button className="btn ghost wide" style={{ marginTop: 16 }} onClick={share}>💬 לשתף לחברה</button> {/* שיתוף */}
+        <LikeButton key={id} id={id} />                           {/* לב – גם בלי התחברות */}
+        <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={share}>💬 לשתף לחברה</button> {/* שיתוף */}
       </main>
     </>
   );

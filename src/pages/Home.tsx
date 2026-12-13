@@ -1,10 +1,11 @@
 // מסך הבית: חיפוש, "חדש השבוע", וכל הפינות – הכול במסך אחד, בלי מסכי ביניים.
-import { useMemo, useState } from 'react';                       // כלים של React
+import { lazy, Suspense, useMemo, useState } from 'react';                       // כלים של React
 import { Link } from 'react-router-dom';                         // קישורים בין מסכים
 import { TopBar } from '../components/TopBar';                   // הפס העליון
 import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסי פריטים
 import { useCached } from '../lib/cache';                        // טעינה מהירה עם זיכרון
 import { getCorners, getNewItems, searchItems } from '../lib/api'; // קריאות למסד
+import { useAuth } from '../lib/auth';                           // מי מחובר
 import { useDebounced } from '../lib/useDebounced';              // מחכה שיסיימו להקליד
 import { InstallButton } from '../components/InstallButton';     // "📲 להוריד לטלפון"
 import { PushButton } from '../components/PushButton';           // "🔔 לקבל התראה"
@@ -12,7 +13,10 @@ import { VideoOfDay } from '../components/VideoOfDay';           // "🎬 סרט
 import { isNew } from '../lib/media';                            // האם פריט חדש (מאז הביקור הקודם)
 import { previousVisit } from '../lib/visits';                   // מתי היה הביקור הקודם
 
+const MissingClients = lazy(() => import('../components/MissingClients')); // השלמת לקוחות – רק לצוות מורשה, הקהל לא מוריד את זה
+
 export default function Home() {
+  const { canCrm, asPublic } = useAuth();                         // מורשה ללקוחות?
   const corners = useCached('corners', getCorners);              // הפינות (מוצגות מיד מהזיכרון)
   const fresh = useCached('new', () => getNewItems(12));          // 12 הפריטים החדשים
   const [q, setQ] = useState('');                                 // מה שהוקלד בחיפוש
@@ -53,6 +57,7 @@ export default function Home() {
           </section>
         ) : (                                                     // ----- מצב רגיל -----
           <>
+            {canCrm && !asPublic && <Suspense fallback={null}><MissingClients /></Suspense>} {/* חסרים לקוחות? מבקשים */}
             <InstallButton />                                     {/* התקנה כאפליקציה – לכל מי שנכנס */}
             {(fresh.data?.length ?? 0) > 0 && (                   // "חדש השבוע" – רק אם יש משהו
               <section>
