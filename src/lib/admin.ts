@@ -9,6 +9,8 @@ const F = 'id,corner_id,title,kind,body,url,drive_file_id,storage_path,mime,thum
 
 const myId = async () => (await supabase.auth.getSession()).data.session?.user.id; // מי אני – מהטלפון, בלי לשאול את השרת (המסד בודק ממילא)
 
+export const IN_LIBRARY: ItemStatus[] = ['draft', 'pending_review', 'changes_requested', 'published']; // "הכול" בספרייה – בלי מה שהוסר (הוא בלשונית "הוסר")
+
 export async function listItems(o: { status?: ItemStatus[]; mine?: string; q?: string; limit?: number } = {}): Promise<Item[]> { // רשימת פריטים לספרייה
   let r = supabase.from('items').select(F).order('updated_at', { ascending: false }).limit(o.limit ?? 200); // החדשים קודם
   if (o.status?.length) r = r.in('status', o.status);                     // סינון לפי שלב
@@ -22,7 +24,7 @@ export async function listItems(o: { status?: ItemStatus[]; mine?: string; q?: s
 }
 
 export async function cornerStock(cornerIds: string[]): Promise<Item[]> { // מה ששמור בספרייה לפינה, ועוד לא בקהילה
-  const { data, error } = await supabase.from('items').select(F).in('corner_id', cornerIds).in('status', ['draft', 'pending_review', 'changes_requested']).order('updated_at', { ascending: false }).limit(400);
+  const { data, error } = await supabase.from('items').select(F).in('corner_id', cornerIds).in('status', ['draft', 'pending_review']).order('updated_at', { ascending: false }).limit(400);
   if (error) throw error;
   return (data ?? []) as Item[];
 }

@@ -1,5 +1,5 @@
 // צוות: מביא מראש את קוד המסכים ואת הנתונים שלהם, כך שכל כפתור בתפריט נפתח בלי "טוען…".
-import { listItems, listRequests } from './admin';                // הנתונים
+import { IN_LIBRARY, listItems, listRequests } from './admin';                // הנתונים
 import { fresh, recall } from './memory';                         // איפה שומרים
 
 export async function warm(role: 'admin' | 'editor') {
@@ -8,7 +8,7 @@ export async function warm(role: 'admin' | 'editor') {
   await Promise.all(code);
   if (role !== 'admin') return;                                  // עורך רואה רק את שלו – נטען במסך
   await Promise.all([                                            // מה שעוד לא נטען
-    recall('lib:0:') ?? fresh('lib:0:', () => listItems()),       // הספרייה
+    recall('lib:0:') ?? fresh('lib:0:', () => listItems({ status: IN_LIBRARY })),       // הספרייה
     recall('review') ?? fresh('review', () => listItems({ status: ['pending_review'] })), // מחכה לאישור
     recall('req:new') ?? fresh('req:new', () => listRequests('new')), // בקשות חדשות
   ]);

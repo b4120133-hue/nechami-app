@@ -8,7 +8,7 @@ import { StaffOnly } from '../../components/StaffOnly';
 import { useAuth } from '../../lib/auth';
 import { dropItem, useCached } from '../../lib/cache';
 import { getCorners } from '../../lib/api';
-import { lastNotes, listItems, publishItem, scheduleItems, unpublishItem } from '../../lib/admin';
+import { IN_LIBRARY, lastNotes, listItems, publishItem, scheduleItems, unpublishItem } from '../../lib/admin';
 import { byMonth, dayOf, isPinned, matches, monthName } from '../../lib/months';          // חיפוש לפי חודש
 import { planByTitle, when } from '../../lib/schedule';                   // תזמון לפי התאריך שבשם
 import { addDay, ilToday } from '../../lib/weather';                      // היום בישראל
@@ -22,17 +22,17 @@ import type { Item, ItemStatus } from '../../lib/types';
 const Edit = lazy(() => import('../../components/EditItem'));             // חלון העריכה
 
 const TABS: [string, ItemStatus[]][] = [                                    // לשוניות סינון
-  ['הכול', []], ['בקהילה', ['published']], ['מחכה', ['pending_review']], ['לתיקון', ['changes_requested']],
-  ['בספרייה בלבד', ['draft']], ['הורד', ['archived']],
+  ['הכול', IN_LIBRARY], ['בקהילה', ['published']], ['מחכה', ['pending_review']], ['לתיקון', ['changes_requested']],
+  ['בספרייה בלבד', ['draft']], ['הוסר', ['archived']],
 ];
 const STATUS_LABEL: Record<ItemStatus, string> = {                  // שם השלב בעברית
-  published: 'בקהילה', pending_review: 'מחכה לאישור', changes_requested: 'הוחזר לתיקון', draft: 'בספרייה', archived: 'הורד מהקהילה',
+  published: 'בקהילה', pending_review: 'מחכה לאישור', changes_requested: 'הוחזר לתיקון', draft: 'בספרייה', archived: 'הוסר מהקהילה',
 };
 
-const inTab = (i: Item, tab: number) => !TABS[tab][1].length || TABS[tab][1].includes(i.status); // שייך ללשונית?
+const inTab = (i: Item, tab: number) => TABS[tab][1].includes(i.status); // שייך ללשונית?
 function quick(tab: number, term: string): Item[] | undefined {             // מה שאפשר להציג מיד, עד שהמסד עונה
   return recall<Item[]>(`lib:${tab}:${term}`)                              // בדיוק הסינון הזה כבר נטען
-    ?? recall<Item[]>('lib:0:')?.filter((i) => inTab(i, tab) && (term.trim().length < 2 || matches(i.title, term))); // או מתוך הרשימה המלאה
+    ?? (TABS[tab][1].includes('archived') ? undefined : recall<Item[]>('lib:0:')?.filter((i) => inTab(i, tab) && (term.trim().length < 2 || matches(i.title, term)))); // או מתוך הרשימה המלאה
 }
 
 export default function Library() {

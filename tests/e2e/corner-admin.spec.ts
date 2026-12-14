@@ -122,3 +122,11 @@ test('קהל בפינה: בלי כפתורי ניהול, והקוד שלהם ל�
   await expect(page.locator('.tools, .add')).toHaveCount(0);
   expect(files.filter((f) => /CardTools|CornerStock|lib\/admin/.test(f))).toEqual([]);
 });
+
+test('ספרייה: מה שהוסר לא מופיע ב"הכול" – רק בלשונית "הוסר"', async ({ page }) => {
+  await admin(page, { items: [item(1, { title: 'מתכון טוב' }), item(2, { title: 'מתכון שהוסר', status: 'archived' })] });
+  await page.goto('#/admin/library?q=מתכון');
+  await expect(page.locator('.row b')).toHaveText(['מתכון טוב']);
+  await page.getByRole('button', { name: 'הוסר', exact: true }).click();
+  await expect(page.locator('.row b')).toHaveText(['מתכון שהוסר']);
+});
