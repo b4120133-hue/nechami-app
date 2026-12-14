@@ -21,6 +21,12 @@ export async function listItems(o: { status?: ItemStatus[]; mine?: string; q?: s
   return q ? rows.filter((i) => matches(i.title, q)) : rows;               // וכאן – מדויק
 }
 
+export async function cornerStock(cornerIds: string[]): Promise<Item[]> { // מה ששמור בספרייה לפינה, ועוד לא בקהילה
+  const { data, error } = await supabase.from('items').select(F).in('corner_id', cornerIds).in('status', ['draft', 'pending_review', 'changes_requested']).order('updated_at', { ascending: false }).limit(400);
+  if (error) throw error;
+  return (data ?? []) as Item[];
+}
+
 export async function fullItem(id: string): Promise<Item | null> {         // פריט אחד עם כל השדות (לניהול)
   const { data, error } = await supabase.from('items').select(F).eq('id', id).maybeSingle();
   if (error) throw error;

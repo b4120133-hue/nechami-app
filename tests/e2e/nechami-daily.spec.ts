@@ -128,6 +128,7 @@ test('קישור: רק כתובת רגילה; נשמר בהעלאה ומוצג �
   await page.goto('#/admin/upload');
   await page.getByLabel('שם', { exact: true }).fill('ג׳וניורס');
   await page.getByLabel(/לאיזו פינה/).selectOption('c-3');
+  await page.getByText(/^עוד אפשרויות/).click();                              // מה שלא חובה – סגור
   await page.getByLabel(/^קישור/).fill('javascript:alert(1)');
   await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();
   await expect(page.getByRole('alert')).toContainText('הקישור לא תקין'); expect(hits.filter((h) => h.path === 'items')).toEqual([]);

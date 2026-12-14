@@ -30,7 +30,7 @@ function UploadInner() {
   const [at, setAt] = useState('');                                        // מתי שיעלה לבד
   const [file, setFile] = useState<File | null>(draft?.file ?? null);                     // הקובץ שנבחר
   const [title, setTitle] = useState(draft?.title ?? draft?.file?.name.replace(/\.[^.]{1,5}$/, '').replace(/[_-]+/g, ' ') ?? ''); // שם
-  const [picked, setCorner] = useState<string | null>(null);               // פינה שנבחרה
+  const [picked, setCorner] = useState<string | null>(draft?.cornerId ?? null); // פינה שנבחרה (או הפינה שממנה הגיעו)
   const corner = picked ?? corners.data?.find((c) => c.title === draft?.corner)?.id ?? ''; // או הפינה שמתאימה לבקשה
   const [until, setUntil] = useState(draft?.until ?? '');                  // עד תאריך (לפרסום בתשלום)
   const [body, setBody] = useState(draft?.body ?? '');                     // טקסט (למתכון/הסבר)
@@ -120,11 +120,14 @@ function UploadInner() {
         {isCoupon && <label className="field">שם החנות<input value={store} onChange={(e) => setStore(e.target.value)} maxLength={60} /></label>}
         {isCoupon && <label className="field">מה ההנחה<input value={deal} onChange={(e) => setDeal(e.target.value)} placeholder="10% על הכול" maxLength={60} /></label>}
         {isCoupon && <label className="field">קוד הקופון (הקהל מעתיק אותו בלחיצה)<input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoCapitalize="off" /></label>}
-        <label className="field">{isCoupon ? 'קישור לחנות (לא חובה)' : 'קישור (לא חובה)'}<input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" maxLength={1000} /></label>
-        <label className="field">טקסט (לא חובה)<textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={isCoupon ? 'תנאים, למי זה מתאים…' : 'מתכון, הסבר, פרטי קשר…'} maxLength={5000} /></label>
-        <label className="field">{isCoupon ? 'בתוקף עד (אחרי התאריך הוא יורד לבד)' : 'פרסום בתשלום? עד מתי להציג (לא חובה)'}<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
-        {role === 'admin' && <label className="field">שיעלה לבד ביום ובשעה (לא חובה)<input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></label>}
-        {role === 'admin' && at && <p className="note small">בשבת ובחג לא עולה כלום. מה שתוזמן לאז יעלה אחרי צאת השבת או החג. <button type="button" className="link" onClick={() => setAt('')}>לבטל את התזמון</button></p>}
+        <details className="help-sec more" open={isCoupon || !!draft?.body || !!draft?.until || (!!draft && !draft.file) || undefined}> {/* מה שלא חובה – סגור, שהטופס יהיה קצר */}
+          <summary>{isCoupon ? 'קישור, תנאים ותוקף' : 'עוד אפשרויות: טקסט, קישור, תאריכים'}</summary>
+          <label className="field">{isCoupon ? 'קישור לחנות (לא חובה)' : 'קישור (לא חובה)'}<input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" maxLength={1000} /></label>
+          <label className="field">טקסט (לא חובה)<textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={isCoupon ? 'תנאים, למי זה מתאים…' : 'מתכון, הסבר, פרטי קשר…'} maxLength={5000} /></label>
+          <label className="field">{isCoupon ? 'בתוקף עד (אחרי התאריך הוא יורד לבד)' : 'פרסום בתשלום? עד מתי להציג (לא חובה)'}<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+          {role === 'admin' && <label className="field">שיעלה לבד ביום ובשעה (לא חובה)<input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></label>}
+          {role === 'admin' && at && <p className="note small">בשבת ובחג לא עולה כלום. מה שתוזמן לאז יעלה אחרי צאת השבת או החג. <button type="button" className="link" onClick={() => setAt('')}>לבטל את התזמון</button></p>}
+        </details>
         {corners.error && <p className="err" role="alert">לא הצלחנו לטעון את רשימת הפינות. בדקו שיש אינטרנט ונסו שוב</p>}
         {pct !== null && <div className="progress" role="progressbar" aria-label="העלאה" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct * 100)}><i style={{ width: `${Math.round(pct * 100)}%` }} /><span>{Math.round(pct * 100)}%</span></div>} {/* פס התקדמות שקורא מסך מבין */}
         {msg && <p className="err" role="alert">{msg}</p>}               {/* שגיאה מוכרזת */}

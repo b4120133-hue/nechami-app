@@ -48,13 +48,13 @@ async function admin(page: Page, o: { items?: Item[]; requests?: object[]; crm?:
 }
 const REQ = { id: id(90), kind: 'yad2_paid', name: 'שרה', phone: '0501234567', data: { graphics: 'without', text: 'עגלה כמו חדשה, 900 שקל' }, photo_path: 'req/a.jpg', for_shabbat: null, status: 'new', created_at: '2026-12-12T10:00:00Z' };
 
-test('מנהלת: "להוריד מהקהילה" על הפריט עצמו, באישור, ואפשר להחזיר', async ({ page }) => {
+test('מנהלת: "להסיר מהקהילה" על הפריט עצמו, באישור, ואפשר להחזיר', async ({ page }) => {
   const hits = await admin(page, { items: [item(1, { status: 'published', published_at: '2026-12-10T10:00:00Z' })] });
   await page.goto(`#/i/${id(1)}`);
-  await page.getByRole('button', { name: 'להוריד מהקהילה' }).click();
+  await page.getByRole('button', { name: 'להסיר מהקהילה' }).click();
   expect(hits.filter((h) => h.path === 'items')).toEqual([]);                  // עוד לא ירד – קודם שואלים
-  await page.getByRole('button', { name: 'כן, להוריד' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'ירד מהקהילה' })).toBeVisible();
+  await page.getByRole('button', { name: 'כן, להסיר' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'הוסר מהקהילה' })).toBeVisible();
   expect(hits.find((h) => h.path === 'items')?.body).toMatchObject({ status: 'archived' });
   await page.getByRole('button', { name: 'להחזיר לקהילה' }).click();
   await expect(page.getByText('חזר לקהילה ✓')).toBeVisible();
@@ -66,10 +66,10 @@ test('ספרייה: "בקהילה" היא רשימה אחת, ומורידים י
   await page.getByRole('button', { name: 'בקהילה', exact: true }).click();
   await expect(page.locator('.folders')).toHaveCount(0);                       // בלי לחפש בתיקיות
   await expect(page.locator('.row b')).toHaveText(['סרטון באוויר']);
-  await page.getByRole('button', { name: 'להוריד מהקהילה: סרטון באוויר' }).click();
+  await page.getByRole('button', { name: 'להסיר מהקהילה: סרטון באוויר' }).click();
   expect(hits.filter((h) => h.path === 'items')).toEqual([]);                  // קודם שואלים
-  await page.getByRole('button', { name: 'כן, להוריד' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'ירד מהקהילה' })).toBeVisible();
+  await page.getByRole('button', { name: 'כן, להסיר' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'הוסר מהקהילה' })).toBeVisible();
   expect(hits.find((h) => h.path === 'items')?.body).toMatchObject({ status: 'archived' });
   await page.getByRole('button', { name: /להחזיר לקהילה/ }).click();
   await expect(page.getByText(/חזר לקהילה ✓/)).toBeVisible();
@@ -81,7 +81,7 @@ test('קהל: אין כפתורי ניהול, והקוד שלהם לא יורד'
   page.on('request', (r) => files.push(r.url()));
   await page.goto(`#/i/${it.id}`);
   await expect(page.getByRole('button', { name: /אהבתי/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'להוריד מהקהילה' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'להסיר מהקהילה' })).toHaveCount(0);
   expect(files.filter((f) => /ItemAdmin|EditItem/.test(f))).toEqual([]);
 });
 
@@ -149,6 +149,7 @@ test('טקסט בלבד: מתפרסם בלי קובץ', async ({ page }) => {
   await page.getByLabel('לאיזו פינה?').selectOption('c-1');
   await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();
   await expect(page.getByRole('alert')).toContainText('צריך קובץ, טקסט או קישור');
+  await page.getByText(/^עוד אפשרויות/).click();
   await page.getByLabel(/^טקסט/).fill('שלום לכולן');
   await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();
   await expect(page.getByText('עלה לקהילה ✓')).toBeVisible();

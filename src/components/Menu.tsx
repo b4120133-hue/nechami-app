@@ -55,14 +55,15 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <L onClose={onClose} to="/admin/upload" ico="⬆️">להעלות</L>
             <L onClose={onClose} to="/admin/library" ico="📚">ספרייה</L>
             <L onClose={onClose} to="/admin/requests" ico="📨" n={counts.requests}>בקשות מהקהל</L>
-            <L onClose={onClose} to="/admin/stats" ico="📊">כמה נכנסו</L>
-            <L onClose={onClose} to="/admin/weekly" ico="🗓️">סיכום שבועי</L>
-            <L onClose={onClose} to="/admin/shabbat" ico="🕯️">זמני שבת לסטטוס</L>
-            <L onClose={onClose} to="/admin/wa-link" ico="📲">קישור לסטטוס</L>
-            <L onClose={onClose} to="/admin/team" ico="👥">צוות</L>
-            <A href={STUDIO_URL} ico="🎬">סטודיו עריכה</A>
-            <A href={CRM_URL} ico="💼">לקוחות</A>
-            <L onClose={onClose} to="/admin/help" ico="❓">איך זה עובד</L>  {/* הסבר קצר על כל מסך */}
+            <details className="m-more"><summary className="m-item"><span aria-hidden>➕</span>עוד</summary> {/* מה שלא צריך כל יום */}
+              <L onClose={onClose} to="/admin/stats" ico="📊">כמה נכנסו</L>
+              <L onClose={onClose} to="/admin/weekly" ico="🗓️">סיכום שבועי</L>
+              <L onClose={onClose} to="/admin/shabbat" ico="🕯️">זמני שבת לסטטוס</L>
+              <L onClose={onClose} to="/admin/wa-link" ico="📲">קישור לסטטוס</L>
+              <L onClose={onClose} to="/admin/team" ico="👥">צוות</L>
+              <A href={STUDIO_URL} ico="🎬">סטודיו עריכה</A>
+              <A href={CRM_URL} ico="💼">לקוחות</A>
+            </details>
           </section>
         )}
         {staffView && role === 'editor' && (                              // ----- עורך (יודי / סביון) -----
@@ -75,7 +76,6 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             {canCrm && <A href={CRM_URL} ico="💼">לקוחות</A>}
             <L onClose={onClose} to="/admin/team" ico="👥">צוות וקישורי כניסה</L>
             <A href={STUDIO_URL} ico="🎬">סטודיו עריכה</A>
-            <L onClose={onClose} to="/admin/help" ico="❓">איך זה עובד</L>  {/* הסבר קצר לעורכים */}
           </section>
         )}
         {role && (                                                         // מתג "לראות כמו הקהל"

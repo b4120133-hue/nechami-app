@@ -44,7 +44,6 @@ const WaLink = page(() => import('./pages/admin/WaLink'));      // קישור ל
 const DailyPoster = page(() => import('./pages/admin/DailyPoster')); // מזג אוויר – דף יומי
 const Shabbat = page(() => import('./pages/admin/Shabbat'));    // זמני שבת – פוסטר לסטטוס (צוות)
 const Team = page(() => import('./pages/admin/Team'));          // צוות + קישורי כניסה בוואטסאפ
-const Help = page(() => import('./pages/admin/Help'));          // "איך זה עובד" – הסבר לצוות
 
 // מכינים מראש ברקע (אחרי שהבית כבר מוצג) את המסכים הבאים, כדי שלחיצה תפתח אותם מיד.
 function WarmUp() {
@@ -91,7 +90,6 @@ export default function App() {
             <Route path="/admin/shabbat" element={<Shabbat />} />    {/* זמני שבת */}
             <Route path="/admin/weather" element={<DailyPoster />} /> {/* מזג אוויר */}
             <Route path="/admin/team" element={<Team />} />          {/* צוות */}
-            <Route path="/admin/help" element={<Help />} />          {/* איך זה עובד (בתוכו StaffOnly) */}
             <Route path="*" element={<Navigate to="/" replace />} /> {/* כל כתובת אחרת → בית */}
           </Routes>
         </Suspense>

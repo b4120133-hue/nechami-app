@@ -6,7 +6,7 @@ import type { PublicRequest } from './types';
 const CORNER: Partial<Record<RequestKind, string>> = {           // לאיזו פינה זה שייך (לפי שם הפינה)
   business_ad: 'פרסומים והמלצות', yad2_paid: 'מכירות יד 2', yad2_free: 'מכירות יד 2', shidduch: 'שידוכים', lost: 'השבת אבידה', found: 'השבת אבידה',
 };
-export interface Draft { file?: File; title?: string; body?: string; until?: string; corner?: string; requestId?: string } // מה שמסך ההעלאה מקבל מוכן
+export interface Draft { file?: File; title?: string; body?: string; until?: string; corner?: string; cornerId?: string; requestId?: string } // מה שמסך ההעלאה מקבל מוכן
 export const canPublish = (r: PublicRequest) => !!CORNER[r.kind as RequestKind]; // ערכות שבת והתנדבות – לא מתפרסמות
 export const isPaid = (r: PublicRequest) => r.kind === 'business_ad' || r.kind === 'yad2_paid'; // בתשלום → יכול להיות לקוח
 

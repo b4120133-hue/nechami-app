@@ -43,6 +43,7 @@ test('מנהלת: "לשמור בטלפון" ו"להכין לסטטוס" על ה�
   await open(page, 'admin');
   await expect(page.locator('video.viewer')).not.toHaveAttribute('controlslist', /nodownload/);
   await expect(page.getByRole('button', { name: /להכין לסטטוס/ })).toBeVisible();
-  await page.getByRole('button', { name: /לשמור בטלפון/ }).click();          // לחיצה 1: מורידים
-  await expect(page.getByRole('button', { name: /לשמור עכשיו/ })).toBeVisible(); // לחיצה 2 מוכנה
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /לשמור בטלפון/ }).click()]); // לחיצה אחת, והקובץ נשמר
+  expect(file.suggestedFilename()).toBe('סרטון בדיקה.mp4');
+  await expect(page.getByText(/נשמר ✓/)).toBeVisible();
 });

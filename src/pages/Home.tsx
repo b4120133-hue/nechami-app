@@ -57,6 +57,7 @@ export default function Home() {
             ) : (
               <p className="note">{results.loading ? 'מחפש…' : 'לא נמצא. נסו מילה אחרת'}</p>              // אין תוצאות
             )}
+            {role === 'admin' && !asPublic && <Link to={`/admin/library?q=${encodeURIComponent(term.trim())}`} className="btn ghost wide" style={{ marginTop: 14 }}>📚 לחפש גם במה שעוד לא בקהילה</Link>} {/* הנהלה */}
           </section>
         ) : (                                                     // ----- מצב רגיל -----
           <>

@@ -1,14 +1,20 @@
 // מסך פינה: פינות-משנה (אם יש) וגלריית הפריטים, בעמודים של 24.
-import { useState } from 'react';                               // כלים של React
-import { Link, useParams } from 'react-router-dom';             // קריאת מזהה הפינה מהכתובת
+import { lazy, Suspense, useState, type ChangeEvent } from 'react'; // כלים של React
+import { Link, useNavigate, useParams } from 'react-router-dom';             // קריאת מזהה הפינה מהכתובת
 import { TopBar } from '../components/TopBar';                  // הפס העליון
 import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסים
 import { useCached } from '../lib/cache';                       // טעינה מהירה
 import { CornerIcon } from '../components/CornerIcon';           // אייקון, או התמונה של נחמית
 import { Coupon } from '../components/Coupon';                  // קופון מסודר
+import { useAuth } from '../lib/auth';                          // הנהלה?
+import { keep } from '../lib/memory';                           // הקובץ שנבחר עובר למסך ההעלאה
+import type { Draft } from '../lib/from-request';
 import { activeCoupons } from '../lib/coupon';                  // מה שנגמר קודם – ראשון
 import { getCornerItems, getCorners, getCoupons } from '../lib/api';        // קריאות למסד
 import type { Item } from '../lib/types';                       // תיאור פריט
+
+const CardTools = lazy(() => import('../components/CardTools'));     // הכפתורים מתחת לסרטון – הקהל לא מוריד אותם
+const CornerStock = lazy(() => import('../components/CornerStock')); // מה ששמור בספרייה לפינה הזו
 
 const PAGE = 24;                                                 // כמה פריטים בכל טעינה
 
@@ -21,6 +27,13 @@ function Corner({ id }: { id: string }) {
   const corners = useCached('corners', getCorners);              // כל הפינות (כבר בזיכרון מהבית)
   const corner = corners.data?.find((c) => c.id === id);         // הפינה הנוכחית
   const subs = (corners.data ?? []).filter((c) => c.parent_id === id); // פינות-משנה שלה
+
+  const { role, asPublic } = useAuth(), admin = role === 'admin' && !asPublic; // הנהלה: מנהלים ישר מתוך הפינה
+  const nav = useNavigate();
+  function upload(e?: ChangeEvent<HTMLInputElement>) {           // בחרו קובץ → מסך ההעלאה, כשהפינה כבר בחורה
+    const file = e?.target.files?.[0]; if (e && !file) return;   // ביטלו את הבחירה
+    keep<Draft>('draft', { file, cornerId: id }); nav('/admin/upload');
+  }
 
   const main = corner && !corner.parent_id ? corner.title : '';
   const links = main === 'נחמית' ? (corners.data ?? []).filter((c) => c.title === 'טיפים לבית' || c.title === 'מתכונים של נחמית') : []; // בתוך נחמית: גם הטיפים והמתכונים שלה
@@ -66,12 +79,17 @@ function Corner({ id }: { id: string }) {
           </nav>
         )}
 
-        {coupons.map((c) => <Coupon key={c.id} item={c} card />)}  {/* הקופונים */}
+        {admin && corner && (isCoupons                            /* הנהלה: להעלות ישר לפינה הזו */
+          ? <button className="btn wide" style={{ marginTop: 14 }} onClick={() => upload()}>⬆️ להוסיף קופון</button>
+          : <div className="add"><label className="btn wide">⬆️ להעלות לפינה הזו<input className="sr-only" type="file" accept="video/*,image/*,application/pdf" onChange={upload} /></label>
+              <button className="link" onClick={() => upload()}>או טקסט / קישור</button></div>)}
+
+        {coupons.map((c) => <div key={c.id}><Coupon item={c} card />{admin && <Suspense fallback={null}><CardTools item={c} /></Suspense>}</div>)}  {/* הקופונים */}
 
         {!first.data && first.loading ? (                         // טעינה ראשונה
           <div className="grid" style={{ marginTop: 14 }}>{Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}</div>
         ) : rest.length ? (
-          <div className="grid" style={{ marginTop: 14 }}>{rest.map((it) => <ItemCard key={it.id} item={it} />)}</div> // הגלריה
+          <div className="grid" style={{ marginTop: 14 }}>{rest.map((it) => admin ? <div key={it.id}><ItemCard item={it} /><Suspense fallback={null}><CardTools item={it} /></Suspense></div> : <ItemCard key={it.id} item={it} />)}</div> // הגלריה
         ) : !coupons.length && (
           <p className="note">עוד אין כאן תכנים. בקרוב 💛</p>     // פינה ריקה
         )}
@@ -82,6 +100,7 @@ function Corner({ id }: { id: string }) {
           </button>
         )}
         {moreErr && <p className="err" role="alert">לא הצלחנו לטעון עוד. בודקים שיש אינטרנט ולוחצים שוב</p>}
+        {admin && corner && <Suspense fallback={null}><CornerStock ids={[id, ...subs.map((s) => s.id)]} /></Suspense>} {/* מה שעוד לא בקהילה */}
       </main>
     </>
   );

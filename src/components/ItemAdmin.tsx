@@ -1,4 +1,4 @@
-// הכפתורים של נחמי על הפריט עצמו: לערוך, ולהוריד מהקהילה (עם "להחזיר" אם התחרטה).
+// הכפתורים של נחמי על הפריט עצמו: לערוך, ולהסיר מהקהילה (עם "להחזיר" אם התחרטה).
 import { useEffect, useState } from 'react';                      // כלים של React
 import EditItem from './EditItem';                               // חלון העריכה (אותו חלון כמו בספרייה)
 import { fullItem, publishItem, unpublishItem } from '../lib/admin'; // הפעולות
@@ -32,7 +32,7 @@ export default function ItemAdmin({ id, onChange }: { id: string; onChange: (pat
     try {
       const warn = down ? await unpublishItem(item!) : (await publishItem(item!), null);
       set({ status: down ? 'archived' : 'published' });
-      setMsg(warn ? { ok: false, text: warn } : { ok: true, text: down ? 'ירד מהקהילה ✓ הוא נשמר בספרייה' : 'חזר לקהילה ✓' });
+      setMsg(warn ? { ok: false, text: warn } : { ok: true, text: down ? 'הוסר מהקהילה ✓ הוא נשמר בספרייה' : 'חזר לקהילה ✓' });
     } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
     setBusy(false);
   }
@@ -43,12 +43,12 @@ export default function ItemAdmin({ id, onChange }: { id: string; onChange: (pat
       <SaveToPhone item={item} />
       <div style={{ height: 12 }} />
       {sure ? <>
-        <p className="note small">להוריד מהקהילה? הקהל יפסיק לראות את זה מיד.</p>
-        <div className="two"><button className="btn" onClick={() => act(true)}>כן, להוריד</button><button className="btn ghost" onClick={() => setSure(false)}>לא</button></div>
+        <p className="note small">להסיר מהקהילה? הקהל יפסיק לראות את זה מיד.</p>
+        <div className="two"><button className="btn" onClick={() => act(true)}>כן, להסיר</button><button className="btn ghost" onClick={() => setSure(false)}>לא</button></div>
       </> : (
         <div className="two">
           <button className="btn ghost" disabled={busy} onClick={() => setEdit(true)}>✏️ לערוך</button>
-          {item.status === 'published' ? <button className="btn ghost" disabled={busy} onClick={() => setSure(true)}>{busy ? 'רגע…' : 'להוריד מהקהילה'}</button>
+          {item.status === 'published' ? <button className="btn ghost" disabled={busy} onClick={() => setSure(true)}>{busy ? 'רגע…' : 'להסיר מהקהילה'}</button>
             : <button className="btn ghost" disabled={busy} onClick={() => act(false)}>{busy ? 'רגע…' : 'להחזיר לקהילה'}</button>}
         </div>)}
       {edit && <EditItem item={item} admin onClose={() => setEdit(false)} onSaved={(p) => { set(p); setEdit(false); setMsg({ ok: true, text: 'נשמר ✓' }); }} />}

@@ -88,12 +88,12 @@ function LibraryInner() {
     drop('lib:'); drop('review'); drop('today'); if (full) keep('lib:0:', full); // שאר הרשימות ייבנו ממנה
     setTick((t) => t + 1);
   }
-  async function move(it: Item, down: boolean) {                           // להוריד מהקהילה / להחזיר, ישר מהרשימה
+  async function move(it: Item, down: boolean) {                           // להסיר מהקהילה / להחזיר, ישר מהרשימה
     setWorking(it.id); setSure(null); setSaid(null); setUndo(null);
     try {
       const warn = down ? await unpublishItem(it) : (await publishItem(it), null);
       if (down) { dropItem(it.id); setUndo(it); }
-      setSaid(warn ? { ok: false, text: warn } : { ok: true, text: down ? `"${it.title}" ירד מהקהילה ✓ הוא נשמר בספרייה` : `"${it.title}" חזר לקהילה ✓` });
+      setSaid(warn ? { ok: false, text: warn } : { ok: true, text: down ? `"${it.title}" הוסר מהקהילה ✓ הוא נשמר בספרייה` : `"${it.title}" חזר לקהילה ✓` });
       patched(it.id, { status: down ? 'archived' : 'published' });
     } catch (e) { setSaid({ ok: false, text: (e as Error).message }); }
     setWorking(null);
@@ -139,8 +139,8 @@ function LibraryInner() {
             {notes[it.id] && <small className="fixnote">הערת נחמי: {notes[it.id]}</small>}</span>
         </button>
         {admin && it.status === 'published' && (sure === it.id ? (          /* להוריד ישר מכאן, עם שאלה אחת */
-          <div className="two row-act"><button className="btn" onClick={() => move(it, true)}>כן, להוריד</button><button className="btn ghost" onClick={() => setSure(null)}>לא</button></div>
-        ) : <button className="btn ghost wide row-act" disabled={working !== null} onClick={() => setSure(it.id)} aria-label={`להוריד מהקהילה: ${it.title}`}>{working === it.id ? 'רגע…' : 'להוריד מהקהילה'}</button>)}
+          <div className="two row-act"><button className="btn" onClick={() => move(it, true)}>כן, להסיר</button><button className="btn ghost" onClick={() => setSure(null)}>לא</button></div>
+        ) : <button className="btn ghost wide row-act" disabled={working !== null} onClick={() => setSure(it.id)} aria-label={`להסיר מהקהילה: ${it.title}`}>{working === it.id ? 'רגע…' : 'להסיר מהקהילה'}</button>)}
         </div>
       );
   };

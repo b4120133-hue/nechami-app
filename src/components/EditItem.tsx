@@ -88,7 +88,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
         {admin && <div className="two" style={{ marginTop: 10 }}>
           {item.status !== 'published'
             ? <button className="btn ghost" disabled={busy} onClick={() => save('published')}>לפרסם בקהילה</button>
-            : <button className="btn ghost" disabled={busy} onClick={() => save('archived')}>להוריד מהקהילה</button>}
+            : <button className="btn ghost" disabled={busy} onClick={() => save('archived')}>להסיר מהקהילה</button>}
           {item.status !== 'draft' && <button className="btn ghost" disabled={busy} onClick={() => save('draft')}>להחזיר לספרייה</button>}
         </div>}
       </div>
