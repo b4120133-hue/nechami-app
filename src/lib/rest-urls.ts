@@ -8,7 +8,8 @@ export function restUrl(table: string, q: Record<string, string>): string { // �
   return `${SUPABASE_URL}/rest/v1/${table}?${new URLSearchParams({ ...q, apikey: SUPABASE_KEY })}`; // המפתח בסוף
 }
 
+export const NEW_LIMIT = 40;                                     // כמה חדשים מביאים לבית (מחולקים לנחמית / מתכונים / שאר)
 export const HOME_URLS = {                                       // שתי הקריאות של מסך הבית – כתובת קבועה, אז אפשר להתחיל אותן עוד לפני שהקוד נטען
   corners: restUrl('corners', { select: '*', order: 'sort.asc' }),                                   // כל הפינות
-  fresh: restUrl('items', { select: ITEM_FIELDS, status: 'eq.published', order: 'published_at.desc', limit: '12' }), // 12 החדשים
+  fresh: restUrl('items', { select: ITEM_FIELDS, status: 'eq.published', order: 'published_at.desc', limit: String(NEW_LIMIT) }), // החדשים
 };

@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';                      // כלים של React
 import EditItem from './EditItem';                               // חלון העריכה (אותו חלון כמו בספרייה)
 import { fullItem, publishItem, unpublishItem } from '../lib/admin'; // הפעולות
+import { ShareStatus } from './ShareStatus';                     // לסטטוס
+import { SaveToPhone } from './SaveToPhone';                     // שמירה בטלפון – רק להנהלה
 import { prepareDrive } from '../lib/drive';                     // Google מוכן מראש (רק לפריט ישן)
 import { dropItem } from '../lib/cache';                         // להעלים מהרשימות
 import { drop } from '../lib/memory';
@@ -37,6 +39,9 @@ export default function ItemAdmin({ id, onChange }: { id: string; onChange: (pat
   return (
     <section aria-label="ניהול הפריט" style={{ marginTop: 14 }}>
       {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+      <ShareStatus item={item} />
+      <SaveToPhone item={item} />
+      <div style={{ height: 12 }} />
       {sure ? <>
         <p className="note small">להוריד מהקהילה? הקהל יפסיק לראות את זה מיד.</p>
         <div className="two"><button className="btn" onClick={() => act(true)}>כן, להוריד</button><button className="btn ghost" onClick={() => setSure(false)}>לא</button></div>

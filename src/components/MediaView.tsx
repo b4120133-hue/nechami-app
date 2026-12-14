@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';                        // כלים של React
 import { playerUrl, thumbUrl } from '../lib/media';                        // כתובות דרייב ותמונה ממוזערת
 import { mediaUrl } from '../lib/storage';                                 // קישור חתום לקובץ שלנו
+import { useAuth } from '../lib/auth';                                      // מי צופה
 import type { Item } from '../lib/types';                                  // תיאור פריט
 
 export function MediaView({ item, small = false }: { item: Item; small?: boolean }) {
@@ -10,7 +11,8 @@ export function MediaView({ item, small = false }: { item: Item; small?: boolean
   const [err, setErr] = useState<string | null>(null);                     // לא הצליח לקבל קישור
   const [tick, setTick] = useState(0);                                     // "לנסות שוב"
   const path = item.storage_path;                                          // איפה הקובץ אצלנו (אם בכלל)
-  const locked = !item.allow_download;                                     // נחמי לא התירה להוריד → בלי כפתורי הורדה ושמירה
+  const { role, asPublic } = useAuth();
+  const locked = role !== 'admin' || asPublic;                             // רק ההנהלה יכולה להוריד; לכל השאר – בלי כפתורי הורדה ושמירה
   const noSave = locked ? { onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(), draggable: false, // בלי "שמירת תמונה/סרטון בשם" בלחיצה ימנית / גרירה
     style: { WebkitTouchCallout: 'none', userSelect: 'none' } as React.CSSProperties } : {}; // בלי תפריט "שמירה" בלחיצה ארוכה בטלפון
 

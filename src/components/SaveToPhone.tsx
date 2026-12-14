@@ -1,4 +1,4 @@
-// "⬇️ לשמור בטלפון" – רק לפריט שנחמי התירה להוריד (allow_download). בלי היתר – הכפתור לא קיים בכלל.
+// "⬇️ לשמור בטלפון" – רק להנהלה (בקשת נחמי, 14.12). הקהל והעורכים לא מקבלים את הכפתור; המסכים מציגים אותו רק למנהלת.
 // למה שתי לחיצות? אייפון מאפשר לפתוח שיתוף ("שמירת סרטון") רק מיד אחרי לחיצה – וההורדה לוקחת זמן. אז: לחיצה 1 מורידה, לחיצה 2 שומרת.
 import { useState } from 'react';                                          // מצב הכפתור
 import { downloadMedia } from '../lib/storage';                            // הורדה מהאחסון שלנו (קישור חתום)
@@ -8,7 +8,7 @@ export function SaveToPhone({ item }: { item: Item }) {
   const [pct, setPct] = useState<number | null>(null);                     // אחוזי הורדה (null = לא בהורדה)
   const [file, setFile] = useState<File | null>(null);                     // הקובץ המוכן
   const [err, setErr] = useState<string | null>(null);                     // שגיאה
-  if (!item.allow_download || !item.storage_path || !(item.kind === 'video' || item.kind === 'image')) return null; // אין היתר → אין כפתור
+  if (!item.storage_path || !(item.kind === 'video' || item.kind === 'image')) return null; // אין קובץ אצלנו → אין כפתור
 
   async function prepare() {                                               // לחיצה 1: מורידים
     setErr(null); setPct(0);

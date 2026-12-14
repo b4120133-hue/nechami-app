@@ -2,7 +2,7 @@
 // המפתח הציבורי עובר בכתובת (‎&apikey=) ולא בכותרת – כך הדפדפן לא שולח "בקשת בדיקה" (preflight) לפני כל קריאה,
 // וזה חוסך סבב שלם ברשת איטית. ההרשאות (RLS) במסד מסננות לקהל: רק מפורסם, בתוקף, בפינה ציבורית.
 import { SUPABASE_KEY, SUPABASE_URL } from '../config';         // כתובת ומפתח ציבורי
-export { HOME_URLS, ITEM_FIELDS, restUrl } from './rest-urls';  // הכתובות עצמן (קובץ נקי)
+export { HOME_URLS, ITEM_FIELDS, restUrl, NEW_LIMIT } from './rest-urls';  // הכתובות עצמן (קובץ נקי)
 
 declare global { interface Window { __nmPre?: Record<string, Promise<Response>> } } // בקשות שהתחילו כבר ב-index.html
 

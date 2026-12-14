@@ -72,3 +72,15 @@ test.describe('סרטון היום', () => {
     await expect(page.getByRole('heading', { name: /סרטון היום/ })).toHaveCount(0);
   });
 });
+
+test('הבית מופרד: נחמית לחוד, מתכונים לחוד (כולל פינת-משנה), וכל השאר יחד', async ({ page }) => {
+  await page.route('**/rest/v1/corners*', (r) => r.fulfill({ json: [...CORNERS, { id: 'c9', parent_id: null, title: 'נחמית', sort: 11, icon: '🎀' }] }));
+  await page.route('**/rest/v1/items*', (r) => r.fulfill({ json: [...FRESH, item('n', 1, 'c9')] }));
+  await page.route('**/storage/v1/object/public/thumbs/**', (r) => r.fulfill({ status: 404 }));
+  await page.goto('./#/');
+  const strip = (name: string) => page.locator('section', { has: page.getByRole('heading', { name }) }).locator('.strip a.card');
+  await expect(strip('נחמית')).toHaveCount(1);
+  await expect(strip('מתכונים')).toHaveCount(1);
+  await expect(strip('חדש בקהילה')).toHaveCount(2);
+  await expect(page.locator('section:has(.strip)').first()).toContainText('נחמית');   // נחמית ראשונה
+});

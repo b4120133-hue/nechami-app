@@ -13,7 +13,11 @@ test.describe('מסך הבית', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('הקהילה של נחמי'); // כותרת הבית
 
     const cards = page.locator('.strip a.card');                           // כרטיסי "חדש"
-    await expect(cards).toHaveCount(Math.min(12, published.length));       // עד 12 – כמו בקוד
+    const main = (id: string | null) => { const c = corners.find((x) => x.id === id); return c?.parent_id ? corners.find((x) => x.id === c.parent_id)?.title : c?.title; }; // הפינה הראשית
+    const rows = [0, 0, 0];                                                // נחמית / מתכונים / השאר
+    for (const p of published.slice(0, 40)) rows[main(p.corner_id) === 'נחמית' ? 0 : main(p.corner_id) === 'מתכונים' ? 1 : 2]++;
+    await expect(cards).toHaveCount(rows.reduce((n, r) => n + Math.min(10, r), 0)); // עד 10 בכל שורה
+    await expect(cards.first()).toBeVisible();
     const ids = hrefIds(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href'))), '#/i/'); // המזהים בכרטיסים
     const allowed = new Set(published.map((p) => p.id));                   // מה שמותר להציג
     for (const id of ids) expect(allowed.has(id), `פריט ${id} מוצג אבל לא מפורסם`).toBe(true); // אין פריט "זר"

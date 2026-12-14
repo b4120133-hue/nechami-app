@@ -5,6 +5,7 @@ import { getCorners } from '../lib/api';
 import { publishItem, resubmit, titleTaken, unpublishItem, updateItem } from '../lib/admin'; // הפעולות
 import { ilLocal, ilToIso } from '../lib/schedule';                      // שעון ישראל
 import { cleanUrl } from '../lib/url';                                   // קישור תקין בלבד
+import { SaveToPhone } from './SaveToPhone';                             // שמירה בטלפון
 import { ShareStatus } from './ShareStatus';                             // שיתוף לסטטוס
 import { useModal } from '../lib/useModal';                              // חלון נגיש: פוקוס, Esc, הקפאת הרקע
 import type { Item, ItemStatus } from '../lib/types';
@@ -19,7 +20,6 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
   const [corner, setCorner] = useState(item.corner_id ?? '');
   const [link, setLink] = useState(item.url ?? '');                        // קישור (הופך לכפתור)
   const [until, setUntil] = useState(item.expires_at ? item.expires_at.slice(0, 10) : '');
-  const [dl, setDl] = useState(!!item.allow_download);                     // מותר לקהל לשמור לטלפון?
   const [at, setAt] = useState(item.publish_at ? ilLocal(item.publish_at) : ''); // מתי יעלה לבד
   const canPlan = admin && item.status !== 'published' && (!!item.storage_path || !item.drive_file_id); // קובץ ישן בדרייב – לא עולה לבד
   const [err, setErr] = useState<string | null>(null);
@@ -37,8 +37,8 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
     }
     let url: string | null; try { url = cleanUrl(link); } catch (e) { setErr((e as Error).message); return; } // קישור שבור – לא נשמר
     const patch = { ...(url !== (item.url ?? null) ? { url } : {}), title: title.trim(), corner_id: corner || null,
-      ...(admin ? { expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null, allow_download: dl } : {}),
-      ...(moved && (!status || status === 'draft') ? { publish_at: at ? ilToIso(at) : null, publish_quiet: !!at && !!item.publish_quiet } : {}) }; // תאריך סיום והיתר הורדה – רק נחמי
+      ...(admin ? { expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null } : {}),
+      ...(moved && (!status || status === 'draft') ? { publish_at: at ? ilToIso(at) : null, publish_quiet: !!at && !!item.publish_quiet } : {}) }; // תאריך סיום – רק נחמי
     setBusy(true); setErr(null);
     try {
       let warn: string | null = null;                                      // אזהרה (נשמר, אבל משהו בדרייב לא הסתדר)
@@ -66,8 +66,6 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
           {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}</select></label>
         <label className="field">קישור (לא חובה)<input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" maxLength={1000} /></label>
         {note && <p className="note small fixnote">הערת נחמי: {note}</p>}  {/* מה ביקשה לתקן */}
-        {admin && (item.kind === 'video' || item.kind === 'image') && <label className="check" style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '10px 0' }}>
-          <input type="checkbox" checked={dl} onChange={(e) => setDl(e.target.checked)} /> מותר לקהל לשמור לטלפון / למחשב</label>} {/* ברירת מחדל: לא – צופים רק באפליקציה */}
         {admin && <label className="field">עד מתי להציג (לפרסום בתשלום)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>}
         {canPlan && <label className="field">שיעלה לבד ביום ובשעה (לא חובה)
           <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></label>}
@@ -76,6 +74,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
         <button className="btn wide" disabled={busy} onClick={() => save()}>{busy ? "רגע…" : "שמירה"}</button>
         {!admin && <button className="btn wide" style={{ marginTop: 10 }} disabled={busy} onClick={() => save('pending_review')}>✓ תיקנתי – לשלוח שוב לאישור</button>}
         {!admin && <p className="note small">כדי להחליף את הסרטון עצמו – מעלים קובץ חדש ב"להעלות" (בשם קצת אחר), ואת זה אפשר להשאיר.</p>}
+        {admin && <SaveToPhone item={item} />}                            {/* הורדה לטלפון – רק להנהלה */}
         {admin && <ShareStatus item={item} />}                            {/* לשתף לסטטוס בוואטסאפ */}
         {admin && <div className="two" style={{ marginTop: 10 }}>
           {item.status !== 'published'

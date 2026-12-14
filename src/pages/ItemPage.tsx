@@ -7,7 +7,6 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';           
 import { MediaView } from '../components/MediaView';           // הסרטון / התמונה / ה-PDF
 import { safeUrl } from '../lib/url';                          // רק כתובות אינטרנט רגילות
 import { LikeButton } from '../components/LikeButton';         // ❤️ אהבתי
-import { SaveToPhone } from '../components/SaveToPhone';       // "לשמור בטלפון" – רק כשנחמי התירה
 
 import { useAuth } from '../lib/auth';                          // נחמי?
 import type { Item } from '../lib/types';                       // תיאור פריט
@@ -46,7 +45,6 @@ export default function ItemPage() {
         {safeUrl(item.url) && (
           <a className="btn wide" style={{ marginTop: 14 }} href={safeUrl(item.url)!} target="_blank" rel="noopener">לפתיחת הקישור</a> // קישור חיצוני
         )}
-        <SaveToPhone item={item} />                               {/* מופיע רק אם מותר להוריד */}
         <LikeButton key={id} id={id} />                           {/* לב – גם בלי התחברות */}
         <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={share}>💬 לשתף לחברה</button> {/* שיתוף */}
         {role === 'admin' && !asPublic && <Suspense fallback={null}><ItemAdmin key={id} id={id} onChange={(p) => setEdited((e) => ({ id, patch: { ...(e?.id === id ? e.patch : {}), ...p } }))} /></Suspense>} {/* נחמי: לערוך / להוריד */}

@@ -1,6 +1,6 @@
 // כל הקריאות למסד במקום אחד. מסך לא מדבר עם המסד ישירות – רק דרך הפונקציות כאן.
 import { hasStoredSession, supabase } from './supabase';                   // החיבור למסד (נטען רק כשצריך)
-import { HOME_URLS, ITEM_FIELDS, getJson, restUrl, rpcBeacon } from './rest'; // קריאות קלות לקהל (בלי ספריית Supabase)
+import { HOME_URLS, ITEM_FIELDS, NEW_LIMIT, getJson, restUrl, rpcBeacon } from './rest'; // קריאות קלות לקהל (בלי ספריית Supabase)
 import type { Corner, Item } from './types';                               // תיאורי הנתונים
 import type { RequestKind, Values } from './forms';                         // סוגי הטפסים
 
@@ -15,8 +15,8 @@ export async function getCorners(): Promise<Corner[]> {                    // כ
 
 const live = () => `expires_at.is.null,expires_at.gt."${new Date().toISOString()}"`; // בלי פרסומים שתאריך הסיום שלהם עבר (גם במצב "כמו הקהל")
 
-export async function getNewItems(limit = 12): Promise<Item[]> {            // "חדש השבוע" – הכי חדשים
-  if (anon()) return getJson<Item[]>(limit === 12 ? HOME_URLS.fresh          // קהל: המסד כבר מסתיר מה שפג תוקפו (RLS)
+export async function getNewItems(limit = NEW_LIMIT): Promise<Item[]> {            // "חדש השבוע" – הכי חדשים
+  if (anon()) return getJson<Item[]>(limit === NEW_LIMIT ? HOME_URLS.fresh          // קהל: המסד כבר מסתיר מה שפג תוקפו (RLS)
     : restUrl('items', { select: ITEM_FIELDS, status: 'eq.published', order: 'published_at.desc', limit: String(limit) }));
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
     .eq('status', 'published').or(live())                                  // רק מפורסמים ובתוקף

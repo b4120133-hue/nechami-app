@@ -13,12 +13,14 @@ import { VideoOfDay } from '../components/VideoOfDay';           // "🎬 סרט
 import { isNew } from '../lib/media';                            // האם פריט חדש (מאז הביקור הקודם)
 import { previousVisit } from '../lib/visits';                   // מתי היה הביקור הקודם
 
+import type { Corner, Item } from '../lib/types';
+
 const MissingClients = lazy(() => import('../components/MissingClients')); // השלמת לקוחות – רק לצוות מורשה, הקהל לא מוריד את זה
 
 export default function Home() {
   const { role, name, canCrm, asPublic } = useAuth();                         // מורשה ללקוחות?
   const corners = useCached('corners', getCorners);              // הפינות (מוצגות מיד מהזיכרון)
-  const fresh = useCached('new', () => getNewItems(12));          // 12 הפריטים החדשים
+  const fresh = useCached('new', () => getNewItems());            // הפריטים החדשים
   const [q, setQ] = useState('');                                 // מה שהוקלד בחיפוש
   const term = useDebounced(q, 300);                              // החיפוש רץ רק אחרי הפסקה קצרה בהקלדה
   const results = useCached(`s:${term}`, () => searchItems(term)); // תוצאות החיפוש
@@ -32,6 +34,11 @@ export default function Home() {
   const parent = new Map((corners.data ?? []).map((c) => [c.id, c.parent_id ?? c.id])); // פינת-משנה → הפינה הראשית שלה
   const newCorners = new Set(unseen.map((it) => (it.corner_id && parent.get(it.corner_id)) || it.corner_id)); // פינות עם משהו חדש
   const since = previousVisit() !== null && unseen.length > 0;    // לא פעם ראשונה, ויש חדש
+
+  const home = (it: Item) => top.find((c) => c.id === ((it.corner_id && parent.get(it.corner_id)) || it.corner_id)); // הפינה הראשית של פריט
+  const own = ['נחמית', 'מתכונים'].map((t) => top.find((c) => c.title === t)).filter((c): c is Corner => !!c); // לכל אחת שורה משלה (בקשת נחמי)
+  const strips = [...own.map((c) => ({ id: c.id, name: `${c.icon ?? '✨'} ${c.title}`, items: (fresh.data ?? []).filter((it) => home(it)?.id === c.id) })),
+    { id: '', name: '✨ חדש בקהילה', items: (fresh.data ?? []).filter((it) => !own.some((c) => c.id === home(it)?.id)) }].filter((s) => s.items.length); // וכל השאר יחד
 
   return (
     <>
@@ -60,13 +67,14 @@ export default function Home() {
             {canCrm && name === 'נחמי' && !asPublic && <Suspense fallback={null}><MissingClients /></Suspense>} {/* העברת הלקוחות, פעם אחת: רק בחשבון של נחמי (השם במסך הצוות), לא אצל שאר הצוות ולא אצל הקהל */}
             {role === 'admin' && !asPublic && <Link to="/admin/today" className="btn wide" style={{ marginTop: 14 }}>☀️ היום שלי</Link>} {/* נחמי: מה מחכה לי */}
             <InstallButton />                                     {/* התקנה כאפליקציה – לכל מי שנכנס */}
-            {(fresh.data?.length ?? 0) > 0 && (                   // "חדש השבוע" – רק אם יש משהו
-              <section>
-                <h2 className="section-title">✨ חדש{since && <span className="since">{unseen.length === 1 ? 'אחד חדש' : `${unseen.length}${unseen.length >= 12 ? '+' : ''} חדשים`} מאז הביקור הקודם</span>}</h2>
-                <div className="strip">{fresh.data!.map((it) => <ItemCard key={it.id} item={it} />)}</div> {/* שורה נגללת לצד */}
+            {(corners.data || corners.error) && strips.map((s, n) => ( // שורה לנחמית, שורה למתכונים, ושורה לכל השאר
+              <section key={s.id}>
+                <h2 className="section-title">{s.name}{n === 0 && since && <span className="since">{unseen.length === 1 ? 'אחד חדש' : `${unseen.length}${unseen.length >= 40 ? '+' : ''} חדשים`} מאז הביקור הקודם</span>}</h2>
+                <div className="strip">{s.items.slice(0, 10).map((it) => <ItemCard key={it.id} item={it} />)}</div> {/* שורה נגללת לצד */}
+                {s.items.length > 10 && s.id && <Link to={`/c/${s.id}`} className="link">לכל הסרטונים ←</Link>}
               </section>
-            )}
-            {!fresh.data && fresh.loading && (                    // טעינה ראשונה – כרטיסים מהבהבים
+            ))}
+            {((!fresh.data && fresh.loading) || (!corners.data && corners.loading)) && (                    // טעינה ראשונה – כרטיסים מהבהבים
               <section>                                           {/* אותו מבנה כמו למעלה (עם הכותרת) – כדי שהמסך לא יקפוץ כשהפריטים מגיעים */}
                 <h2 className="section-title">✨ חדש</h2>
                 <div className="strip"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>
