@@ -7,7 +7,7 @@ const C = (n: number, title: string, parent: number | null = null) => ({ id: id(
 const CORNERS = [C(1, 'מתכונים'), C(2, 'טיפים לבית'), C(3, 'נחמית'), C(4, 'קופונים'), C(11, 'מתכונים של נחמית', 1), C(12, 'מתכונים של נחמי', 1)];
 const item = (n: number, title: string, corner: number, more: object = {}) => ({ id: id(n), title, corner_id: id(corner), kind: 'text', status: 'published', source: 'upload', body: 'פרטים', published_at: '2026-12-10T08:00:00Z',
   created_at: '2026-12-10T08:00:00Z', updated_at: '2026-12-10T08:00:00Z', published_to: [], ...more });
-const COUPON = item(51, 'הנחה בחנות לדוגמה', 4, { coupon_code: 'NEHAMI10', expires_at: '2099-01-01T10:00:00Z' });
+const COUPON = item(51, 'חנות לדוגמה – 10% הנחה', 4, { coupon_code: 'NEHAMI10', coupon_store: 'חנות לדוגמה', coupon_deal: '10% הנחה', url: 'https://example.com/', expires_at: '2099-01-01T10:00:00Z' });
 const ALL = [COUPON, item(52, 'מתכון לדוגמה', 11), item(53, 'טיפ לדוגמה', 2)];
 
 async function mock(page: Page, items: object[] = ALL) {          // המסד, עם הסינונים שהמסכים משתמשים בהם
@@ -30,10 +30,25 @@ test('קוד קופון בולט בבית, ולחיצה מעתיקה אותו', 
   await expect(page.locator('.coupon button')).toContainText('NEHAMI10');
 });
 
+test('פינת הקופונים: כולם באותו סדר, מי שנגמר קודם ראשון, ומה שנגמר לא מוצג', async ({ page }) => {
+  const c = (n: number, store: string, end: string | null) => item(n, `${store} – הנחה`, 4, { coupon_code: `K${n}`, coupon_store: store, coupon_deal: '10% הנחה', url: 'https://example.com/', expires_at: end });
+  await mock(page, [c(61, 'בלי תאריך', null), c(62, 'מאוחר', '2099-05-01T10:00:00Z'), c(63, 'נגמר', '2020-01-01T10:00:00Z'), COUPON]);
+  await page.goto(`./#/c/${id(4)}`);
+  await expect(page.locator('a.coupon-title')).toHaveText(['חנות לדוגמה', 'מאוחר', 'בלי תאריך']);
+  await expect(page.locator('a.card')).toHaveCount(0);             // לא פעמיים
+  const first = page.locator('.coupon').first();
+  await expect(first).toContainText(/חנות לדוגמה.*10% הנחה.*NEHAMI10.*לחנות.*בתוקף עד/s); // הסדר בתוך הקופון
+  await expect(first.getByRole('link', { name: 'לחנות: חנות לדוגמה' })).toHaveAttribute('href', 'https://example.com/');
+  await page.goto('./#/');                                         // בבית – רק אחד
+  await expect(page.locator('.coupon')).toHaveCount(1);
+  await page.getByRole('link', { name: /לכל הקופונים/ }).click();
+  await expect(page.locator('.coupon')).toHaveCount(3);
+});
+
 test('אין קופונים – אין אזור ריק בבית', async ({ page }) => {
   await mock(page, ALL.slice(1));
   await page.goto('./#/');
-  await expect(page.locator('.strip a.card').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'חדש', exact: true })).toBeVisible();
   await expect(page.locator('.coupon')).toHaveCount(0);
 });
 
@@ -62,9 +77,13 @@ test('העלאה: בפינת קופונים מופיע שדה קוד, והוא �
   await page.goto('./#/admin/upload');
   await expect(page.getByLabel(/קוד הקופון/)).toHaveCount(0);      // רק בפינת הקופונים
   await page.getByLabel('לאיזו פינה?').selectOption(id(4));
-  await page.getByLabel('שם', { exact: true }).fill('הנחה לדוגמה');
+  await expect(page.getByLabel('שם', { exact: true })).toHaveCount(0); // השם נבנה לבד
+  await page.getByLabel('שם החנות').fill('חנות לדוגמה');
   await page.getByLabel(/קוד הקופון/).fill(' ABC20 ');
   await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();
+  await expect(page.getByRole('alert')).toContainText('מה ההנחה');  // חסר שדה – לא עולה
+  await page.getByLabel('מה ההנחה').fill('20% על הכול');
+  await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();
   await expect(page.getByRole('status')).toContainText('עלה לקהילה');
-  expect(sent).toMatchObject({ coupon_code: 'ABC20', kind: 'text', status: 'published', corner_id: id(4) });
+  expect(sent).toMatchObject({ title: 'חנות לדוגמה – 20% על הכול', coupon_store: 'חנות לדוגמה', coupon_deal: '20% על הכול', coupon_code: 'ABC20', kind: 'text', status: 'published', corner_id: id(4) });
 });

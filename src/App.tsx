@@ -24,6 +24,7 @@ function page(load: () => Promise<{ default: ComponentType }>) {
 
 
 const CornerPage = page(() => import('./pages/CornerPage'));    // מסך פינה
+const New = page(() => import('./pages/New'));                  // כל מה שחדש
 const ItemPage = page(() => import('./pages/ItemPage'));        // מסך פריט
 const Advertise = page(() => import('./pages/Advertise'));      // "פרסום בקהילה" – כל הטפסים
 const RequestForm = page(() => import('./pages/RequestForm'));  // טופס אחד
@@ -50,7 +51,7 @@ function WarmUp() {
   const { role } = useAuth();                                    // קהל / עורך / נחמי
   useEffect(() => {
     const t = setTimeout(() => {                                 // לא מתחרה בפתיחה עצמה
-      Promise.all([import('./pages/CornerPage'), import('./pages/ItemPage'), ...(role ? [import('./lib/warm').then((m) => m.warm(role))] : [])])
+      Promise.all([import('./pages/New'), import('./pages/CornerPage'), import('./pages/ItemPage'), ...(role ? [import('./lib/warm').then((m) => m.warm(role))] : [])])
         .catch(() => {});                                        // אין רשת – ייטען בלחיצה, כרגיל
     }, 1200);
     return () => clearTimeout(t);
@@ -69,6 +70,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />                  {/* בית */}
             <Route path="/c/:id" element={<CornerPage />} />       {/* פינה */}
+            <Route path="/new" element={<New />} />                {/* חדש */}
             <Route path="/i/:id" element={<ItemPage />} />         {/* פריט */}
             <Route path="/liked" element={<Liked />} />          {/* השמורים שלי */}
             <Route path="/share" element={<ShareIn />} />        {/* שיתוף מהגלריה */}

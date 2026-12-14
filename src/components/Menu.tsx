@@ -87,6 +87,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
         <section>                                                          {/* ----- לכולם ----- */}
           <h3>הקהילה</h3>
           <L onClose={onClose} to="/" ico="🏠">דף הבית</L>
+          <L onClose={onClose} to="/new" ico="✨">חדש</L>
           <L onClose={onClose} to="/liked" ico="❤️">השמורים שלי</L>
           <L onClose={onClose} to="/publish" ico="📣">פרסום בקהילה</L>
           {(corners.data ?? []).filter((c) => !c.parent_id).map((c) => (   // כל הפינות

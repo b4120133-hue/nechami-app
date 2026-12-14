@@ -1,8 +1,8 @@
-// מסך הבית: חיפוש, "חדש השבוע", וכל הפינות – הכול במסך אחד, בלי מסכי ביניים.
-import { lazy, Suspense, useMemo, useState } from 'react';                       // כלים של React
+// מסך הבית: חיפוש וכל הפינות, מחולקות לפי נושא. מה שחדש – בפינה אחת "חדש" (src/pages/New.tsx).
+import { Fragment, lazy, Suspense, useMemo, useState } from 'react';                       // כלים של React
 import { Link } from 'react-router-dom';                         // קישורים בין מסכים
 import { TopBar } from '../components/TopBar';                   // הפס העליון
-import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסי פריטים
+import { ItemCard } from '../components/ItemCard';               // כרטיסי פריטים (בחיפוש)
 import { useCached } from '../lib/cache';                        // טעינה מהירה עם זיכרון
 import { getCorners, getCoupons, getNewItems, searchItems } from '../lib/api'; // קריאות למסד
 import { useAuth } from '../lib/auth';                           // מי מחובר
@@ -15,7 +15,8 @@ import { VideoOfDay } from '../components/VideoOfDay';           // "🎬 סרט
 import { isNew } from '../lib/media';                            // האם פריט חדש (מאז הביקור הקודם)
 import { previousVisit } from '../lib/visits';                   // מתי היה הביקור הקודם
 
-import type { Corner, Item } from '../lib/types';
+import { groupCorners } from '../lib/groups';                    // איזו פינה ליד איזו
+import { activeCoupons } from '../lib/coupon';                   // קופונים בתוקף, לפי הסדר
 
 const MissingClients = lazy(() => import('../components/MissingClients')); // השלמת לקוחות – רק לצוות מורשה, הקהל לא מוריד את זה
 
@@ -23,7 +24,7 @@ export default function Home() {
   const { role, name, canCrm, asPublic } = useAuth();                         // מורשה ללקוחות?
   const corners = useCached('corners', getCorners);              // הפינות (מוצגות מיד מהזיכרון)
   const fresh = useCached('new', () => getNewItems());            // הפריטים החדשים
-  const coupons = useCached('coupons', getCoupons);               // קודי קופון פעילים
+  const coupons = activeCoupons(useCached('coupons', getCoupons).data ?? []); // קופונים פעילים
   const [q, setQ] = useState('');                                 // מה שהוקלד בחיפוש
   const term = useDebounced(q, 300);                              // החיפוש רץ רק אחרי הפסקה קצרה בהקלדה
   const results = useCached(`s:${term}`, () => searchItems(term)); // תוצאות החיפוש
@@ -36,12 +37,7 @@ export default function Home() {
   const unseen = (fresh.data ?? []).filter((it) => isNew(it));    // מה שחדש בשבילה
   const parent = new Map((corners.data ?? []).map((c) => [c.id, c.parent_id ?? c.id])); // פינת-משנה → הפינה הראשית שלה
   const newCorners = new Set(unseen.map((it) => (it.corner_id && parent.get(it.corner_id)) || it.corner_id)); // פינות עם משהו חדש
-  const since = previousVisit() !== null && unseen.length > 0;    // לא פעם ראשונה, ויש חדש
-
-  const home = (it: Item) => top.find((c) => c.id === ((it.corner_id && parent.get(it.corner_id)) || it.corner_id)); // הפינה הראשית של פריט
-  const own = ['נחמית', 'טיפים לבית', 'מתכונים'].map((t) => top.find((c) => c.title === t)).filter((c): c is Corner => !!c); // לכל אחת שורה משלה (בקשת נחמי)
-  const strips = [...own.map((c) => ({ id: c.id, name: `${c.icon ?? '✨'} ${c.title}`, items: (fresh.data ?? []).filter((it) => home(it)?.id === c.id) })),
-    { id: '', name: '✨ חדש בקהילה', items: (fresh.data ?? []).filter((it) => !own.some((c) => c.id === home(it)?.id)) }].filter((s) => s.items.length); // וכל השאר יחד
+  const since = previousVisit() !== null ? unseen.length : 0;     // כמה נוספו מאז הביקור הקודם (פעם ראשונה – לא סופרים)
 
   return (
     <>
@@ -70,42 +66,37 @@ export default function Home() {
             {canCrm && name === 'נחמי' && !asPublic && <Suspense fallback={null}><MissingClients /></Suspense>} {/* העברת הלקוחות, פעם אחת: רק בחשבון של נחמי (השם במסך הצוות), לא אצל שאר הצוות ולא אצל הקהל */}
             {role === 'admin' && !asPublic && <Link to="/admin/today" className="btn wide" style={{ marginTop: 14 }}>☀️ היום שלי</Link>} {/* נחמי: מה מחכה לי */}
             <InstallButton />                                     {/* התקנה כאפליקציה – לכל מי שנכנס */}
-            {(coupons.data?.length ?? 0) > 0 && (                 // קוד קופון – בולט למעלה, רק כשיש
-              <section>
-                <h2 className="section-title">🎟️ קוד קופון</h2>
-                {coupons.data!.slice(0, 3).map((c) => <Coupon key={c.id} item={c} card />)}
-                {coupons.data!.length > 3 && coupons.data![0].corner_id && <Link to={`/c/${coupons.data![0].corner_id}`} className="link">לכל הקופונים ←</Link>}
+            {coupons.length > 0 && (                              // קופון אחד בולט למעלה (זה שנגמר הכי מהר), רק כשיש
+              <section aria-label="קוד קופון">
+                <Coupon item={coupons[0]} card small />
+                {coupons.length > 1 && coupons[0].corner_id && <Link to={`/c/${coupons[0].corner_id}`} className="link">לכל הקופונים ({coupons.length}) ←</Link>}
               </section>
             )}
-            {(corners.data || corners.error) && strips.map((s, n) => ( // שורה לנחמית, שורה למתכונים, ושורה לכל השאר
-              <section key={s.id}>
-                <h2 className="section-title">{s.name}{n === 0 && since && <span className="since">{unseen.length === 1 ? 'אחד חדש' : `${unseen.length}${unseen.length >= 40 ? '+' : ''} חדשים`} מאז הביקור הקודם</span>}</h2>
-                <div className="strip">{s.items.slice(0, 10).map((it) => <ItemCard key={it.id} item={it} />)}</div> {/* שורה נגללת לצד */}
-                {s.items.length > 10 && s.id && <Link to={`/c/${s.id}`} className="link">לכל הסרטונים ←</Link>}
-              </section>
-            ))}
-            {((!fresh.data && fresh.loading) || (!corners.data && corners.loading)) && (                    // טעינה ראשונה – כרטיסים מהבהבים
-              <section>                                           {/* אותו מבנה כמו למעלה (עם הכותרת) – כדי שהמסך לא יקפוץ כשהפריטים מגיעים */}
-                <h2 className="section-title">✨ חדש</h2>
-                <div className="strip"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>
-              </section>
-            )}
+
+            <nav className="corners home" aria-label="פינות">
+              {groupCorners(top).map((g, n) => (                  // קבוצה = כותרת קטנה ומתחתיה הפינות שקשורות זו לזו
+                <Fragment key={g.name}>
+                  <h2 className="section-title">{g.name}</h2>
+                  {n === 0 && (corners.data || corners.error) && ( // הפינה הראשונה: כל מה שחדש
+                    <Link to="/new" className="corner"><span className="ico" aria-hidden>✨</span>חדש
+                      {since > 0 && <span className="count" aria-label={`${since} חדשים מאז הביקור הקודם`} role="img">{since >= 40 ? '40+' : since}</span>}</Link>
+                  )}
+                  {g.list.map((c) => (
+                    <Link key={c.id} to={`/c/${c.id}`} className="corner"> {/* לחיצה → הפינה */}
+                      <CornerIcon c={c} /> {/* אייקון */}
+                      {c.title}                                                 {/* שם הפינה */}
+                      {newCorners.has(c.id) && <span className="dot" role="img" aria-label="יש חדש" />} {/* נקודה = יש כאן משהו חדש */}
+                    </Link>
+                  ))}
+                  {n === 0 && !corners.data && corners.loading && Array.from({ length: 6 }, (_, i) => <div key={i} className="corner skeleton" />)} {/* טעינה ראשונה */}
+                </Fragment>
+              ))}
+            </nav>
+            {corners.error && !corners.data && <p className="note">אין חיבור כרגע. נסו שוב בעוד רגע</p>} {/* תקלה ואין גיבוי */}
 
             <VideoOfDay />                                        {/* סרטון היום */}
 
             <PushButton />                                        {/* התראות לטלפון */}
-
-            <h2 className="section-title">הפינות</h2>
-            <nav className="corners" aria-label="פינות">
-              {top.map((c) => (
-                <Link key={c.id} to={`/c/${c.id}`} className="corner"> {/* לחיצה → הפינה */}
-                  <CornerIcon c={c} /> {/* אייקון */}
-                  {c.title}                                                 {/* שם הפינה */}
-                  {newCorners.has(c.id) && <span className="dot" role="img" aria-label="יש חדש" />} {/* נקודה = יש כאן משהו חדש */}
-                </Link>
-              ))}
-            </nav>
-            {corners.error && !corners.data && <p className="note">אין חיבור כרגע. נסו שוב בעוד רגע</p>} {/* תקלה ואין גיבוי */}
 
             <h2 className="section-title">רוצים לפרסם?</h2>
             <Link to="/publish" className="btn wide">📣 פרסום בקהילה</Link>  {/* כל הטפסים */}

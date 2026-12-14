@@ -44,7 +44,7 @@ export default function ItemPage() {
         <MediaView item={item} />                                 {/* הקובץ עצמו: מהאחסון שלנו, או מהדרייב לפריט ישן */}
         {item.body && <div className="body-text" style={{ marginTop: 14 }}>{item.body}</div>} {/* טקסט / מתכון */}
         {item.coupon_code && <Coupon item={item} />}
-        {safeUrl(item.url) && (
+        {!item.coupon_code && safeUrl(item.url) && (
           <a className="btn wide" style={{ marginTop: 14 }} href={safeUrl(item.url)!} target="_blank" rel="noopener">לפתיחת הקישור</a> // קישור חיצוני
         )}
         <LikeButton key={id} id={id} />                           {/* לב – גם בלי התחברות */}

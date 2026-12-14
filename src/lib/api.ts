@@ -38,10 +38,11 @@ export async function getVideos(limit = 40): Promise<Item[]> {             // ה
   return (data ?? []) as Item[];
 }
 
-export async function getCoupons(): Promise<Item[]> {                        // קודי קופון פעילים (לבית)
+export async function getCoupons(): Promise<Item[]> {                        // קופונים פעילים: מה שנגמר קודם – ראשון (בלי תאריך – בסוף)
   const { data, error } = anon()
-    ? { data: await getJson<Item[]>(restUrl('items', { select: ITEM_FIELDS, status: 'eq.published', coupon_code: 'not.is.null', order: 'published_at.desc', limit: '10' })), error: null }
-    : await supabase.from('items').select(ITEM_FIELDS).eq('status', 'published').not('coupon_code', 'is', null).or(live()).order('published_at', { ascending: false }).limit(10);
+    ? { data: await getJson<Item[]>(restUrl('items', { select: ITEM_FIELDS, status: 'eq.published', coupon_code: 'not.is.null', order: 'expires_at.asc.nullslast,published_at.desc', limit: '100' })), error: null }
+    : await supabase.from('items').select(ITEM_FIELDS).eq('status', 'published').not('coupon_code', 'is', null).or(live())
+      .order('expires_at', { ascending: true, nullsFirst: false }).order('published_at', { ascending: false }).limit(100);
   if (error) throw error;
   return (data ?? []) as Item[];
 }

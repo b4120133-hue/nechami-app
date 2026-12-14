@@ -5,7 +5,7 @@ import type { Item, ItemStatus, PublicRequest } from './types';            // ת
 import { likeWord, matches, words } from './months';        // חיפוש שמתעלם מגרש
 import { notifyPublished } from './push';                           // התראה לטלפונים אחרי פרסום
 
-const F = 'id,corner_id,title,kind,body,url,drive_file_id,storage_path,mime,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,advertiser_id,size_bytes,duration_s,allow_download,publish_at,publish_quiet,coupon_code'; // שדות פריט
+const F = 'id,corner_id,title,kind,body,url,drive_file_id,storage_path,mime,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,advertiser_id,size_bytes,duration_s,allow_download,publish_at,publish_quiet,coupon_code,coupon_store,coupon_deal'; // שדות פריט
 
 const myId = async () => (await supabase.auth.getSession()).data.session?.user.id; // מי אני – מהטלפון, בלי לשאול את השרת (המסד בודק ממילא)
 

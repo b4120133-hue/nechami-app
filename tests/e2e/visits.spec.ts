@@ -24,34 +24,42 @@ async function openHome(page: Page, lastVisitHoursAgo?: number, videos = VIDEOS)
     r.fulfill({ json: r.request().url().includes('kind=eq.video') ? videos : FRESH }));
   await page.route('**/storage/v1/object/public/thumbs/**', (r) => r.fulfill({ status: 404 })); // תמונות – לא חשוב כאן
   await page.goto('./#/');
-  await expect(page.locator('.strip a.card')).toHaveCount(3);                       // "חדש" נטען
+  await expect(page.locator('nav[aria-label="פינות"] a').first()).toBeVisible();     // הבית נטען
+}
+async function openNew(page: Page) {                                                // מהבית ל"חדש"
+  await page.locator('nav[aria-label="פינות"] a').first().click();
+  await expect(page.locator('.grid a.card')).toHaveCount(3);
 }
 
-const badges = (page: Page) => page.locator('.strip a.card').evaluateAll((els) => els.map((e) => !!e.querySelector('.badge'))); // לכל כרטיס: יש "חדש"?
+const badges = (page: Page) => page.locator('.grid a.card').evaluateAll((els) => els.map((e) => !!e.querySelector('.badge'))); // לכל כרטיס: יש "חדש"?
 
 test.describe('חדש מאז הביקור הקודם', () => {
   test('פעם ראשונה: כל מה שעלה השבוע מסומן, בלי ספירה', async ({ page }) => {
     await openHome(page);
+    await expect(page.locator('.corner .count')).toHaveCount(0);                     // פעם ראשונה – בלי מספר
+    await openNew(page);
     expect(await badges(page)).toEqual([true, true, false]);                       // 10 ימים – כבר לא חדש
     await expect(page.locator('.since')).toHaveCount(0);                            // אין "מאז הביקור הקודם"
   });
 
   test('ביקור חוזר: רק מה שעלה מאז מסומן, עם ספירה ונקודה על הפינה', async ({ page }) => {
     await openHome(page, 10);                                                       // הייתה כאן לפני 10 שעות
-    expect(await badges(page)).toEqual([true, false, false]);                      // רק מה שעלה לפני שעתיים
-    await expect(page.locator('.since')).toHaveText('אחד חדש מאז הביקור הקודם');
+    await expect(page.locator('.corner .count')).toHaveText('1');                    // על "חדש": כמה נוספו
     const nav = page.locator('nav[aria-label="פינות"]');
     await expect(nav.getByRole('link', { name: /מתכונים/ }).getByRole('img', { name: 'יש חדש' })).toBeVisible(); // הפריט בפינת-משנה → נקודה על "מתכונים"
     await expect(nav.getByRole('link', { name: /טיפים/ }).locator('.dot')).toHaveCount(0); // בטיפים אין חדש
     await page.reload();                                                            // רענון באמצע הביקור – אותו "קודם"
+    await openNew(page);
+    expect(await badges(page)).toEqual([true, false, false]);                      // רק מה שעלה לפני שעתיים
     await expect(page.locator('.since')).toHaveText('אחד חדש מאז הביקור הקודם');
   });
 
   test('ביקור חוזר אחרי שהכול כבר נראה: אין סימון ואין ספירה', async ({ page }) => {
     await openHome(page, 1);                                                        // הייתה כאן לפני שעה
+    await expect(page.locator('.corner .dot, .corner .count')).toHaveCount(0);
+    await openNew(page);
     expect(await badges(page)).toEqual([false, false, false]);
     await expect(page.locator('.since')).toHaveCount(0);
-    await expect(page.locator('.corner .dot')).toHaveCount(0);
   });
 });
 
@@ -73,14 +81,10 @@ test.describe('סרטון היום', () => {
   });
 });
 
-test('הבית מופרד: נחמית לחוד, מתכונים לחוד (כולל פינת-משנה), וכל השאר יחד', async ({ page }) => {
-  await page.route('**/rest/v1/corners*', (r) => r.fulfill({ json: [...CORNERS, { id: 'c9', parent_id: null, title: 'נחמית', sort: 11, icon: '🎀' }] }));
-  await page.route('**/rest/v1/items*', (r) => r.fulfill({ json: [...FRESH, item('n', 1, 'c9')] }));
-  await page.route('**/storage/v1/object/public/thumbs/**', (r) => r.fulfill({ status: 404 }));
+test('הבית: פינות שקשורות זו לזו יושבות יחד, ופינה לא מוכרת נכנסת ל"עוד"', async ({ page }) => {
+  const c = (id: string, title: string, sort: number) => ({ id, parent_id: null, title, sort, icon: '⭐' });
+  await page.route('**/rest/v1/corners*', (r) => r.fulfill({ json: [c('1', 'מסירות יד 2', 1), c('2', 'נחמית', 2), c('3', 'פינה אחרת', 3), c('4', 'מכירות יד 2', 4), c('5', 'קופונים', 5), c('6', 'מתכונים', 6)] }));
+  await page.route('**/rest/v1/items*', (r) => r.fulfill({ json: [] }));
   await page.goto('./#/');
-  const strip = (name: string) => page.locator('section', { has: page.getByRole('heading', { name }) }).locator('.strip a.card');
-  await expect(strip('נחמית')).toHaveCount(1);
-  await expect(strip('מתכונים')).toHaveCount(1);
-  await expect(strip('חדש בקהילה')).toHaveCount(2);
-  await expect(page.locator('section:has(.strip)').first()).toContainText('נחמית');   // נחמית ראשונה
+  await expect(page.locator('nav[aria-label="פינות"]').locator('h2, a')).toHaveText([/לראות/, /חדש/, /נחמית/, /מתכונים/, /קונים/, /קופונים/, /מכירות/, /מסירות/, /עוד/, /פינה אחרת/]);
 });

@@ -5,7 +5,9 @@ import { TopBar } from '../components/TopBar';                  // הפס העל
 import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסים
 import { useCached } from '../lib/cache';                       // טעינה מהירה
 import { CornerIcon } from '../components/CornerIcon';           // אייקון, או התמונה של נחמית
-import { getCornerItems, getCorners } from '../lib/api';        // קריאות למסד
+import { Coupon } from '../components/Coupon';                  // קופון מסודר
+import { activeCoupons } from '../lib/coupon';                  // מה שנגמר קודם – ראשון
+import { getCornerItems, getCorners, getCoupons } from '../lib/api';        // קריאות למסד
 import type { Item } from '../lib/types';                       // תיאור פריט
 
 const PAGE = 24;                                                 // כמה פריטים בכל טעינה
@@ -46,6 +48,10 @@ function Corner({ id }: { id: string }) {
   const items = [...(first.data ?? []), ...more];                // כל מה שנטען עד עכשיו
   const hasMore = !done && (first.data?.length ?? 0) === PAGE;   // יש עוד לטעון?
 
+  const isCoupons = /קופונ/.test(corner?.title ?? '');           // פינת הקופונים: כרטיסים רחבים ומסודרים, לא ריבועים
+  const coupons = activeCoupons((useCached(isCoupons ? 'coupons' : 'no-coupons', isCoupons ? getCoupons : async () => []).data ?? []).filter((c) => isCoupons && c.corner_id === id)); // כל הקופונים בתוקף
+  const rest = isCoupons ? items.filter((i) => !i.coupon_code) : items; // מה שאין לו קוד (תמונה, סרטון) – בגלריה כרגיל
+
   return (
     <>
       <TopBar title={corner ? `${corner.icon ?? ''} ${corner.title}` : '…'} /> {/* שם הפינה */}
@@ -60,11 +66,13 @@ function Corner({ id }: { id: string }) {
           </nav>
         )}
 
+        {coupons.map((c) => <Coupon key={c.id} item={c} card />)}  {/* הקופונים */}
+
         {!first.data && first.loading ? (                         // טעינה ראשונה
           <div className="grid" style={{ marginTop: 14 }}>{Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}</div>
-        ) : items.length ? (
-          <div className="grid" style={{ marginTop: 14 }}>{items.map((it) => <ItemCard key={it.id} item={it} />)}</div> // הגלריה
-        ) : (
+        ) : rest.length ? (
+          <div className="grid" style={{ marginTop: 14 }}>{rest.map((it) => <ItemCard key={it.id} item={it} />)}</div> // הגלריה
+        ) : !coupons.length && (
           <p className="note">עוד אין כאן תכנים. בקרוב 💛</p>     // פינה ריקה
         )}
 

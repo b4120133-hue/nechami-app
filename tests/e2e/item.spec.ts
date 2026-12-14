@@ -48,10 +48,9 @@ test.describe('מסך פריט', () => {
     await expect.poll(() => el.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0), { timeout: 20_000 }).toBe(true); // התמונה צוירה (בבדיקה: תמונה מקומית במקום גוגל)
   });
 
-  test('תמונות ממוזערות בבית מצביעות לכתובת תקינה ועונות', async ({ page, request }) => {
-    await openApp(page);                                                       // הבית
-    await waitHomeReady(page);                                                 // טעון
-    const thumbs = page.locator('.strip a.card .thumb:not(.text) img');        // התמונות בכרטיסים
+  test('תמונות ממוזערות ב"חדש" מצביעות לכתובת תקינה ועונות', async ({ page, request }) => {
+    await openApp(page, '/new');                                               // "חדש"
+    const thumbs = page.locator('.grid a.card .thumb:not(.text) img');        // התמונות בכרטיסים
     await expect(thumbs.first()).toBeAttached();                               // יש לפחות אחת
     const urls = await thumbs.evaluateAll((els) => els.map((e) => (e as HTMLImageElement).getAttribute('src') ?? '')); // הכתובות
     for (const u of urls.slice(0, 3)) {                                        // שלוש ראשונות (לא להעמיס)

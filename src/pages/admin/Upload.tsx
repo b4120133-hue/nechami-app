@@ -10,6 +10,7 @@ import { makeThumb, removeMedia, uploadMedia, uploadThumb } from '../../lib/stor
 import { drop, recall } from '../../lib/memory';                           // טיוטה מוכנה (מבקשה / משיתוף)
 import type { Draft } from '../../lib/from-request';
 import { hasMonth, monthName } from '../../lib/months';                   // החודש של הפרסום
+import { couponTitle } from '../../lib/coupon';                          // השם של קופון נבנה לבד
 import { cleanUrl } from '../../lib/url';                                // קישור תקין בלבד
 import { addDay, ilToday } from '../../lib/weather';
 import { ilToIso, when } from '../../lib/schedule';                        // "יעלה לבד ב…"
@@ -38,6 +39,8 @@ function UploadInner() {
   const isAd = /פרסומ/.test(corners.data?.find((c) => c.id === corner)?.title ?? ''); // פינת הפרסומים
   const isCoupon = /קופונ/.test(corners.data?.find((c) => c.id === corner)?.title ?? ''); // פינת הקופונים
   const [code, setCode] = useState('');                                    // קוד הקופון
+  const [store, setStore] = useState('');                                  // שם החנות
+  const [deal, setDeal] = useState('');                                    // מה ההנחה
   const coupon = isCoupon && code.trim() ? code.trim() : null;
   const monthOpts = useMemo(() => { const m = ilToday().slice(0, 7); return [-2, -1, 0, 1, 2].map((n) => addDay(m + '-15', n * 30).slice(0, 7)); }, []); // חודשיים אחורה וקדימה
   const [pct, setPct] = useState<number | null>(null);                     // אחוזי העלאה
@@ -56,9 +59,10 @@ function UploadInner() {
   }
 
   async function go(publish: boolean) {                                    // העלאה (publish = לפרסם מיד)
-    if ((!file && !body.trim() && !link.trim() && !coupon) || !title.trim() || !corner) { setMsg('צריך קובץ, טקסט או קישור, וגם שם ופינה'); return; }
+    if (isCoupon && (!store.trim() || !deal.trim() || !coupon)) { setMsg('בקופון צריך למלא: שם החנות, מה ההנחה, והקוד'); return; }
+    if ((!file && !body.trim() && !link.trim() && !coupon) || !(isCoupon || title.trim()) || !corner) { setMsg('צריך קובץ, טקסט או קישור, וגם שם ופינה'); return; }
     let url: string | null; try { url = cleanUrl(link); } catch (e) { setMsg((e as Error).message); return; } // קישור שבור – לא עולה
-    const name = title.trim() + (isAd && !hasMonth(title) ? ` – ${monthName(month)}` : ''); // לפרסום מוסיפים את החודש לשם
+    const name = isCoupon ? couponTitle(store, deal) : title.trim() + (isAd && !hasMonth(title) ? ` – ${monthName(month)}` : ''); // לפרסום מוסיפים את החודש לשם
     const plan = role === 'admin' && publish && at ? ilToIso(at) : null;   // לתזמן במקום לפרסם עכשיו
     if (plan && Date.parse(plan) <= Date.now()) { setMsg('השעה הזו כבר עברה. בוחרים זמן עתידי, או מוחקים את השעה כדי לפרסם עכשיו'); return; }
     if (file && file.size > 50 * 1048576) { setMsg('הקובץ גדול מדי (עד 50MB). מקצרים או מכווצים את הסרטון ומנסים שוב'); return; } // התקרה של האחסון
@@ -74,7 +78,7 @@ function UploadInner() {
       const thumbPath = t ? await uploadThumb(t) : null;                   // שומרים אותה (אם לא הצליח – בלי תמונה)
       await createItem({                                                   // ולמסד (תאריך הפרסום נקבע במסד)
         title: name, corner_id: corner, kind, url, storage_path: upPath, thumb_path: thumbPath, mime: file?.type || null, size_bytes: file?.size ?? null,
-        ...(coupon ? { coupon_code: coupon } : {}),
+        ...(coupon ? { coupon_code: coupon, coupon_store: store.trim(), coupon_deal: deal.trim() } : {}),
         body: body.trim() || null, source: 'upload', expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null,
         ...(plan ? { publish_at: plan } : {}),                             // יעלה לבד בשעה שנבחרה
         status: role === 'admin' ? (now ? 'published' : 'draft') : 'pending_review', // נחמי מחליטה; עורך → לאישור
@@ -88,7 +92,7 @@ function UploadInner() {
         catch { tail = '. את הבקשה צריך לסמן "טופל" ידנית'; }
       }
       setDone(plan ? `תוזמן ✓ יעלה ${when(plan)}${tail}` : tail ? `עלה לקהילה ✓${tail}` : role === 'admin' ? (publish ? 'עלה לקהילה ✓' : 'נשמר בספרייה ✓') : 'נשלח לנחמי לאישור ✓');
-      setFile(null); setTitle(''); setBody(''); setLink(''); setCode(''); setUntil(''); setAt(''); setReqId(undefined); setCorner(corner);              // מוכן לקובץ הבא
+      setFile(null); setTitle(''); setBody(''); setLink(''); setCode(''); setStore(''); setDeal(''); setUntil(''); setAt(''); setReqId(undefined); setCorner(corner);              // מוכן לקובץ הבא
     } catch (e) {
       setMsg((e as Error).message);
       if (upPath) removeMedia(upPath).catch(() => {});                     // עלה אבל לא נשמר → נמחק (שלא יישאר יתום)
@@ -105,7 +109,7 @@ function UploadInner() {
         <label className="field photo">הקובץ
           {file ? <span className="drop">📎 {file.name} · {(file.size / 1048576).toFixed(1)}MB</span> : <span className="drop">⬆️ לבחירת סרטון / תמונה / PDF (עד 50MB), או רק קישור או טקסט למטה</span>}
           <input type="file" accept="video/*,image/*,application/pdf" onChange={(e) => pick(e.target.files?.[0])} /></label>
-        <label className="field">שם<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></label>
+        {!isCoupon && <label className="field">שם<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></label>}
         <label className="field">לאיזו פינה?
           <select value={corner} onChange={(e) => setCorner(e.target.value)}>
             <option value="">בחרו פינה…</option>
@@ -113,10 +117,12 @@ function UploadInner() {
           </select></label>
         {isAd && !hasMonth(title) && <label className="field">של איזה חודש? (מתווסף לשם, כדי שיהיה קל למצוא)
           <select value={month} onChange={(e) => setMonth(e.target.value)}>{monthOpts.map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select></label>}
+        {isCoupon && <label className="field">שם החנות<input value={store} onChange={(e) => setStore(e.target.value)} maxLength={60} /></label>}
+        {isCoupon && <label className="field">מה ההנחה<input value={deal} onChange={(e) => setDeal(e.target.value)} placeholder="10% על הכול" maxLength={60} /></label>}
         {isCoupon && <label className="field">קוד הקופון (הקהל מעתיק אותו בלחיצה)<input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoCapitalize="off" /></label>}
-        <label className="field">קישור (לא חובה)<input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" maxLength={1000} /></label>
-        <label className="field">טקסט (לא חובה)<textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="מתכון, הסבר, פרטי קשר…" maxLength={5000} /></label>
-        <label className="field">פרסום בתשלום? עד מתי להציג (לא חובה)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+        <label className="field">{isCoupon ? 'קישור לחנות (לא חובה)' : 'קישור (לא חובה)'}<input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" maxLength={1000} /></label>
+        <label className="field">טקסט (לא חובה)<textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={isCoupon ? 'תנאים, למי זה מתאים…' : 'מתכון, הסבר, פרטי קשר…'} maxLength={5000} /></label>
+        <label className="field">{isCoupon ? 'בתוקף עד (אחרי התאריך הוא יורד לבד)' : 'פרסום בתשלום? עד מתי להציג (לא חובה)'}<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
         {role === 'admin' && <label className="field">שיעלה לבד ביום ובשעה (לא חובה)<input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></label>}
         {role === 'admin' && at && <p className="note small">בשבת ובחג לא עולה כלום. מה שתוזמן לאז יעלה אחרי צאת השבת או החג. <button type="button" className="link" onClick={() => setAt('')}>לבטל את התזמון</button></p>}
         {corners.error && <p className="err" role="alert">לא הצלחנו לטעון את רשימת הפינות. בדקו שיש אינטרנט ונסו שוב</p>}

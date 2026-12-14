@@ -1,0 +1,23 @@
+// "✨ חדש": כל מה שעלה לאחרונה מכל הפינות, במקום אחד. החדש ביותר ראשון.
+import { TopBar } from '../components/TopBar';                   // הפס העליון
+import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסים
+import { useCached } from '../lib/cache';                        // מיד מהזיכרון
+import { getNewItems } from '../lib/api';                        // מגיע מהמסד כבר לפי הסדר
+import { isNew } from '../lib/media';                            // חדש מאז הביקור הקודם?
+import { previousVisit } from '../lib/visits';
+
+export default function New() {
+  const { data, loading, error } = useCached('new', () => getNewItems()); // אותה רשימה שהבית כבר הביא
+  const unseen = (data ?? []).filter((it) => isNew(it)).length;  // כמה היא עוד לא ראתה
+  return (
+    <>
+      <TopBar title="✨ חדש" />
+      <main className="page" style={{ paddingTop: 14 }}>
+        {previousVisit() !== null && unseen > 0 && <p className="since">{unseen === 1 ? 'אחד חדש' : `${unseen}${unseen >= 40 ? '+' : ''} חדשים`} מאז הביקור הקודם</p>}
+        {data?.length ? <div className="grid">{data.map((it) => <ItemCard key={it.id} item={it} />)}</div>
+          : loading ? <div className="grid">{Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}</div>
+          : <p className="note">{error ? 'אין חיבור כרגע. נסו שוב בעוד רגע' : 'עוד אין כאן תכנים. בקרוב 💛'}</p>}
+      </main>
+    </>
+  );
+}

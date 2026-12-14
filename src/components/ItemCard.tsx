@@ -15,7 +15,7 @@ export function ItemCard({ item }: { item: Item }) {
           {item.kind === 'video' && <span className="play" aria-hidden>▶</span>} {/* סימן נגן לסרטון */}
         </div>
       ) : (
-        <div className="thumb text">{item.coupon_code ? `🎟️ ${item.coupon_code}` : (item.body ?? '').slice(0, 90)}</div>  // פריט טקסט: תחילת הטקסט במקום תמונה
+        <div className="thumb text">{item.coupon_code ? `🎟️ ${item.coupon_deal ?? item.coupon_code}` : (item.body ?? '').slice(0, 90)}</div>  // פריט טקסט: תחילת הטקסט במקום תמונה
       )}
       <div className="title">{item.title}</div>                           {/* כותרת */}
     </Link>

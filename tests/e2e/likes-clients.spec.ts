@@ -85,7 +85,7 @@ test('אין לקוחות בשום מקום: מבקש קובץ גיבוי וקו
 for (const [who, o] of [['מנהל אחר (לא נחמי)', { name: 'SAVYON' }], ['נחמי, כשהלקוחות כבר במסד', { has: true }]] as const)
   test(`${who}: לא שואלים ולא לוקחים כלום מהטלפון`, async ({ page }) => {
     const saved = await staff(page, { phone: true, ...o });
-    await expect(page.getByRole('heading', { name: 'הפינות' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'לראות וליהנות' })).toBeVisible();
     await page.waitForTimeout(2000);
     await expect(page.getByLabel('השלמת הלקוחות')).toHaveCount(0);
     expect(saved.has('customers/c1')).toBe(false);
@@ -93,7 +93,7 @@ for (const [who, o] of [['מנהל אחר (לא נחמי)', { name: 'SAVYON' }],
 
 test('מי שאין לו גישה ללקוחות לא רואה את הבקשה', async ({ page }) => {
   await staff(page, { phone: true, crm: false });
-  await expect(page.getByRole('heading', { name: 'הפינות' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'לראות וליהנות' })).toBeVisible();
   await page.waitForTimeout(1500);
   await expect(page.getByLabel('השלמת הלקוחות')).toHaveCount(0);
 });

@@ -12,20 +12,13 @@ test.describe('מסך הבית', () => {
     await waitHomeReady(page);                                             // מחכים לפינות
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('הקהילה של נחמי'); // כותרת הבית
 
-    const cards = page.locator('.strip a.card');                           // כרטיסי "חדש"
-    const main = (id: string | null) => { const c = corners.find((x) => x.id === id); return c?.parent_id ? corners.find((x) => x.id === c.parent_id)?.title : c?.title; }; // הפינה הראשית
-    const own = ['נחמית', 'טיפים לבית', 'מתכונים'], rows = [0, 0, 0, 0];                                                // נחמית / מתכונים / השאר
-    for (const p of published.slice(0, 40)) rows[(own.indexOf(main(p.corner_id) ?? '') + 4) % 4]++;
-    await expect(cards).toHaveCount(rows.reduce((n, r) => n + Math.min(10, r), 0)); // עד 10 בכל שורה
-    await expect(cards.first()).toBeVisible();
-    const ids = hrefIds(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href'))), '#/i/'); // המזהים בכרטיסים
-    const allowed = new Set(published.map((p) => p.id));                   // מה שמותר להציג
-    for (const id of ids) expect(allowed.has(id), `פריט ${id} מוצג אבל לא מפורסם`).toBe(true); // אין פריט "זר"
+    await expect(page.locator('a.card')).toHaveCount(0);                   // מה שחדש לא מפוזר בבית
 
     const top = corners.filter((c) => !c.parent_id);                       // רק פינות ראשיות
     const links = page.locator('nav[aria-label="פינות"] a');               // הפינות במסך
-    await expect(links).toHaveCount(top.length);                           // אותה כמות
-    for (const c of top) await expect(links.filter({ hasText: c.title })).toHaveCount(1); // כל פינה מופיעה פעם אחת
+    await expect(links).toHaveCount(top.length + 1);                       // כולן, ועוד "חדש"
+    await expect(links.first()).toHaveAttribute('href', '#/new');          // "חדש" ראשונה
+    for (const c of top) await expect(links.filter({ hasText: c.title }).first()).toBeVisible(); // כל פינה מופיעה
 
     await expect(page.getByRole('link', { name: /פרסום בקהילה/ })).toHaveAttribute('href', '#/publish'); // כפתור הפרסום
     await page.waitForLoadState('networkidle');                            // מחכים שכל הבקשות יסתיימו
@@ -33,6 +26,19 @@ test.describe('מסך הבית', () => {
     expect(guard.blocked, 'אין ניסיון כתיבה').toEqual([]);                 // שום כתיבה למסד
     expect(guard.consoleErrors, 'אין שגיאות בקונסול').toEqual([]);         // קונסול נקי
     expect(guard.failed, 'אין בקשות שנכשלו').toEqual([]);                  // רשת נקייה
+  });
+
+  test('"חדש": כל מה שפורסם, החדש ביותר ראשון', async ({ page, request }) => {
+    const published = await getPublishedAnon(request);                     // מה שהקהל רשאי לראות
+    await openApp(page);
+    await page.locator('nav[aria-label="פינות"] a').first().click();       // "חדש"
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('חדש');
+    const cards = page.locator('.grid a.card');
+    await expect(cards).toHaveCount(Math.min(40, published.length));
+    const ids = hrefIds(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href'))), '#/i/');
+    const at = new Map((await anon<{ id: string; published_at: string }>(request, 'items?select=id,published_at&status=eq.published')).map((i) => [i.id, i.published_at]));
+    const times = ids.map((id) => Date.parse(at.get(id)!));                // מותר להציג, ולפי הסדר
+    expect(times).toEqual([...times].sort((a, b) => b - a));
   });
 
   test('הבקשות לפריטים מסננות מפורסמים בתוקף בלבד', async ({ page }) => {
@@ -73,9 +79,9 @@ test.describe('חיפוש', () => {
     await expect(page.getByText('לא נמצא. נסו מילה אחרת')).toBeVisible();  // הודעת "לא נמצא"
     await expect(page.locator('section .grid a.card')).toHaveCount(0);     // אין כרטיסים
     await box.fill('מ');                                                   // אות אחת
-    await expect(page.getByRole('heading', { name: 'הפינות' })).toBeVisible(); // חוזרים למסך הרגיל
+    await expect(page.getByRole('heading', { name: 'לראות וליהנות' })).toBeVisible(); // חוזרים למסך הרגיל
     await expect(page.getByRole('heading', { name: 'תוצאות' })).toHaveCount(0); // בלי "תוצאות"
     await box.fill('');                                                    // מנקים
-    await expect(page.getByRole('heading', { name: 'הפינות' })).toBeVisible(); // מסך רגיל
+    await expect(page.getByRole('heading', { name: 'לראות וליהנות' })).toBeVisible(); // מסך רגיל
   });
 });
