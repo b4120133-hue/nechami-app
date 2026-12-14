@@ -1,1 +1,0 @@
-import{D as e,F as t,N as n,T as r,g as i}from"./main-BOHF1LvW.js";var a=e();function o(){let{n:e=``}=t(),{data:o,loading:s}=r(`corners`,i),c=o?.find(t=>!t.parent_id&&t.sort===Number(e));return c?(0,a.jsx)(n,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(n,{to:`/`,replace:!0})}export{o as default};

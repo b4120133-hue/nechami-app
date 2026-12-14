@@ -1,0 +1,1 @@
+import{F as e,N as t,S as n,U as r,V as i}from"./main-CIQs7Nef.js";var a=e();function o(){let{n:e=``}=r(),{data:o,loading:s}=t(`corners`,n),c=o?.find(t=>!t.parent_id&&t.sort===Number(e));return c?(0,a.jsx)(i,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(i,{to:`/`,replace:!0})}export{o as default};
