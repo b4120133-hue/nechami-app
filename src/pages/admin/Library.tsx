@@ -56,7 +56,7 @@ function LibraryInner() {
   const [tick, setTick] = useState(0);
   const [failed, setFailed] = useState(false);                             // הטעינה נכשלה?
   const cname = (id: string | null) => corners.data?.find((c) => c.id === id)?.title ?? 'בלי פינה';
-  const [folder, setFolder] = useState<string | null>(null);               // באיזו תיקייה (פינה) אנחנו; ריק = ראש הספרייה
+  const [folder, setFolder] = useState<string | null>(() => sp.get('folder')); // באיזו תיקייה (פינה) אנחנו; ריק = ראש הספרייה. ‎?folder= – קישור מתוך הפינה
   const [kind, setKind] = useState<string | null>(null);                   // קטגוריה בתוך התיקייה (בוקר טוב…)
   const go = (f: string | null, k: string | null = null) => { setFolder(f); setKind(k); }; // מעבר בין תיקיות
   const NONE = 'none';                                                     // "תיקייה" לפריטים בלי פינה
@@ -95,7 +95,7 @@ function LibraryInner() {
     folder === NONE ? !i.corner_id || !all.some((c) => c.id === i.corner_id) : folder !== null && i.corner_id === folder);
   const groups = !searching && folder !== null && inside && inside.length > 8 ? kindsIn(inside) : []; // תיקייה גדולה ומעורבת → מחולקת לקטגוריות
   const split = groups.length > 1;                                         // יש מה לחלק?
-  const here = !split ? inside : kind ? inside!.filter((i) => kindOf(i) === kind) : []; // בתוך קטגוריה – רק שלה
+  const here = !split ? inside : kind ? inside!.filter((i) => kindOf(i, inside!) === kind) : []; // בתוך קטגוריה – רק שלה
   const subs = searching ? [] : folder === null                            // התיקיות שמוצגות כאן
     ? [...kids(null), ...(countIn(NONE) ? [{ id: NONE, title: 'בלי פינה', icon: '📂' }] : [])]
     : folder === NONE ? [] : kids(folder);

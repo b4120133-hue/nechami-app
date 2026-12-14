@@ -85,6 +85,22 @@ test('פינה, מנהלת: "עוד לא בקהילה" – הקרוב ראשון
   expect(writes(hits)[0].body).toMatchObject({ status: 'published' });
 });
 
+test('פינה, מנהלת: הרבה שמורים → כפתור אחד לתיקייה בספרייה, מסודרת גם לפי חג, והכפולים בצד', async ({ page }) => {
+  const v = (n: number, title: string) => item(n, { title, kind: 'video', storage_path: `x/${n}.mp4` });
+  await admin(page, { items: [...Array.from({ length: 6 }, (_, n) => v(40 + n, `בוקר טוב ${15 + n}.12.26 – ברכה ${n}`)), v(50, 'ברכה 0 – 15.12.2026'),
+    v(51, 'יצירה עם נחמית 16.12.26 – סביבון מקופסה'), v(52, 'יצירה עם נחמית 17.12.26 – כובע'), v(53, 'משהו מעניין 18.12.26 – למוח'), v(54, 'שם אחר לגמרי – 15.12.2026')] });
+  await page.goto('#/c/c-1');
+  const stock = page.getByRole('region', { name: 'עוד לא בקהילה' });
+  await expect(stock.getByText('11 סרטונים שמורים לפינה הזו')).toBeVisible();
+  await expect(page.locator('.card')).toHaveCount(0);                          // לא מעמיסים על הפינה
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/stock.png` });
+  await stock.getByRole('link').click();
+  for (const n of ['בוקר טוב, 6', 'חנוכה, 1', 'יצירה, 1', 'תוכן, 2', 'כפולים ישנים, 1']) await expect(page.getByRole('button', { name: `${n} פריטים` })).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kinds2.png` });
+  await page.getByRole('button', { name: 'כפולים ישנים, 1 פריטים' }).click();
+  await expect(page.locator('.row .r-text > b')).toHaveText([/ברכה 0 – 15\.12\.2026/]);
+});
+
 test('פינה, מנהלת: שמירה לטלפון בלחיצה אחת (אנדרואיד / מחשב)', async ({ page }) => {
   await admin(page, { items: LIST });
   await page.route('**/storage/v1/object/sign/**', (r) => r.request().method() === 'POST'
