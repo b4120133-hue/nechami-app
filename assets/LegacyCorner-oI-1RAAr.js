@@ -1,1 +1,0 @@
-import{A as e,M as t,S as n,p as r,w as i}from"./main-CjCF3dpi.js";var a=i();function o(){let{n:i=``}=t(),{data:o,loading:s}=n(`corners`,r),c=o?.find(e=>!e.parent_id&&e.sort===Number(i));return c?(0,a.jsx)(e,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(e,{to:`/`,replace:!0})}export{o as default};

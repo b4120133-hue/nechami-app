@@ -5,9 +5,9 @@
 //   כל בנייה כותבת כאן (vite.config.ts) את רשימת הקבצים שלה ו-VERSION חדש → הקובץ משתנה → הדפדפן מזהה גרסה חדשה בפתיחה הבאה,
 //   מוריד אותה ברקע למגירה חדשה, ובפתיחה שאחריה היא זו שנפתחת. אם האפליקציה פתוחה – מופיע פס עדין "יש גרסה חדשה".
 // למה אין מסך לבן: index.html והקבצים שהוא מפנה אליהם יושבים תמיד באותה מגירה (של אותה גרסה), ונבדק שהם מתאימים זה לזה.
-const VERSION = '9f826daa7b77';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
-const ENTRY = "assets/main-CjCF3dpi.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
-const PRECACHE = ["assets/main-CjCF3dpi.js","assets/main-C6zvVnpv.css","assets/rolldown-runtime-BLXQ4ufn.js","assets/supabase-CdrCNEIB.js","assets/config-B_1-W8so.js","assets/Advertise-BlGqMpJr.js","assets/forms-D6bP_0Uh.js","assets/CornerPage-C4iwXUsw.js","assets/ItemPage-DVmk4LS2.js","assets/MediaView-AdG0Rj_U.js","assets/storage-o8WZe-4u.js","assets/likes-Fk9mx8IK.js","assets/LegacyCorner-oI-1RAAr.js","assets/Liked-BjqEoRAf.js","assets/RequestForm-DZwIIisF.js","logo.png","icon-192.png","manifest.webmanifest"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
+const VERSION = '192164b18453';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
+const ENTRY = "assets/main-C4RAIwt9.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
+const PRECACHE = ["assets/main-C4RAIwt9.js","assets/main-Bp4ZLY2L.css","assets/rolldown-runtime-BLXQ4ufn.js","assets/supabase-CdrCNEIB.js","assets/config-B_1-W8so.js","assets/Advertise-BuYJo3N6.js","assets/forms-D6bP_0Uh.js","assets/CornerPage-CBULCGCK.js","assets/ItemPage-6qNJZ0NT.js","assets/MediaView-Bx_jIeUs.js","assets/storage-o8WZe-4u.js","assets/url-b6PDGTxY.js","assets/likes-k7lJyb4e.js","assets/LegacyCorner-QEA70VRR.js","assets/Liked-C3ib8FNG.js","assets/RequestForm-Bh9qbqZB.js","logo.png","icon-192.png","manifest.webmanifest"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
 const SHELL = `shell-${VERSION}`;                             // המגירה של הגרסה הזו
 const THUMBS = 'thumbs-v1';                                   // מגירה לתמונות ממוזערות (משותפת לכל הגרסאות)
 const MAX_THUMBS = 150;                                       // כמה תמונות שומרים לכל היותר (שלא יתמלא הטלפון)
