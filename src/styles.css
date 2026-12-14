@@ -298,3 +298,9 @@ ul.plain { list-style: none; padding: 0; margin: 0; } ul.plain li { padding: 8px
 .month { margin: 14px 2px 2px; font-size: 1rem; color: var(--gold-soft); } /* כותרת חודש בתוצאות החיפוש */
 a.row { text-decoration: none; min-height: 56px; } /* שורה שהיא קישור */
 .day.now { color: var(--gold-soft); } .day.old { opacity: .75; } /* היום / עבר התאריך */
+.corner .ico.face { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); } /* התמונה של נחמית */
+.coupon { border: 2px dashed var(--gold); border-radius: 18px; padding: 12px; margin: 12px 0; background: #ffffff0d; } /* קוד קופון */
+.coupon-title { display: block; color: var(--cream); text-decoration: none; margin-bottom: 10px; }
+.coupon-title small { display: block; opacity: .8; margin-top: 2px; }
+.coupon button { width: 100%; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--gold); color: #2a1049; font: inherit; font-weight: 800; cursor: pointer; }
+.coupon bdi { font-size: 20px; letter-spacing: 1px; overflow-wrap: anywhere; text-align: start; user-select: text; }

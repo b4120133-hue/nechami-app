@@ -5,6 +5,7 @@ import { peekItem, useCached } from '../lib/cache';                       // ט�
 import { getItem, track } from '../lib/api';                    // קריאה למסד + ספירת צפייה
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';                              // פעולה כשהמסך נפתח
 import { MediaView } from '../components/MediaView';           // הסרטון / התמונה / ה-PDF
+import { Coupon } from '../components/Coupon';                 // קוד קופון
 import { safeUrl } from '../lib/url';                          // רק כתובות אינטרנט רגילות
 import { LikeButton } from '../components/LikeButton';         // ❤️ אהבתי
 
@@ -42,6 +43,7 @@ export default function ItemPage() {
       <main className="page" style={{ paddingTop: 14 }}>
         <MediaView item={item} />                                 {/* הקובץ עצמו: מהאחסון שלנו, או מהדרייב לפריט ישן */}
         {item.body && <div className="body-text" style={{ marginTop: 14 }}>{item.body}</div>} {/* טקסט / מתכון */}
+        {item.coupon_code && <Coupon item={item} />}
         {safeUrl(item.url) && (
           <a className="btn wide" style={{ marginTop: 14 }} href={safeUrl(item.url)!} target="_blank" rel="noopener">לפתיחת הקישור</a> // קישור חיצוני
         )}

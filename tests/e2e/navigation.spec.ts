@@ -53,9 +53,9 @@ test.describe('תפריט', () => {
   test('מעבר לפינה ולפריט, וחזרה אחורה', async ({ page, request, guard }) => {
     const corners = await getCornersAnon(request);                             // כל הפינות
     const published = await getPublishedAnon(request);                         // כל הפריטים לקהל
-    const withItems = corners.find((c) => !c.parent_id && published.some((p) => p.corner_id === c.id)) as CornerRow; // פינה ראשית שיש בה פריטים
+    const withItems = corners.find((c) => !c.parent_id && published.some((p) => [c.id, ...corners.filter((x) => x.parent_id === c.id).map((x) => x.id)].includes(p.corner_id))) as CornerRow; // פינה ראשית שיש בה פריטים
     expect(withItems, 'יש פינה ראשית עם פריטים').toBeTruthy();                 // אחרת אין מה לבדוק
-    const inCorner = published.filter((p) => p.corner_id === withItems.id);   // הפריטים שלה
+    const inCorner = published.filter((p) => [withItems.id, ...corners.filter((x) => x.parent_id === withItems.id).map((x) => x.id)].includes(p.corner_id));   // הפריטים שלה
 
     await openApp(page);                                                       // הבית
     await waitHomeReady(page);                                                 // טעון
@@ -68,7 +68,7 @@ test.describe('תפריט', () => {
     const subs = corners.filter((c) => c.parent_id === withItems.id);          // פינות-משנה
     if (subs.length) {                                                         // אם יש
       const nav = page.getByRole('navigation', { name: 'פינות-משנה' });        // הרשימה שלהן
-      for (const s of subs) await expect(nav.getByRole('link', { name: s.title })).toBeVisible(); // כל אחת מוצגת
+      for (const s of subs) await expect(nav.getByRole('link', { name: s.title, exact: true })).toBeVisible(); // כל אחת מוצגת
     }
     const cards = page.locator('.grid a.card');                                // כרטיסי הפריטים
     await expect(cards).toHaveCount(Math.min(24, inCorner.length));            // אותה כמות כמו במסד (עמוד ראשון)

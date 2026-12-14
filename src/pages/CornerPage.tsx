@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';             // קריאת מ
 import { TopBar } from '../components/TopBar';                  // הפס העליון
 import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסים
 import { useCached } from '../lib/cache';                       // טעינה מהירה
+import { CornerIcon } from '../components/CornerIcon';           // אייקון, או התמונה של נחמית
 import { getCornerItems, getCorners } from '../lib/api';        // קריאות למסד
 import type { Item } from '../lib/types';                       // תיאור פריט
 
@@ -19,7 +20,12 @@ function Corner({ id }: { id: string }) {
   const corner = corners.data?.find((c) => c.id === id);         // הפינה הנוכחית
   const subs = (corners.data ?? []).filter((c) => c.parent_id === id); // פינות-משנה שלה
 
-  const first = useCached(`c:${id}`, () => getCornerItems(id, 0, PAGE)); // עמוד ראשון (מיידי מהזיכרון)
+  const main = corner && !corner.parent_id ? corner.title : '';
+  const links = main === 'נחמית' ? (corners.data ?? []).filter((c) => c.title === 'טיפים לבית' || c.title === 'מתכונים של נחמית') : []; // בתוך נחמית: גם הטיפים והמתכונים שלה
+  const LABEL: Record<string, string> = { 'טיפים לבית': 'טיפים לניקיון וסדר', 'מתכונים של נחמית': 'מתכונים קלים' };
+  const ids = async () => { const all = corners.data ?? await getCorners(); return [id, ...all.filter((c) => c.parent_id === id).map((c) => c.id)]; }; // הפינה וכל מה שבתוכה
+
+  const first = useCached(`c:${id}`, async () => getCornerItems(await ids(), 0, PAGE)); // עמוד ראשון (מיידי מהזיכרון)
   const [more, setMore] = useState<Item[]>([]);                  // עמודים נוספים שנטענו
   const [page, setPage] = useState(1);                           // העמוד הבא לטעינה
   const [done, setDone] = useState(false);                       // האם נגמרו הפריטים
@@ -29,7 +35,7 @@ function Corner({ id }: { id: string }) {
   async function loadMore() {                                    // "עוד"
     setBusy(true); setMoreErr(false);                            // מסמן טעינה
     try {
-      const next = await getCornerItems(id, page, PAGE);         // מביא את העמוד הבא
+      const next = await getCornerItems(await ids(), page, PAGE);         // מביא את העמוד הבא
       setMore((m) => [...m, ...next]);                           // מוסיף לרשימה
       setPage((p) => p + 1);                                     // מתקדם עמוד
       if (next.length < PAGE) setDone(true);                     // פחות מעמוד מלא = הגענו לסוף
@@ -44,11 +50,11 @@ function Corner({ id }: { id: string }) {
     <>
       <TopBar title={corner ? `${corner.icon ?? ''} ${corner.title}` : '…'} /> {/* שם הפינה */}
       <main className="page">
-        {subs.length > 0 && (                                     // פינות-משנה, אם יש
+        {subs.length + links.length > 0 && (                                     // פינות-משנה, אם יש
           <nav className="corners" style={{ margin: '14px 0' }} aria-label="פינות-משנה">
-            {subs.map((s) => (
+            {[...links, ...subs].map((s) => (
               <Link key={s.id} to={`/c/${s.id}`} className="corner"> {/* כניסה לפינת-משנה */}
-                <span className="ico" aria-hidden>{s.icon ?? '📁'}</span>{s.title}
+                <CornerIcon c={s} />{links.length ? LABEL[s.title] ?? s.title : s.title}
               </Link>
             ))}
           </nav>

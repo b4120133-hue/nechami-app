@@ -40,6 +40,7 @@ export interface Item {             // פריט (סרטון/תמונה/מתכו�
   published_to: string[];           // לאן פורסם (קהילה/פייסבוק/אינסטגרם/סטטוס)
   publish_at?: string | null;       // מתי יעלה לבד (ריק = לא מתוזמן)
   publish_quiet?: boolean;          // עולה בלי התראה לטלפונים (ברכות יומיות)
+  coupon_code?: string | null;      // קוד קופון שהקהל מעתיק
   allow_download?: boolean;         // מותר לקהל לשמור לטלפון (ברירת מחדל: לא; נחמי קובעת)
 }
 

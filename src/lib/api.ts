@@ -38,14 +38,22 @@ export async function getVideos(limit = 40): Promise<Item[]> {             // ה
   return (data ?? []) as Item[];
 }
 
-export async function getCornerItems(cornerId: string, page = 0, size = 24): Promise<Item[]> { // פריטים של פינה, בעמודים
+export async function getCoupons(): Promise<Item[]> {                        // קודי קופון פעילים (לבית)
+  const { data, error } = anon()
+    ? { data: await getJson<Item[]>(restUrl('items', { select: ITEM_FIELDS, status: 'eq.published', coupon_code: 'not.is.null', order: 'published_at.desc', limit: '10' })), error: null }
+    : await supabase.from('items').select(ITEM_FIELDS).eq('status', 'published').not('coupon_code', 'is', null).or(live()).order('published_at', { ascending: false }).limit(10);
+  if (error) throw error;
+  return (data ?? []) as Item[];
+}
+
+export async function getCornerItems(cornerIds: string[], page = 0, size = 24): Promise<Item[]> { // פריטים של פינה (ופינות-המשנה שלה), בעמודים
   const from = page * size;                                                // מאיזה פריט להתחיל
   if (anon()) return getJson<Item[]>(restUrl('items', {                    // קהל: קריאה ישירה
-    select: ITEM_FIELDS, corner_id: `eq.${cornerId}`, status: 'eq.published', // הפינה הזו, רק מפורסמים (ובתוקף – לפי המסד)
+    select: ITEM_FIELDS, corner_id: `in.(${cornerIds.join(',')})`, status: 'eq.published', // הפינה הזו, רק מפורסמים (ובתוקף – לפי המסד)
     order: 'published_at.desc', offset: String(from), limit: String(size), // החדש קודם, עמוד אחד
   }));
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
-    .eq('corner_id', cornerId).eq('status', 'published').or(live())        // הפינה הזו, רק מפורסמים ובתוקף
+    .in('corner_id', cornerIds).eq('status', 'published').or(live())        // הפינה הזו, רק מפורסמים ובתוקף
     .order('published_at', { ascending: false })                           // החדש קודם
     .range(from, from + size - 1);                                         // עמוד אחד בכל פעם (לא הכול)
   if (error) throw error;

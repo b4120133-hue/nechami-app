@@ -36,6 +36,9 @@ function UploadInner() {
   const [link, setLink] = useState('');                                    // קישור (הופך לכפתור)
   const [month, setMonth] = useState(() => ilToday().slice(0, 7));          // החודש של הפרסום
   const isAd = /פרסומ/.test(corners.data?.find((c) => c.id === corner)?.title ?? ''); // פינת הפרסומים
+  const isCoupon = /קופונ/.test(corners.data?.find((c) => c.id === corner)?.title ?? ''); // פינת הקופונים
+  const [code, setCode] = useState('');                                    // קוד הקופון
+  const coupon = isCoupon && code.trim() ? code.trim() : null;
   const monthOpts = useMemo(() => { const m = ilToday().slice(0, 7); return [-2, -1, 0, 1, 2].map((n) => addDay(m + '-15', n * 30).slice(0, 7)); }, []); // חודשיים אחורה וקדימה
   const [pct, setPct] = useState<number | null>(null);                     // אחוזי העלאה
   const [msg, setMsg] = useState<string | null>(null);
@@ -53,14 +56,14 @@ function UploadInner() {
   }
 
   async function go(publish: boolean) {                                    // העלאה (publish = לפרסם מיד)
-    if ((!file && !body.trim() && !link.trim()) || !title.trim() || !corner) { setMsg('צריך קובץ, טקסט או קישור, וגם שם ופינה'); return; }
+    if ((!file && !body.trim() && !link.trim() && !coupon) || !title.trim() || !corner) { setMsg('צריך קובץ, טקסט או קישור, וגם שם ופינה'); return; }
     let url: string | null; try { url = cleanUrl(link); } catch (e) { setMsg((e as Error).message); return; } // קישור שבור – לא עולה
     const name = title.trim() + (isAd && !hasMonth(title) ? ` – ${monthName(month)}` : ''); // לפרסום מוסיפים את החודש לשם
     const plan = role === 'admin' && publish && at ? ilToIso(at) : null;   // לתזמן במקום לפרסם עכשיו
     if (plan && Date.parse(plan) <= Date.now()) { setMsg('השעה הזו כבר עברה. בוחרים זמן עתידי, או מוחקים את השעה כדי לפרסם עכשיו'); return; }
     if (file && file.size > 50 * 1048576) { setMsg('הקובץ גדול מדי (עד 50MB). מקצרים או מכווצים את הסרטון ומנסים שוב'); return; } // התקרה של האחסון
     const now = role === 'admin' && publish && !plan;                               // מתפרסם עכשיו?
-    const kind: ItemKind = !file ? (body.trim() ? 'text' : 'link') : file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'image' : 'file'; // סוג
+    const kind: ItemKind = !file ? (body.trim() || (coupon && !link.trim()) ? 'text' : 'link') : file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'image' : 'file'; // סוג
     setMsg(null); setPct(0);
     let upPath: string | null = null;                                      // הקובץ שעלה (אם המסד ייכשל – נמחק)
     try {
@@ -71,6 +74,7 @@ function UploadInner() {
       const thumbPath = t ? await uploadThumb(t) : null;                   // שומרים אותה (אם לא הצליח – בלי תמונה)
       await createItem({                                                   // ולמסד (תאריך הפרסום נקבע במסד)
         title: name, corner_id: corner, kind, url, storage_path: upPath, thumb_path: thumbPath, mime: file?.type || null, size_bytes: file?.size ?? null,
+        ...(coupon ? { coupon_code: coupon } : {}),
         body: body.trim() || null, source: 'upload', expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null,
         ...(plan ? { publish_at: plan } : {}),                             // יעלה לבד בשעה שנבחרה
         status: role === 'admin' ? (now ? 'published' : 'draft') : 'pending_review', // נחמי מחליטה; עורך → לאישור
@@ -84,7 +88,7 @@ function UploadInner() {
         catch { tail = '. את הבקשה צריך לסמן "טופל" ידנית'; }
       }
       setDone(plan ? `תוזמן ✓ יעלה ${when(plan)}${tail}` : tail ? `עלה לקהילה ✓${tail}` : role === 'admin' ? (publish ? 'עלה לקהילה ✓' : 'נשמר בספרייה ✓') : 'נשלח לנחמי לאישור ✓');
-      setFile(null); setTitle(''); setBody(''); setLink(''); setUntil(''); setAt(''); setReqId(undefined); setCorner(corner);              // מוכן לקובץ הבא
+      setFile(null); setTitle(''); setBody(''); setLink(''); setCode(''); setUntil(''); setAt(''); setReqId(undefined); setCorner(corner);              // מוכן לקובץ הבא
     } catch (e) {
       setMsg((e as Error).message);
       if (upPath) removeMedia(upPath).catch(() => {});                     // עלה אבל לא נשמר → נמחק (שלא יישאר יתום)
@@ -109,6 +113,7 @@ function UploadInner() {
           </select></label>
         {isAd && !hasMonth(title) && <label className="field">של איזה חודש? (מתווסף לשם, כדי שיהיה קל למצוא)
           <select value={month} onChange={(e) => setMonth(e.target.value)}>{monthOpts.map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select></label>}
+        {isCoupon && <label className="field">קוד הקופון (הקהל מעתיק אותו בלחיצה)<input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoCapitalize="off" /></label>}
         <label className="field">קישור (לא חובה)<input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" maxLength={1000} /></label>
         <label className="field">טקסט (לא חובה)<textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="מתכון, הסבר, פרטי קשר…" maxLength={5000} /></label>
         <label className="field">פרסום בתשלום? עד מתי להציג (לא חובה)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>

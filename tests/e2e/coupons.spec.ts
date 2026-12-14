@@ -1,0 +1,70 @@
+// קוד קופון, והחלוקה של נחמית (בקשת נחמי, 14.12). הכול מדומה בדפדפן.
+import { test, expect, REST } from './fixtures';
+import type { Page } from '@playwright/test';
+
+const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
+const C = (n: number, title: string, parent: number | null = null) => ({ id: id(n), title, icon: '⭐', sort: n, parent_id: parent && id(parent), is_public: true, keywords: [], drive_folder_id: null });
+const CORNERS = [C(1, 'מתכונים'), C(2, 'טיפים לבית'), C(3, 'נחמית'), C(4, 'קופונים'), C(11, 'מתכונים של נחמית', 1), C(12, 'מתכונים של נחמי', 1)];
+const item = (n: number, title: string, corner: number, more: object = {}) => ({ id: id(n), title, corner_id: id(corner), kind: 'text', status: 'published', source: 'upload', body: 'פרטים', published_at: '2026-12-10T08:00:00Z',
+  created_at: '2026-12-10T08:00:00Z', updated_at: '2026-12-10T08:00:00Z', published_to: [], ...more });
+const COUPON = item(51, 'הנחה בחנות לדוגמה', 4, { coupon_code: 'NEHAMI10', expires_at: '2099-01-01T10:00:00Z' });
+const ALL = [COUPON, item(52, 'מתכון לדוגמה', 11), item(53, 'טיפ לדוגמה', 2)];
+
+async function mock(page: Page, items: object[] = ALL) {          // המסד, עם הסינונים שהמסכים משתמשים בהם
+  await page.route('**/rest/v1/corners**', (r) => r.fulfill({ json: CORNERS }));
+  await page.route('**/rest/v1/items**', (r) => {
+    const q = new URL(r.request().url()).searchParams, c = q.get('corner_id'), one = q.get('id');
+    const list = (items as typeof ALL).filter((i) => (!c || c.includes(i.corner_id)) && (!one || one.includes(i.id)) && (!q.get('coupon_code') || 'coupon_code' in i) && q.get('kind') !== 'eq.video');
+    return r.fulfill({ json: list });
+  });
+}
+
+test('קוד קופון בולט בבית, ולחיצה מעתיקה אותו', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => { (window as unknown as { copied: string }).copied = t; } } }); });
+  await mock(page);
+  await page.goto('./#/');
+  await page.getByRole('button', { name: 'להעתיק את הקוד NEHAMI10' }).click();
+  await expect(page.locator('.coupon button')).toContainText('הועתק');
+  expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe('NEHAMI10');
+  await page.locator('.coupon-title').click();                    // ומשם לפרטים
+  await expect(page.locator('.coupon button')).toContainText('NEHAMI10');
+});
+
+test('אין קופונים – אין אזור ריק בבית', async ({ page }) => {
+  await mock(page, ALL.slice(1));
+  await page.goto('./#/');
+  await expect(page.locator('.strip a.card').first()).toBeVisible();
+  await expect(page.locator('.coupon')).toHaveCount(0);
+});
+
+test('נחמית: בפנים יש טיפים ומתכונים; ומתכונים מציגה גם את פינות-המשנה', async ({ page }) => {
+  await mock(page);
+  await page.goto(`./#/c/${id(3)}`);
+  const tiles = page.getByRole('navigation', { name: 'פינות-משנה' });
+  await expect(tiles.getByRole('link', { name: 'טיפים לניקיון וסדר' })).toBeVisible();
+  await tiles.getByRole('link', { name: 'מתכונים קלים' }).click();
+  await expect(page.locator('a.card')).toHaveText(/מתכון לדוגמה/);
+  await page.goto(`./#/c/${id(1)}`);                              // הפינה הראשית
+  await expect(tiles.getByRole('link')).toHaveText([/מתכונים של נחמית/, /מתכונים של נחמי/]);
+  await expect(page.locator('a.card')).toHaveText(/מתכון לדוגמה/);
+});
+
+test('העלאה: בפינת קופונים מופיע שדה קוד, והוא נשמר', async ({ page }) => {
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url'), uid = id(99);
+  const s = { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: uid, exp: 4102444800, role: 'authenticated' })}.x`, refresh_token: 'x', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800,
+    user: { id: uid, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} } };
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${new URL(REST).hostname.split('.')[0]}-auth-token`, JSON.stringify(s)]);
+  await page.route('**/rest/v1/**', (r) => r.fulfill({ json: [] }));
+  await page.route('**/rest/v1/staff**', (r) => r.fulfill({ json: (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object') ? { role: 'admin', display_name: 'בדיקה' } : [{ role: 'admin', display_name: 'בדיקה' }] }));
+  await page.route('**/rest/v1/corners**', (r) => r.fulfill({ json: CORNERS }));
+  let sent: Record<string, unknown> = {};
+  await page.route('**/rest/v1/items**', (r) => { if (r.request().method() !== 'POST') return r.fulfill({ json: [] }); sent = r.request().postDataJSON(); return r.fulfill({ status: 201, body: '' }); });
+  await page.goto('./#/admin/upload');
+  await expect(page.getByLabel(/קוד הקופון/)).toHaveCount(0);      // רק בפינת הקופונים
+  await page.getByLabel('לאיזו פינה?').selectOption(id(4));
+  await page.getByLabel('שם', { exact: true }).fill('הנחה לדוגמה');
+  await page.getByLabel(/קוד הקופון/).fill(' ABC20 ');
+  await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();
+  await expect(page.getByRole('status')).toContainText('עלה לקהילה');
+  expect(sent).toMatchObject({ coupon_code: 'ABC20', kind: 'text', status: 'published', corner_id: id(4) });
+});

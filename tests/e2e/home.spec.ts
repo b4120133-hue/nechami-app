@@ -14,8 +14,8 @@ test.describe('מסך הבית', () => {
 
     const cards = page.locator('.strip a.card');                           // כרטיסי "חדש"
     const main = (id: string | null) => { const c = corners.find((x) => x.id === id); return c?.parent_id ? corners.find((x) => x.id === c.parent_id)?.title : c?.title; }; // הפינה הראשית
-    const rows = [0, 0, 0];                                                // נחמית / מתכונים / השאר
-    for (const p of published.slice(0, 40)) rows[main(p.corner_id) === 'נחמית' ? 0 : main(p.corner_id) === 'מתכונים' ? 1 : 2]++;
+    const own = ['נחמית', 'טיפים לבית', 'מתכונים'], rows = [0, 0, 0, 0];                                                // נחמית / מתכונים / השאר
+    for (const p of published.slice(0, 40)) rows[(own.indexOf(main(p.corner_id) ?? '') + 4) % 4]++;
     await expect(cards).toHaveCount(rows.reduce((n, r) => n + Math.min(10, r), 0)); // עד 10 בכל שורה
     await expect(cards.first()).toBeVisible();
     const ids = hrefIds(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href'))), '#/i/'); // המזהים בכרטיסים

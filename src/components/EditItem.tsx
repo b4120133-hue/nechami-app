@@ -19,6 +19,8 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
   const [title, setTitle] = useState(item.title);
   const [corner, setCorner] = useState(item.corner_id ?? '');
   const [link, setLink] = useState(item.url ?? '');                        // קישור (הופך לכפתור)
+  const [code, setCode] = useState(item.coupon_code ?? '');                // קוד קופון
+  const isCoupon = !!item.coupon_code || /קופונ/.test(corners.data?.find((c) => c.id === corner)?.title ?? '');
   const [until, setUntil] = useState(item.expires_at ? item.expires_at.slice(0, 10) : '');
   const [at, setAt] = useState(item.publish_at ? ilLocal(item.publish_at) : ''); // מתי יעלה לבד
   const canPlan = admin && item.status !== 'published' && (!!item.storage_path || !item.drive_file_id); // קובץ ישן בדרייב – לא עולה לבד
@@ -36,7 +38,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
       status = 'draft';                                                    // מחכה בספרייה עד השעה
     }
     let url: string | null; try { url = cleanUrl(link); } catch (e) { setErr((e as Error).message); return; } // קישור שבור – לא נשמר
-    const patch = { ...(url !== (item.url ?? null) ? { url } : {}), title: title.trim(), corner_id: corner || null,
+    const patch = { ...(url !== (item.url ?? null) ? { url } : {}), ...(code.trim() !== (item.coupon_code ?? '') ? { coupon_code: code.trim() || null } : {}), title: title.trim(), corner_id: corner || null,
       ...(admin ? { expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null } : {}),
       ...(moved && (!status || status === 'draft') ? { publish_at: at ? ilToIso(at) : null, publish_quiet: !!at && !!item.publish_quiet } : {}) }; // תאריך סיום – רק נחמי
     setBusy(true); setErr(null);
@@ -65,6 +67,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
           <option value="">בלי פינה</option>
           {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}</select></label>
         <label className="field">קישור (לא חובה)<input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" maxLength={1000} /></label>
+        {isCoupon && <label className="field">קוד הקופון<input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoCapitalize="off" /></label>}
         {note && <p className="note small fixnote">הערת נחמי: {note}</p>}  {/* מה ביקשה לתקן */}
         {admin && <label className="field">עד מתי להציג (לפרסום בתשלום)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>}
         {canPlan && <label className="field">שיעלה לבד ביום ובשעה (לא חובה)
