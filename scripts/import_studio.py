@@ -32,7 +32,9 @@ GATE = """<script>
 window.__studioStaff = null;
 document.documentElement.classList.add('stWait');
 </script>
-<style>html.stWait body{visibility:hidden}</style>
+<style>html.stWait body{visibility:hidden}
+/* הספרייה, האישורים והכניסות – רק בתפריט של האפליקציה, לא פעמיים (14.12) */
+#hApprove,#hStats,#hLib{display:none!important}</style>
 <script type="module" src="/src/studio/bridge.ts"></script>
 """
 swap('<meta charset="utf-8">', '<meta charset="utf-8">\n' + GATE, "A4 הגשר בתחילת head")

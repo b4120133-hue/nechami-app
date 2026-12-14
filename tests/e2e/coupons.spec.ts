@@ -19,10 +19,14 @@ async function mock(page: Page, items: object[] = ALL) {          // המסד, �
   });
 }
 
-test('קוד קופון בולט בבית, ולחיצה מעתיקה אותו', async ({ page }) => {
+test('קופון נמצא רק בפינה שלו (לא בבית), ולחיצה מעתיקה את הקוד', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => { (window as unknown as { copied: string }).copied = t; } } }); });
   await mock(page);
   await page.goto('./#/');
+  const corner = page.getByRole('navigation', { name: 'פינות' }).getByRole('link', { name: /קופונים/ });
+  await expect(corner).toBeVisible();
+  await expect(page.locator('.coupon')).toHaveCount(0);            // שום דבר לא חורג מהקטגוריה
+  await corner.click();
   await page.getByRole('button', { name: 'להעתיק את הקוד NEHAMI10' }).click();
   await expect(page.locator('.coupon button')).toContainText('הועתק');
   expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe('NEHAMI10');
@@ -39,17 +43,6 @@ test('פינת הקופונים: כולם באותו סדר, מי שנגמר ק�
   const first = page.locator('.coupon').first();
   await expect(first).toContainText(/חנות לדוגמה.*10% הנחה.*NEHAMI10.*לחנות.*בתוקף עד/s); // הסדר בתוך הקופון
   await expect(first.getByRole('link', { name: 'לחנות: חנות לדוגמה' })).toHaveAttribute('href', 'https://example.com/');
-  await page.goto('./#/');                                         // בבית – רק אחד
-  await expect(page.locator('.coupon')).toHaveCount(1);
-  await page.getByRole('link', { name: /לכל הקופונים/ }).click();
-  await expect(page.locator('.coupon')).toHaveCount(3);
-});
-
-test('אין קופונים – אין אזור ריק בבית', async ({ page }) => {
-  await mock(page, ALL.slice(1));
-  await page.goto('./#/');
-  await expect(page.getByRole('link', { name: 'חדש', exact: true })).toBeVisible();
-  await expect(page.locator('.coupon')).toHaveCount(0);
 });
 
 test('נחמית: בפנים יש טיפים ומתכונים; ומתכונים מציגה גם את פינות-המשנה', async ({ page }) => {

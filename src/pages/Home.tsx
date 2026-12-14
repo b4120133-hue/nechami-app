@@ -4,19 +4,17 @@ import { Link } from 'react-router-dom';                         // קישורי
 import { TopBar } from '../components/TopBar';                   // הפס העליון
 import { ItemCard } from '../components/ItemCard';               // כרטיסי פריטים (בחיפוש)
 import { useCached } from '../lib/cache';                        // טעינה מהירה עם זיכרון
-import { getCorners, getCoupons, getNewItems, searchItems } from '../lib/api'; // קריאות למסד
+import { getCorners, getNewItems, searchItems } from '../lib/api'; // קריאות למסד
 import { useAuth } from '../lib/auth';                           // מי מחובר
 import { useDebounced } from '../lib/useDebounced';              // מחכה שיסיימו להקליד
 import { InstallButton } from '../components/InstallButton';     // "📲 להוריד לטלפון"
 import { PushButton } from '../components/PushButton';           // "🔔 לקבל התראה"
 import { CornerIcon } from '../components/CornerIcon';           // אייקון של פינה
-import { Coupon } from '../components/Coupon';                   // קוד קופון להעתקה
 import { VideoOfDay } from '../components/VideoOfDay';           // "🎬 סרטון היום"
 import { isNew } from '../lib/media';                            // האם פריט חדש (מאז הביקור הקודם)
 import { previousVisit } from '../lib/visits';                   // מתי היה הביקור הקודם
 
 import { groupCorners } from '../lib/groups';                    // איזו פינה ליד איזו
-import { activeCoupons } from '../lib/coupon';                   // קופונים בתוקף, לפי הסדר
 
 const MissingClients = lazy(() => import('../components/MissingClients')); // השלמת לקוחות – רק לצוות מורשה, הקהל לא מוריד את זה
 
@@ -24,7 +22,6 @@ export default function Home() {
   const { role, name, canCrm, asPublic } = useAuth();                         // מורשה ללקוחות?
   const corners = useCached('corners', getCorners);              // הפינות (מוצגות מיד מהזיכרון)
   const fresh = useCached('new', () => getNewItems());            // הפריטים החדשים
-  const coupons = activeCoupons(useCached('coupons', getCoupons).data ?? []); // קופונים פעילים
   const [q, setQ] = useState('');                                 // מה שהוקלד בחיפוש
   const term = useDebounced(q, 300);                              // החיפוש רץ רק אחרי הפסקה קצרה בהקלדה
   const results = useCached(`s:${term}`, () => searchItems(term)); // תוצאות החיפוש
@@ -66,13 +63,6 @@ export default function Home() {
             {canCrm && name === 'נחמי' && !asPublic && <Suspense fallback={null}><MissingClients /></Suspense>} {/* העברת הלקוחות, פעם אחת: רק בחשבון של נחמי (השם במסך הצוות), לא אצל שאר הצוות ולא אצל הקהל */}
             {role === 'admin' && !asPublic && <Link to="/admin/today" className="btn wide" style={{ marginTop: 14 }}>☀️ היום שלי</Link>} {/* נחמי: מה מחכה לי */}
             <InstallButton />                                     {/* התקנה כאפליקציה – לכל מי שנכנס */}
-            {coupons.length > 0 && (                              // קופון אחד בולט למעלה (זה שנגמר הכי מהר), רק כשיש
-              <section aria-label="קוד קופון">
-                <Coupon item={coupons[0]} card small />
-                {coupons.length > 1 && coupons[0].corner_id && <Link to={`/c/${coupons[0].corner_id}`} className="link">לכל הקופונים ({coupons.length}) ←</Link>}
-              </section>
-            )}
-
             <nav className="corners home" aria-label="פינות">
               {groupCorners(top).map((g, n) => (                  // קבוצה = כותרת קטנה ומתחתיה הפינות שקשורות זו לזו
                 <Fragment key={g.name}>

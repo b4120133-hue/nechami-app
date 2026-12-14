@@ -91,12 +91,12 @@ test.describe('סטודיו לצוות (כניסה מדומה)', () => {
     expect(guard.blocked).toEqual([]);                                         // שום כתיבה / כניסה
   });
 
-  test('כפתורי כניסות/ספרייה/אישור מובילים למסכים של האפליקציה', async ({ page }) => {
+  test('בסטודיו אין כפילות: ספרייה, אישורים וכניסות נמצאים רק באפליקציה', async ({ page }) => {
     await fakeStaff(page, 'admin');                                            // נחמי
     await page.goto('studio/');
-    await expect(page.locator('#hStats')).toBeVisible();
-    await page.locator('#hStats').click();                                     // "כניסות לקהילה ומנהל"
-    await expect(page).toHaveURL(/\/nechami-app\/#\/admin\/stats$/);           // המסך של האפליקציה (ולא חלון הכניסה עם גוגל)
+    await expect(page.locator('#hEdit')).toBeVisible();                        // הסטודיו עצמו פתוח
+    for (const b of ['#hLib', '#hApprove', '#hStats']) await expect(page.locator(b)).toBeHidden();
+    await expect(page.locator('#toApp')).toBeVisible();                        // הדרך חזרה לאפליקציה
   });
 
   test('מחובר שאינו בצוות – חסום', async ({ page, guard }) => {

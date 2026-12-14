@@ -60,6 +60,22 @@ test('מנהלת: "להוריד מהקהילה" על הפריט עצמו, באי
   await expect(page.getByText('חזר לקהילה ✓')).toBeVisible();
 });
 
+test('ספרייה: "בקהילה" היא רשימה אחת, ומורידים ישר ממנה – ואפשר להחזיר', async ({ page }) => {
+  const hits = await admin(page, { items: [item(1, { title: 'סרטון באוויר', status: 'published', published_at: '2026-12-10T10:00:00Z' }), item(2, { title: 'רק בספרייה' })] });
+  await page.goto('#/admin/library');
+  await page.getByRole('button', { name: 'בקהילה', exact: true }).click();
+  await expect(page.locator('.folders')).toHaveCount(0);                       // בלי לחפש בתיקיות
+  await expect(page.locator('.row b')).toHaveText(['סרטון באוויר']);
+  await page.getByRole('button', { name: 'להוריד מהקהילה: סרטון באוויר' }).click();
+  expect(hits.filter((h) => h.path === 'items')).toEqual([]);                  // קודם שואלים
+  await page.getByRole('button', { name: 'כן, להוריד' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'ירד מהקהילה' })).toBeVisible();
+  expect(hits.find((h) => h.path === 'items')?.body).toMatchObject({ status: 'archived' });
+  await page.getByRole('button', { name: /להחזיר לקהילה/ }).click();
+  await expect(page.getByText(/חזר לקהילה ✓/)).toBeVisible();
+  expect(hits.filter((h) => h.path === 'items').pop()?.body).toMatchObject({ status: 'published' });
+});
+
 test('קהל: אין כפתורי ניהול, והקוד שלהם לא יורד', async ({ page, request }) => {
   const [it] = await getPublishedAnon(request); const files: string[] = [];
   page.on('request', (r) => files.push(r.url()));
@@ -157,7 +173,7 @@ test('היום שלי: אישורים, בקשות, מה עולה היום, וח�
   await page.getByRole('link', { name: /היום שלי/ }).first().click();
   await expect(page.getByText('מחכה לי')).toBeVisible();
   await expect(page.getByText(/· שרה/)).toBeVisible();
-  await expect(page.getByText('23:58 · עולה היום')).toBeVisible();
+  await expect(page.locator('.row', { hasText: 'עולה היום' })).toContainText('יעלה לבד לקהילה ב-23:58');
   await expect(page.getByText(/חנות א/)).toContainText('1,000');                // 1180 פחות 180
   await expect(page.getByText(/שילמה/)).toHaveCount(0);
 });

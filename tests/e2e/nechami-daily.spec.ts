@@ -60,10 +60,12 @@ test('היום שלי: מה מעלים היום – לפי סדר היום, ומ
   await page.clock.setFixedTime(new Date(NOW));
   await admin(page, { items: [
     item(1, { title: 'לילה טוב 14.12.26 – תודה', kind: 'video', storage_path: 'a/1.mp4' }), item(2, { title: 'בוקר טוב 14.12.26 – פורח', kind: 'video', storage_path: 'a/2.mp4' }),
-    item(3, { title: 'בוקר טוב 15.12.26 – מחר', kind: 'video', storage_path: 'a/3.mp4' }), item(4, { title: 'לילה טוב 14.12.26 – ישן', status: 'archived' })] });
+    item(3, { title: 'בוקר טוב 15.12.26 – מחר', kind: 'video', storage_path: 'a/3.mp4' }), item(4, { title: 'לילה טוב 14.12.26 – ישן', status: 'archived' }),
+    item(5, { title: 'מבצע בחנות', publish_at: '2026-12-14T16:00:00+02:00' })] });  // תוזמן בלי תאריך בשם
   await page.goto('#/admin/today');
   const box = page.getByRole('region', { name: 'מה מעלים' });
-  await expect(box.locator('.row b')).toHaveText(['בוקר טוב: פורח', 'פרק תהילים', 'מזג אוויר למחר', 'לילה טוב: תודה']);
+  await expect(box.locator('.row b')).toHaveText(['בוקר טוב: פורח', 'פרק תהילים', 'מבצע בחנות', 'מזג אוויר למחר', 'לילה טוב: תודה']);
+  await expect(box.locator('.row', { hasText: 'מבצע' })).toContainText('יעלה לבד לקהילה ב-16:00'); // באותה רשימה, לא בתיבה נפרדת
   await box.getByRole('button', { name: /בוקר טוב/ }).click();                 // נפתח שיתוף במקום
   await expect(box.getByRole('button', { name: /להכין לסטטוס/ })).toBeVisible();
   await box.getByRole('button', { name: 'מחר', exact: true }).click();
