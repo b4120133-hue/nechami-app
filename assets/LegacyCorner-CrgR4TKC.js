@@ -1,1 +1,0 @@
-import{A as e,I as t,O as n,R as r,_ as i}from"./main-DuKdM3bK.js";var a=e();function o(){let{n:e=``}=r(),{data:o,loading:s}=n(`corners`,i),c=o?.find(t=>!t.parent_id&&t.sort===Number(e));return c?(0,a.jsx)(t,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(t,{to:`/`,replace:!0})}export{o as default};
