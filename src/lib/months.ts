@@ -34,3 +34,4 @@ export function byMonth<T extends Pick<Item, 'title' | 'published_at' | 'created
   return [...map].map(([month, l]) => ({ month, items: [...l].sort(sort) }))
     .sort((a, b) => Number(b.month === cur) - Number(a.month === cur) || b.month.localeCompare(a.month));
 }
+export const isPinned = (i: Pick<Item, 'title'>) => i.title.startsWith('📌'); // 📌 בתחילת השם = תמיד ראשון (דפים קבועים)

@@ -11,7 +11,7 @@ document.documentElement.classList.add('stWait');
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Assistant:wght@400;600;700;800&family=Rubik:wght@800;900&family=Frank+Ruhl+Libre:wght@400;700&family=David+Libre:wght@400;700&family=Noto+Serif+Hebrew:wght@400;600;700&family=Heebo:wght@400;500;700&family=Secular+One&family=Amatic+SC:wght@700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Assistant:wght@400;600;700;800&family=Rubik:wght@800;900&family=Frank+Ruhl+Libre:wght@400;700&family=David+Libre:wght@400;700&family=Noto+Serif+Hebrew:wght@400;600;700&family=Heebo:wght@400;500;700&family=Secular+One&family=Amatic+SC:wght@700&display=swap"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Assistant:wght@400;600;700;800&family=Rubik:wght@800;900&family=Frank+Ruhl+Libre:wght@400;700;800&family=David+Libre:wght@400;700&family=Noto+Serif+Hebrew:wght@400;600;700&family=Heebo:wght@400;500;700&family=Secular+One&family=Amatic+SC:wght@700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Assistant:wght@400;600;700;800&family=Rubik:wght@800;900&family=Frank+Ruhl+Libre:wght@400;700;800&family=David+Libre:wght@400;700&family=Noto+Serif+Hebrew:wght@400;600;700&family=Heebo:wght@400;500;700&family=Secular+One&family=Amatic+SC:wght@700&display=swap"></noscript>
 <style>
 /* Layout: one-column phone tool — section picker, form, live 9:16 poster preview; two columns on wide screens. Deliberately single dark purple-and-gold look, matching the logo. */
 :root{
@@ -544,6 +544,8 @@ body.hasToolbar #chgFab{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
         <div class="sections" id="sections"></div>
       </div>
 
+      <a class="btn btn-ghost" id="shPages" href="../#/admin/library?q=שידוכים" hidden>📌 שני הדפים הקבועים של השידוכים</a>
+
       <div id="tagWrap" hidden>
         <span class="label">סוג המודעה</span>
         <div class="chips" id="tags"></div>
@@ -1031,7 +1033,7 @@ const W = 1080, H = 1920;
 
 const SECTIONS = {
   shidduchim:{name:"פינת שידוכים", gem:["#f4b8cb","#a23a66","#5c1636"], icon:"rings", tags:[],
-    sample:{title:"בחור איכותי ומבוקש", text:"בחור ישיבה מצוין, בן 23, מתמיד ובעל מידות טובות.\nמבית חם ומכובד.\nמחפש בת תורה איכותית, שמחה ובעלת חסד.", phone:"לפרטים אצל נחמי"}},
+    sample:{title:"", text:"", phone:""}},
   lost:{name:"השבת אבידה", gem:["#9ff0e6","#1f8a82","#0d4744"], icon:"search", tags:["נמצא","אבד"],
     sample:{title:"שעון יד כסוף", text:"נמצא ביום שלישי בערב ליד בית הכנסת הגדול.\nהבעלים מתבקש ליצור קשר ולתת סימנים.", phone:"050-1234567"}},
   jobs:{name:"דרושים ועבודות", gem:["#a9f0b6","#2b8a47","#123f22"], icon:"briefcase", tags:["דרושים","מחפש/ת עבודה"],
@@ -1082,6 +1084,10 @@ function buildTags(){
 function loadForm(){
   const st = state[cur];
   $("title").value = st.title; $("text").value = st.text; $("phone").value = st.phone;
+  { const sh=cur==="shidduchim"; /* import_studio: שמות השדות לפי המדור */
+    $("shPages").hidden=!sh; document.querySelector('label[for="title"]').textContent=sh?"שם מלא":"כותרת (לא חובה)"; document.querySelector('label[for="text"]').textContent=sh?"פרטים בקצרה":"טקסט המודעה";
+    document.querySelector('label[for="phone"]').textContent=sh?"טלפון למי להציע":"טלפון / פרטים ליצירת קשר (לא חובה)";
+    $("title").placeholder=sh?"":"למשל: נמצא שעון יד"; $("text").placeholder=sh?"גיל, עיסוק, רקע כללי":"הדביקי כאן את המודעה כמו שקיבלת אותה"; }
   $("thumb").hidden = !st.imgURL; if (st.imgURL) $("thumb").src = st.imgURL;
   $("rmImg").hidden = !st.img; $("imgHint").textContent = st.img ? "התמונה תיכנס למסגרת" : "תמונה של החפץ, או מודעה שהגיעה כתמונה";
   $("adCrop").hidden=!st.img; $("adTip").hidden=!st.img; $("out").classList.toggle("cropping",!!st.img);
@@ -1470,7 +1476,36 @@ function drawContent(ctx,L,st){
   }
 }
 
+/* import_studio: דף שידוך – שם, פרטים וטלפון על הרקע הקבוע. טופס ריק מציג רק מה לכתוב איפה, ואי אפשר לשלוח אותו. */
+const shBg=new Image(); shBg.onload=()=>{ if (cur==="shidduchim") schedule(); }; shBg.src="../shidduch-bg.jpg";
+document.fonts.addEventListener("loadingdone",()=>{ if (cur==="shidduchim") schedule(); }); /* הגופן הגיע מאוחר → מציירים שוב */
+const shEmpty=()=>{ const t=state.shidduchim; return cur==="shidduchim"&&!t.title.trim()&&!t.text.trim()&&!t.img; };
+const shStop=()=>shEmpty()?"קודם כותבים שם ופרטים":cur==="shidduchim"&&!shBg.naturalWidth?"הרקע עוד לא נטען. רגע, ומנסים שוב":"";
+function renderShidduch(st){
+  const c=document.createElement("canvas"); c.width=W; c.height=H; const ctx=c.getContext("2d"); ctx.direction="rtl"; ctx.textBaseline="middle"; ctx.textAlign="center";
+  ctx.fillStyle="#371849"; ctx.fillRect(0,0,W,H); if (shBg.naturalWidth) ctx.drawImage(shBg,0,0,W,H);
+  const FR='"Frank Ruhl Libre", serif', AS='Assistant, Arial, sans-serif', X=W/2, hint=shEmpty();
+  const gold=(y,h)=>{ const g=ctx.createLinearGradient(0,y-h/2,0,y+h/2); g.addColorStop(.1,"#fffbe9"); g.addColorStop(.5,"#ffe6a6"); g.addColorStop(.9,"#e9b458"); return g; };
+  const put=(t,y,fill)=>{ ctx.save(); ctx.shadowColor="rgba(25,5,35,.8)"; ctx.shadowBlur=12; ctx.shadowOffsetY=4; ctx.fillStyle=fill; ctx.fillText(t,X,y); ctx.restore(); };
+  ctx.font=`700 40px ${AS}`; put("בס״ד",242,"#fff3d6");
+  ctx.font=`800 152px ${FR}`; put("פינת השידוכים",345,gold(345,120));
+  const title=hint?"שם מלא":st.title.trim(), text=hint?"גיל, עיסוק, רקע כללי":st.text.trim(), ph=hint?"טלפון למי להציע":st.phone.trim();
+  const bottom=ph?1290:1400; let top=470; if (hint) ctx.globalAlpha=.55;
+  if (st.img){ const k={dark:false,x:130,y:top,w:W-260,h:bottom-top}; drawContent(ctx,k,st); ctx.textAlign="center"; }
+  else {
+    const tf=title?fit(ctx,title,`800 {s}px ${FR}`,W-190,260,104,56,1.14,2):{size:0,lines:[]}, th=tf.lines.length*tf.size*1.14, gap=th&&text?44:0;
+    const xf=text?fit(ctx,text,`700 {s}px ${AS}`,W-220,bottom-top-th-gap,64,30,1.4):{size:0,lines:[]}, xh=xf.lines.length*xf.size*1.4;
+    let y=top+Math.max(0,(bottom-top-th-gap-xh)*.42);                     /* מעט מעל האמצע */
+    ctx.font=`800 ${tf.size}px ${FR}`; tf.lines.forEach(l=>{ y+=tf.size*.57; put(l,y,gold(y,tf.size)); y+=tf.size*.57; }); y+=gap;
+    ctx.font=`700 ${xf.size}px ${AS}`; xf.lines.forEach(l=>{ y+=xf.size*.7; put(l,y,"#fff8ea"); y+=xf.size*.7; });
+  }
+  if (ph){ const l=hint||/[֐-׿]/.test(ph)?ph:"לפרטים: ⁦"+ph+"⁩"; let z=66; do { ctx.font=`700 ${z}px ${FR}`; z-=2; } while (ctx.measureText(l).width>W-360&&z>32); put(l,1362,hint?"#fff8ea":gold(1362,66)); }
+  ctx.globalAlpha=1;
+  if (st.link) drawLinkBadge(ctx,W/2,1852,44); if (st.spk) drawSpeaker(ctx,100,1846,42);
+  return c;
+}
 function render(){
+  if (cur==="shidduchim") return renderShidduch(state.shidduchim);
   const s=SECTIONS[cur], st=state[cur], th=THEMES[cur];
   const c=document.createElement("canvas"); c.width=W; c.height=H;
   const ctx=c.getContext("2d"); ctx.direction="rtl"; ctx.textBaseline="middle";
@@ -1569,9 +1604,9 @@ async function shareBlob(blob,name,st){
   finally{ clearTimeout(unlock); shareBlob.busy=false; }
 }
 const stampName=ext=>{ const d=new Date(), p=n=>String(n).padStart(2,"0"); return `Nechami-Community_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.${ext}`; };
-$("share").onclick=()=>{ const st=$("status"); if (!lastBlob){ st.textContent="רגע, התמונה עוד נבנית…"; return; } shareBlob(lastBlob,stampName("jpg"),st); };
+$("share").onclick=()=>{ const st=$("status"); if (shStop()){ st.textContent=shStop(); return; } if (!lastBlob){ st.textContent="רגע, התמונה עוד נבנית…"; return; } shareBlob(lastBlob,stampName("jpg"),st); };
 $("save").onclick = async () => {
-  const st = $("status");
+  const st = $("status"); if (shStop()){ st.textContent = shStop(); return; }
   if (!lastBlob){ st.textContent = "רגע, התמונה עוד נבנית…"; return; }
   const d = new Date(); const stamp = `${d.getDate()}-${d.getMonth()+1}-${d.getFullYear()}`;
   const fname = `${SECTIONS[cur].name} ${stamp}.jpg`;
@@ -1591,7 +1626,8 @@ logo.src = LOGO_SRC;
 Promise.all([
   document.fonts.load('80px "Suez One"', "אבג"),
   document.fonts.load('700 60px Assistant', "אבג"),
-  document.fonts.load('600 16px Assistant', "אבג")
+  document.fonts.load('600 16px Assistant', "אבג"),
+  document.fonts.load('800 80px "Frank Ruhl Libre"', "אבג"), document.fonts.load('700 60px "Frank Ruhl Libre"', "אבג")
 ]).catch(()=>{}).finally(() => { fontsReady = true; update(); });
 setTimeout(() => { if (!fontsReady){ fontsReady = true; update(); } }, 3000);
 loadForm();
@@ -5032,7 +5068,7 @@ $("woImgBtn").onclick=async()=>{ const out=$("woOut"); out.textContent="מכין
   if (!(await shareFiles(files,out))){ files.forEach((f,i)=>setTimeout(()=>plainDownload(f,f.name),i*400)); out.textContent="נשמר בתיקיית ההורדות ✓"; } }catch(e){ out.textContent="⚠️ "+e.message; } };
 $("woSavePdf").onclick=async()=>{ const out=$("woOut"); try{ const pdf=await woPdf(await woPages(woCur)); plainDownload(pdf,woFileBase(woCur)+".pdf"); out.textContent="ה-PDF נשמר בתיקיית ההורדות ✓"; }catch(e){ out.textContent="⚠️ "+e.message; } };
 
-const tkImp=tkImport(); if (tkImp) appGo(tkImp); else appGo(location.hash==="#video"?"video":location.hash==="#daily"?"daily":location.hash==="#rem"?"rem":location.hash==="#nechamit"?"nm":location.hash==="#docs"?"docs":location.hash==="#lib"?"lib":location.hash==="#approve"?"approve":location.hash==="#ready"?"ready":"home");
+const tkImp=tkImport(); if (tkImp) appGo(tkImp); else appGo(location.hash==="#video"?"video":location.hash==="#daily"?"daily":location.hash==="#rem"?"rem":location.hash==="#nechamit"?"nm":location.hash==="#docs"?"docs":location.hash==="#lib"?"lib":location.hash==="#approve"?"approve":location.hash==="#ready"?"ready":location.hash==="#shidduchim"?"ads":"home");
 </script>
 <script>window.NMAPP="סטודיו";
 /* ===== community sections: each one is a public Drive folder the community app shows (shared by studio, library, admin) ===== */

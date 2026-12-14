@@ -1,13 +1,15 @@
 // "ספרייה": כל התוכן, בכל השלבים. נחמי משנה שם, מעבירה פינה, קובעת תאריך סיום, מפרסמת או מורידה.
 // עורך רואה כאן רק את מה שהוא שלח, ואת ההערה של נחמי אם הוחזר לתיקון – ויכול לתקן את השם/פינה ולשלוח שוב לאישור.
 import { lazy, Suspense, useEffect, useState } from 'react';              // כלים של React
+import { useSearchParams } from 'react-router-dom';
+import { STUDIO_URL } from '../../components/Menu';
 import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
 import { useAuth } from '../../lib/auth';
 import { useCached } from '../../lib/cache';
 import { getCorners } from '../../lib/api';
 import { lastNotes, listItems, scheduleItems } from '../../lib/admin';
-import { byMonth, dayOf, matches, monthName } from '../../lib/months';          // חיפוש לפי חודש
+import { byMonth, dayOf, isPinned, matches, monthName } from '../../lib/months';          // חיפוש לפי חודש
 import { planByTitle, when } from '../../lib/schedule';                   // תזמון לפי התאריך שבשם
 import { addDay, ilToday } from '../../lib/weather';                      // היום בישראל
 import { prepareDrive } from '../../lib/drive';                          // Google מוכן מראש (שהחלון לא ייחסם)
@@ -43,9 +45,10 @@ function LibraryInner() {
   const uid = session?.user.id;                                            // מי אני
   const corners = useCached('corners', getCorners);
   const [tab, setTab] = useState(0);                                       // איזו לשונית
-  const [q, setQ] = useState('');                                          // חיפוש
+  const [sp] = useSearchParams();                                         // ‎?q=שידוכים – קישור ישר לחיפוש
+  const [q, setQ] = useState(() => sp.get('q') ?? '');                                          // חיפוש
   const term = useDebounced(q, 300);
-  const [items, setItems] = useState<Item[] | null>(() => quick(0, '') ?? null);
+  const [items, setItems] = useState<Item[] | null>(() => quick(0, q) ?? null);
   const [notes, setNotes] = useState<Record<string, string>>({});          // הערות תיקון
   const [edit, setEdit] = useState<Item | null>(null);                     // פריט בעריכה
   const [tick, setTick] = useState(0);
@@ -98,9 +101,11 @@ function LibraryInner() {
   }, [tab, term, admin, uid, tick]);
   const canOpen = (it: Item) => admin || it.status === 'draft' || it.status === 'changes_requested'; // עורך – רק מה שעוד לא אושר
 
+  const shidduch = searching ? /^שידו[כך]/.test(term.trim()) : !!folder && cname(folder) === 'שידוכים'; // מחפשים שידוכים, או בתוך הפינה
   const today = ilToday(), tomorrow = addDay(today, 1);                     // לסימון "היום" / "מחר" / "עבר התאריך"
   const isPast = (i: Item) => { const d = dayOf(i.title); return !!d && d < today; };
-  const live = here?.filter((i) => !isPast(i)) ?? [], past = (here?.filter(isPast) ?? []).sort((a, b) => dayOf(b.title)!.localeCompare(dayOf(a.title)!)); // מה שעבר – מהאחרון לישן
+  const pins = (here?.filter(isPinned) ?? []).sort((a, b) => a.title.localeCompare(b.title, 'he')); // דפים קבועים – תמיד ראשונים
+  const live = here?.filter((i) => !isPinned(i) && !isPast(i)) ?? [], past = (here?.filter((i) => !isPinned(i) && isPast(i)) ?? []).sort((a, b) => dayOf(b.title)!.localeCompare(dayOf(a.title)!)); // מה שעבר – מהאחרון לישן
   const soonest = (a: Item, b: Item) => (dayOf(a.title) ?? '9').localeCompare(dayOf(b.title) ?? '9'); // בתיקייה: הקרוב ביותר ראשון
   const dayTag = (i: Item) => { const d = dayOf(i.title); return !d ? null : d === today ? <b className="day now">היום · </b> : d === tomorrow ? <b className="day">מחר · </b> : d < today ? <b className="day old">עבר התאריך · </b> : null; };
   const row = (it: Item) => {                                              // שורה אחת ברשימה
@@ -147,12 +152,14 @@ function LibraryInner() {
                   <span className="ico" aria-hidden>{c.icon ?? '📁'}</span>{c.title}<small className="cnt">{n}</small>
                 </button>); })}
             </div>)}
+          {shidduch && <a className="btn wide" href={`${STUDIO_URL}#shidduchim`}>💍 להכין דף שידוך עם פרטים</a>} {/* התבנית בסטודיו */}
           {!here?.length ? (folder !== null || searching ? <p className="note">אין כאן פריטים</p> : null) : <>
+            {pins.length > 0 && <div className="rows">{pins.map(row)}</div>}
             {(searching ? byMonth(live) : [{ month: '', items: byMonth(live).flatMap((g) => g.items).sort(soonest) }]).map((g) => <div key={g.month} className="rows"> {/* בחיפוש: החודש הנוכחי ראשון */}
               {g.month && <h3 className="month">{monthName(g.month)}</h3>}
               {g.items.map(row)}
             </div>)}
-            {past.length > 0 && <details className="help-sec" open={!live.length} style={{ marginTop: 14 }}> {/* מה שעבר יומו – לא מפריע, אבל לא נמחק */}
+            {past.length > 0 && <details className="help-sec" open={!live.length && !pins.length} style={{ marginTop: 14 }}> {/* מה שעבר יומו – לא מפריע, אבל לא נמחק */}
               <summary>עבר התאריך ({past.length})</summary>
               <div className="rows" style={{ marginTop: 10 }}>{past.map(row)}</div>
             </details>}

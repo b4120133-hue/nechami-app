@@ -147,6 +147,58 @@ swap('/* ----- Nechamit series ----- */\nconst tkSamples={};', '/* import_studio
      'document.addEventListener("visibilitychange",()=>{ if (document.hidden||ymd(new Date())===tkDay) return; tkDay=ymd(new Date()); if (!$("dailyView").hidden&&$("tkWiz").hidden) dailyOpen(); });\n'
      '/* ----- Nechamit series ----- */\nconst tkSamples={};', "T3 רענון ביום חדש")
 
+# ---------- 9. פינת שידוכים (בקשת נחמי, 14.12): הפרטים מסתדרים על רקע הזהב-סגול של דפי השידוכים ----------
+# הרקע עם הלוגו המקורי: public/shidduch-bg.jpg (נוצר ב-production/2026-12-14-shidduch-page/bg-export.js)
+swap('sample:{title:"בחור איכותי ומבוקש", text:"בחור ישיבה מצוין, בן 23, מתמיד ובעל מידות טובות.\\nמבית חם ומכובד.\\nמחפש בת תורה איכותית, שמחה ובעלת חסד.", phone:"לפרטים אצל נחמי"}',
+     'sample:{title:"", text:"", phone:""}', "S1 בלי מודעת דוגמה בשידוכים (שלא תישלח בטעות)")
+FRK = "Frank+Ruhl+Libre:wght@400;700&"                                     # כתוב פעמיים: הקישור וגיבוי ה-noscript שלו
+if html.count(FRK) != 2:
+    sys.exit("S2: שורת הגופנים של הסטודיו השתנתה")
+html = html.replace(FRK, "Frank+Ruhl+Libre:wght@400;700;800&")
+swap('document.fonts.load(\'600 16px Assistant\', "אבג")', 'document.fonts.load(\'600 16px Assistant\', "אבג"),\n  document.fonts.load(\'800 80px "Frank Ruhl Libre"\', "אבג"), document.fonts.load(\'700 60px "Frank Ruhl Libre"\', "אבג")', "S2 הגופן נטען לפני הציור")
+swap('function render(){\n  const s=SECTIONS[cur], st=state[cur], th=THEMES[cur];', """/* import_studio: דף שידוך – שם, פרטים וטלפון על הרקע הקבוע. טופס ריק מציג רק מה לכתוב איפה, ואי אפשר לשלוח אותו. */
+const shBg=new Image(); shBg.onload=()=>{ if (cur==="shidduchim") schedule(); }; shBg.src="../shidduch-bg.jpg";
+document.fonts.addEventListener("loadingdone",()=>{ if (cur==="shidduchim") schedule(); }); /* הגופן הגיע מאוחר → מציירים שוב */
+const shEmpty=()=>{ const t=state.shidduchim; return cur==="shidduchim"&&!t.title.trim()&&!t.text.trim()&&!t.img; };
+const shStop=()=>shEmpty()?"קודם כותבים שם ופרטים":cur==="shidduchim"&&!shBg.naturalWidth?"הרקע עוד לא נטען. רגע, ומנסים שוב":"";
+function renderShidduch(st){
+  const c=document.createElement("canvas"); c.width=W; c.height=H; const ctx=c.getContext("2d"); ctx.direction="rtl"; ctx.textBaseline="middle"; ctx.textAlign="center";
+  ctx.fillStyle="#371849"; ctx.fillRect(0,0,W,H); if (shBg.naturalWidth) ctx.drawImage(shBg,0,0,W,H);
+  const FR='"Frank Ruhl Libre", serif', AS='Assistant, Arial, sans-serif', X=W/2, hint=shEmpty();
+  const gold=(y,h)=>{ const g=ctx.createLinearGradient(0,y-h/2,0,y+h/2); g.addColorStop(.1,"#fffbe9"); g.addColorStop(.5,"#ffe6a6"); g.addColorStop(.9,"#e9b458"); return g; };
+  const put=(t,y,fill)=>{ ctx.save(); ctx.shadowColor="rgba(25,5,35,.8)"; ctx.shadowBlur=12; ctx.shadowOffsetY=4; ctx.fillStyle=fill; ctx.fillText(t,X,y); ctx.restore(); };
+  ctx.font=`700 40px ${AS}`; put("בס״ד",242,"#fff3d6");
+  ctx.font=`800 152px ${FR}`; put("פינת השידוכים",345,gold(345,120));
+  const title=hint?"שם מלא":st.title.trim(), text=hint?"גיל, עיסוק, רקע כללי":st.text.trim(), ph=hint?"טלפון למי להציע":st.phone.trim();
+  const bottom=ph?1290:1400; let top=470; if (hint) ctx.globalAlpha=.55;
+  if (st.img){ const k={dark:false,x:130,y:top,w:W-260,h:bottom-top}; drawContent(ctx,k,st); ctx.textAlign="center"; }
+  else {
+    const tf=title?fit(ctx,title,`800 {s}px ${FR}`,W-190,260,104,56,1.14,2):{size:0,lines:[]}, th=tf.lines.length*tf.size*1.14, gap=th&&text?44:0;
+    const xf=text?fit(ctx,text,`700 {s}px ${AS}`,W-220,bottom-top-th-gap,64,30,1.4):{size:0,lines:[]}, xh=xf.lines.length*xf.size*1.4;
+    let y=top+Math.max(0,(bottom-top-th-gap-xh)*.42);                     /* מעט מעל האמצע */
+    ctx.font=`800 ${tf.size}px ${FR}`; tf.lines.forEach(l=>{ y+=tf.size*.57; put(l,y,gold(y,tf.size)); y+=tf.size*.57; }); y+=gap;
+    ctx.font=`700 ${xf.size}px ${AS}`; xf.lines.forEach(l=>{ y+=xf.size*.7; put(l,y,"#fff8ea"); y+=xf.size*.7; });
+  }
+  if (ph){ const l=hint||/[\u0590-\u05ff]/.test(ph)?ph:"לפרטים: \u2066"+ph+"\u2069"; let z=66; do { ctx.font=`700 ${z}px ${FR}`; z-=2; } while (ctx.measureText(l).width>W-360&&z>32); put(l,1362,hint?"#fff8ea":gold(1362,66)); }
+  ctx.globalAlpha=1;
+  if (st.link) drawLinkBadge(ctx,W/2,1852,44); if (st.spk) drawSpeaker(ctx,100,1846,42);
+  return c;
+}
+function render(){
+  if (cur==="shidduchim") return renderShidduch(state.shidduchim);
+  const s=SECTIONS[cur], st=state[cur], th=THEMES[cur];""", "S3 ציור דף השידוך")
+swap('$("share").onclick=()=>{ const st=$("status"); if (!lastBlob)', '$("share").onclick=()=>{ const st=$("status"); if (shStop()){ st.textContent=shStop(); return; } if (!lastBlob)', "S4 דף ריק לא נשלח")
+swap('  const st = $("status");\n  if (!lastBlob){ st.textContent = "רגע, התמונה עוד נבנית…"; return; }', '  const st = $("status"); if (shStop()){ st.textContent = shStop(); return; }\n  if (!lastBlob){ st.textContent = "רגע, התמונה עוד נבנית…"; return; }', "S4 דף ריק לא נשמר")
+swap('  $("title").value = st.title; $("text").value = st.text; $("phone").value = st.phone;\n', """  $("title").value = st.title; $("text").value = st.text; $("phone").value = st.phone;
+  { const sh=cur==="shidduchim"; /* import_studio: שמות השדות לפי המדור */
+    $("shPages").hidden=!sh; document.querySelector('label[for="title"]').textContent=sh?"שם מלא":"כותרת (לא חובה)"; document.querySelector('label[for="text"]').textContent=sh?"פרטים בקצרה":"טקסט המודעה";
+    document.querySelector('label[for="phone"]').textContent=sh?"טלפון למי להציע":"טלפון / פרטים ליצירת קשר (לא חובה)";
+    $("title").placeholder=sh?"":"למשל: נמצא שעון יד"; $("text").placeholder=sh?"גיל, עיסוק, רקע כללי":"הדביקי כאן את המודעה כמו שקיבלת אותה"; }
+""", "S5 שמות השדות")
+swap('      <div id="tagWrap" hidden>', '      <a class="btn btn-ghost" id="shPages" href="../#/admin/library?q=שידוכים" hidden>📌 שני הדפים הקבועים של השידוכים</a>\n\n      <div id="tagWrap" hidden>', "S6 קישור לדפים הקבועים")
+
+swap('location.hash==="#ready"?"ready":"home"', 'location.hash==="#ready"?"ready":location.hash==="#shidduchim"?"ads":"home"', "S7 קישור ישר לדף השידוך")
+
 # ---------- בדיקה אחרונה: לא נשאר שום רישום של sw / manifest של יודי ----------
 for bad in ('register("sw.js")', 'href="manifest.json', 'accounts.google.com/gsi'): # דברים שאסור שיישארו
     if bad in html:
