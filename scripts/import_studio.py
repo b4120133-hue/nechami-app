@@ -115,6 +115,34 @@ for o in B_OBJS:                                                         # המ�
         sys.exit(f"B: לא נמצא: {o} – לעדכן את src/studio/google-free.ts")
 print(f"✓ B {len(B_FUNCS)} פונקציות, {len(B_VARS)} משתנים, {len(B_IDS)} רכיבים ו-{len(B_OBJS)} מודולים שהגשר נשען עליהם – קיימים")
 
+# ---------- 8. תהילים יומי (בקשת נחמי, 14.12) ----------
+# פרק ארוך: אם אפשר לחסוך דף בריווח קצת צפוף יותר (או גופן קטן ב-2) – מצופפים. אם לא חוסכים דף – נשאר הריווח הרגיל.
+swap('const measure=sz=>{ const lh=sz*1.5, pad=sz*.55;', 'let LH=1.5, PD=.55; const measure=sz=>{ const lh=sz*LH, pad=sz*PD;', "T1 ריווח שאפשר לשנות")
+swap('const pages=[]; let cur=[], hh=0; R.forEach((r,i)=>{ if (cur.length&&hh+r.h>BOT-TOP){ pages.push(cur); cur=[]; hh=0; } cur.push(i); hh+=r.h; }); if (cur.length) pages.push(cur);',
+     'const split=()=>{ const pages=[]; let cur=[], hh=0; R.forEach((r,i)=>{ if (cur.length&&hh+r.h>BOT-TOP){ pages.push(cur); cur=[]; hh=0; } cur.push(i); hh+=r.h; }); if (cur.length) pages.push(cur); return pages; };\n'
+     '  let pages=split(); if (pages.length>1){ const was=pages.length, sz0=sz, R0=R, p0=pages; let ok=false; /* import_studio: פרק ארוך – מצופפים רק עד שנחסך דף */\n'
+     '    for (const [s,l,d] of [[sz0,1.4,.5],[sz0,1.32,.45],[sz0-2,1.32,.42],[sz0-4,1.32,.42]]){ sz=s; LH=l; PD=d; R=measure(sz); pages=split(); if (pages.length<was){ ok=true; break; } }\n'
+     '    if (!ok){ sz=sz0; LH=1.5; PD=.55; R=R0; pages=p0; } }', "T1 חלוקה לדפים עם ציפוף")
+swap('const lh=sz*1.5;\n    idx.forEach(', 'const lh=sz*LH;\n    idx.forEach(', "T1 ציור השורות באותו ריווח")
+# "פרק קודם / הבא" רק מציגים פרק אחר (גם כדי להכין מראש). מה שקובע את הסדרה להמשך הוא רק "📌 זה הפרק של היום".
+swap('else if (tk.kind==="chapter"){ DT=tk; const shab=', 'else if (tk.kind==="chapter"){ if (R.peekDay!==ymd(today)) R.peek=0; R.pages=null; const tok=R.tok=(R.tok||0)+1; /* import_studio: עד שהדפים מוכנים אין מה לשלוח, ותשובה ישנה לא דורסת חדשה */\n'
+     '    const vt=R.peek?Object.assign({},tk,{offset:(tk.offset||0)+R.peek}):tk; DT=vt; const shab=', "T2 הצצה לפרק אחר בלי להזיז את הסדרה")
+swap('ch:(((tk.start||1)-1+(tk.offset||0))%150+150)%150+1}; }', 'ch:(((vt.start||1)-1+(vt.offset||0))%150+150)%150+1}; }', "T2 הצצה גם לפני תחילת הסדרה")
+swap('R.pages=info0.skip?[]:await tehPages(info0.ch); if (info1){ R.pages=R.pages.concat(await tehPages(info1.ch)); } R.ch=',
+     'let pg=info0.skip&&!R.peek?[]:await tehPages(info0.ch); if (info1){ DT=tk; pg=pg.concat(await tehPages(info1.ch)); } if (tok!==R.tok) return; R.pages=pg; R.ch=', "T2 הדפים נשמרים רק אם זה עדיין הפרק שמוצג")
+swap('body.className="dtPages"; out.textContent="מכין את הדפים…";',
+     'if (R.peek) info.innerHTML=`👀 מוצג <b>פרק ${gem(info0.ch)}</b>${info1?` + פרק ${gem(info1.ch)}`:""} – רק להכנה. מחר הסדרה ממשיכה כרגיל.`; body.className="dtPages"; out.textContent="מכין את הדפים…";', "T2 הסבר בזמן הצצה")
+swap('`Tehillim_${R.ch}_${i+1}.jpg`,{type:"image/jpeg"})),out)){ tk.sent=ymd(new Date()); tkSave(); homeBadge(); } }));',
+     '`Tehillim_${R.ch}_${i+1}.jpg`,{type:"image/jpeg"})),out)&&!R.peek){ tk.sent=ymd(new Date()); tkSave(); homeBadge(); } }));', "T2 שליחת פרק אחר לא מסמנת שהיומי נשלח")
+swap('()=>{ tk.offset--; tkSave(); dailyOpen(); })', '()=>{ R.peek=(R.peek||0)-1; R.peekDay=ymd(new Date()); dailyOpen(); })', "T2 פרק קודם")
+swap('()=>{ tk.offset++; tkSave(); dailyOpen(); })', '()=>{ R.peek=(R.peek||0)+1; R.peekDay=ymd(new Date()); dailyOpen(); })', "T2 פרק הבא")
+swap('    btns.append(nav);\n', '    if (R.peek){ const fix=document.createElement("div"); fix.className="row"; fix.append(mk("↩ לפרק של היום","btn btn-ghost btn-small",()=>{ R.peek=0; dailyOpen(); }),\n'
+     '      mk("📌 זה הפרק של היום","btn btn-gold btn-small",()=>{ tk.offset=(tk.offset||0)+R.peek; R.peek=0; tkSave(); dailyOpen(); })); btns.append(fix); }\n    btns.append(nav);\n', "T2 לקבוע את הפרק של היום")
+# האפליקציה נשארה פתוחה מאתמול בלילה → כשחוזרים אליה ביום חדש, המסך היומי נבנה מחדש
+swap('/* ----- Nechamit series ----- */\nconst tkSamples={};', '/* import_studio: יום חדש – לבנות מחדש את המסך היומי (לא באמצע עריכת משימה) */\nlet tkDay=ymd(new Date());\n'
+     'document.addEventListener("visibilitychange",()=>{ if (document.hidden||ymd(new Date())===tkDay) return; tkDay=ymd(new Date()); if (!$("dailyView").hidden&&$("tkWiz").hidden) dailyOpen(); });\n'
+     '/* ----- Nechamit series ----- */\nconst tkSamples={};', "T3 רענון ביום חדש")
+
 # ---------- בדיקה אחרונה: לא נשאר שום רישום של sw / manifest של יודי ----------
 for bad in ('register("sw.js")', 'href="manifest.json', 'accounts.google.com/gsi'): # דברים שאסור שיישארו
     if bad in html:

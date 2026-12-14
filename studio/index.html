@@ -3789,9 +3789,12 @@ async function tehRows(n,verses,th,F){ if (document.fonts&&document.fonts.load){
   const W=1080,H=1920, TOP=300, BOT=H-300, XR=W-96, XL=96, BW=92, GAP=22, TX=XR-BW-GAP, TW=TX-XL, m=document.createElement("canvas").getContext("2d");
   const font=sz=>`${F[1]} ${sz}px "${F[0]}", "Frank Ruhl Libre", serif`;
   const wrap=(v,sz)=>{ m.font=font(sz); const out=[]; let cur=""; v.split(" ").filter(Boolean).forEach(w=>{ const t=cur?cur+" "+w:w; if (cur&&m.measureText(t).width>TW){ out.push(cur); cur=w; } else cur=t; }); if (cur) out.push(cur); return out; };
-  const measure=sz=>{ const lh=sz*1.5, pad=sz*.55; return verses.map(v=>{ const ls=wrap(String(v).trim().replace(/[:׃]*$/,"")+":",sz); return {ls,h:Math.max(ls.length*lh,BW*.62)+pad}; }); };
+  let LH=1.5, PD=.55; const measure=sz=>{ const lh=sz*LH, pad=sz*PD; return verses.map(v=>{ const ls=wrap(String(v).trim().replace(/[:׃]*$/,"")+":",sz); return {ls,h:Math.max(ls.length*lh,BW*.62)+pad}; }); };
   let sz=Math.min(DT.maxSize||64,64), R; for (;sz>=40;sz-=2){ R=measure(sz); if (R.reduce((a,r)=>a+r.h,0)<=BOT-TOP) break; } if (sz<40){ sz=48; R=measure(sz); }
-  const pages=[]; let cur=[], hh=0; R.forEach((r,i)=>{ if (cur.length&&hh+r.h>BOT-TOP){ pages.push(cur); cur=[]; hh=0; } cur.push(i); hh+=r.h; }); if (cur.length) pages.push(cur);
+  const split=()=>{ const pages=[]; let cur=[], hh=0; R.forEach((r,i)=>{ if (cur.length&&hh+r.h>BOT-TOP){ pages.push(cur); cur=[]; hh=0; } cur.push(i); hh+=r.h; }); if (cur.length) pages.push(cur); return pages; };
+  let pages=split(); if (pages.length>1){ const was=pages.length, sz0=sz, R0=R, p0=pages; let ok=false; /* import_studio: פרק ארוך – מצופפים רק עד שנחסך דף */
+    for (const [s,l,d] of [[sz0,1.4,.5],[sz0,1.32,.45],[sz0-2,1.32,.42],[sz0-4,1.32,.42]]){ sz=s; LH=l; PD=d; R=measure(sz); pages=split(); if (pages.length<was){ ok=true; break; } }
+    if (!ok){ sz=sz0; LH=1.5; PD=.55; R=R0; pages=p0; } }
   const nP=pages.length, num=i=>gem(i+1), out=[];
   const rr=(x,a,b,w,h,r)=>{ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath(); };
   pages.forEach((idx,p)=>{ const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d");
@@ -3803,7 +3806,7 @@ async function tehRows(n,verses,th,F){ if (document.fonts&&document.fonts.load){
     x.fillStyle="#7a6a8a"; x.font=`500 34px "Heebo", sans-serif`; x.fillText(`פסוקים ${num(idx[0])}–${num(idx[idx.length-1])}`,W/2,222);
     x.strokeStyle=th.frame; x.lineWidth=2; x.beginPath(); x.moveTo(W/2-300,252); x.lineTo(W/2+300,252); x.stroke();
     let y=TOP+ (p===nP-1&&nP===1? Math.max(0,((BOT-TOP)-idx.reduce((a,i)=>a+R[i].h,0))/2):0);
-    const lh=sz*1.5;
+    const lh=sz*LH;
     idx.forEach((i,k)=>{ const r=R[i], bh=Math.round(sz*1.05), by=y+sz*.28;
       rr(x,XR-BW,by,BW,bh,12); x.fillStyle=th.acc; x.fill(); x.lineWidth=3; x.strokeStyle=th.frame; x.stroke();
       x.fillStyle="#fff6e0"; x.textAlign="center"; x.font=`700 ${Math.round(sz*.66)}px "${F[0]}", serif`; x.fillText(num(i).replace(/[״׳]/g,""),XR-BW/2,by+bh*.72);
@@ -3908,19 +3911,22 @@ function tkCard(tk){ const card=document.createElement("section"); card.classNam
   const mk=(t,cls,fn)=>{ const b=document.createElement("button"); b.type="button"; b.className=cls; b.textContent=t; b.onclick=async(e)=>{ try{ out.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(x){} try{ await fn(e); }catch(err){ out.textContent="⚠️ "+(err&&(err.name+": "+err.message)); try{ backToast("⚠️ "+(err&&err.message)); }catch(x){} } }; return b; };
   const today=new Date(); const c=tkCount(tk,today);
   if (isPool(tk)) nmCardBody(tk,info,body,btns,out,mk);
-  else if (tk.kind==="chapter"){ DT=tk; const shab=withShabbat(tk,today); let info0=dtChapterFor(today);
+  else if (tk.kind==="chapter"){ if (R.peekDay!==ymd(today)) R.peek=0; R.pages=null; const tok=R.tok=(R.tok||0)+1; /* import_studio: עד שהדפים מוכנים אין מה לשלוח, ותשובה ישנה לא דורסת חדשה */
+    const vt=R.peek?Object.assign({},tk,{offset:(tk.offset||0)+R.peek}):tk; DT=vt; const shab=withShabbat(tk,today); let info0=dtChapterFor(today);
     if (today.getDay()===6&&tk.days[6]) info0={skip:true,ch:(dtChapterFor(today)||{}).ch||1,shab:true};
     const info1=shab?dtChapterFor(new Date(today.getTime()+864e5)):null;
-    let pre=false; if (!info0){ pre=true; info0={skip:false,ch:(((tk.start||1)-1+(tk.offset||0))%150+150)%150+1}; }
+    let pre=false; if (!info0){ pre=true; info0={skip:false,ch:(((vt.start||1)-1+(vt.offset||0))%150+150)%150+1}; }
     if (info0.shab) info.textContent="הפרק של שבת נשלח כבר ביום שישי. שבת שלום!";
     else { info.innerHTML=info0.skip&&!info1?`היום לא מעלים (${HEB_DAYS[today.getDay()]}). הבא בתור: <b>פרק ${gem(info0.ch)}</b>`:(info0.skip?"":pre?`הסדרה עוד לא התחילה${tk.startDate?" (מתחילה ב-"+tk.startDate.split("-").reverse().join(".")+")":""}. כך ייראה הפרק הראשון: <b>פרק ${gem(info0.ch)}</b>`:`היום: <b>פרק ${gem(info0.ch)}</b> (${info0.ch} מתוך 150)`)+(info1?` <b>+ לשבת: פרק ${gem(info1.ch)}</b>`:"");
-      body.className="dtPages"; out.textContent="מכין את הדפים…";
-      (async()=>{ try{ DT=tk; try{ const su="https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/style.jpg"; if (await imgOf(su)) tk.styleUrl=su; }catch(e){} try{ const lr=await fetch("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/layout.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"}); if (lr.ok){ const lj=await lr.json(); if (lj.theme&&TEH_THEMES[lj.theme]&&(!tk.themeSet||(lj.force&&tk.forcedTheme!==lj.theme))){ tk.theme=lj.theme; if (lj.force) tk.forcedTheme=lj.theme; tkSave(); } } }catch(e){} R.pages=info0.skip?[]:await tehPages(info0.ch); if (info1){ R.pages=R.pages.concat(await tehPages(info1.ch)); } R.ch=info0.skip&&info1?info1.ch:info0.ch; body.innerHTML=""; R.pages.forEach(p=>{ p.className="dtPage"; body.appendChild(p); }); out.textContent=R.pages.length>1?`✓ מוכן. הפרק ארוך – ${R.pages.length} דפים.`:"✓ מוכן לשליחה."; }
+      if (R.peek) info.innerHTML=`👀 מוצג <b>פרק ${gem(info0.ch)}</b>${info1?` + פרק ${gem(info1.ch)}`:""} – רק להכנה. מחר הסדרה ממשיכה כרגיל.`; body.className="dtPages"; out.textContent="מכין את הדפים…";
+      (async()=>{ try{ DT=tk; try{ const su="https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/style.jpg"; if (await imgOf(su)) tk.styleUrl=su; }catch(e){} try{ const lr=await fetch("https://iaexoqubblgancpjhbgz.supabase.co/storage/v1/object/public/pool/"+tk.id+"/layout.json?v="+Math.floor(Date.now()/60e3),{cache:"no-store"}); if (lr.ok){ const lj=await lr.json(); if (lj.theme&&TEH_THEMES[lj.theme]&&(!tk.themeSet||(lj.force&&tk.forcedTheme!==lj.theme))){ tk.theme=lj.theme; if (lj.force) tk.forcedTheme=lj.theme; tkSave(); } } }catch(e){} let pg=info0.skip&&!R.peek?[]:await tehPages(info0.ch); if (info1){ DT=tk; pg=pg.concat(await tehPages(info1.ch)); } if (tok!==R.tok) return; R.pages=pg; R.ch=info0.skip&&info1?info1.ch:info0.ch; body.innerHTML=""; R.pages.forEach(p=>{ p.className="dtPage"; body.appendChild(p); }); out.textContent=R.pages.length>1?`✓ מוכן. הפרק ארוך – ${R.pages.length} דפים.`:"✓ מוכן לשליחה."; }
         catch(e){ out.textContent=navigator.onLine===false?"⚠️ אין אינטרנט. בפעם הראשונה צריך אינטרנט כדי להוריד את הפרק.":"⚠️ לא הצלחתי להוריד את הפרק. נסו שוב."; } })(); }
     btns.append(mk("📤 שליחה לוואטסאפ","btn btn-wa",async()=>{ if (!R.pages||!R.pages.length){ out.textContent=R.pages?"היום אין פרק לשלוח.":"⏳ הדפים עוד נטענים – עוד רגע לוחצים שוב."; return; } const bl=await Promise.all(R.pages.map(p=>new Promise(r=>p.toBlob(r,"image/jpeg",.93))));
-        if (await shareFiles(bl.map((b,i)=>new File([b],`Tehillim_${R.ch}_${i+1}.jpg`,{type:"image/jpeg"})),out)){ tk.sent=ymd(new Date()); tkSave(); homeBadge(); } }));
-    const nav=document.createElement("div"); nav.className="row"; nav.append(mk("→ פרק קודם","btn btn-ghost btn-small",()=>{ tk.offset--; tkSave(); dailyOpen(); }),mk("פרק הבא ←","btn btn-ghost btn-small",()=>{ tk.offset++; tkSave(); dailyOpen(); }),
+        if (await shareFiles(bl.map((b,i)=>new File([b],`Tehillim_${R.ch}_${i+1}.jpg`,{type:"image/jpeg"})),out)&&!R.peek){ tk.sent=ymd(new Date()); tkSave(); homeBadge(); } }));
+    const nav=document.createElement("div"); nav.className="row"; nav.append(mk("→ פרק קודם","btn btn-ghost btn-small",()=>{ R.peek=(R.peek||0)-1; R.peekDay=ymd(new Date()); dailyOpen(); }),mk("פרק הבא ←","btn btn-ghost btn-small",()=>{ R.peek=(R.peek||0)+1; R.peekDay=ymd(new Date()); dailyOpen(); }),
       mk("💾 שמירה","btn btn-ghost btn-small",async()=>{ if (!R.pages||!R.pages.length){ out.textContent="⏳ הדפים עוד נטענים – עוד רגע לוחצים שוב."; return; } const bl=await Promise.all(R.pages.map(p=>new Promise(r=>p.toBlob(r,"image/jpeg",.93)))); bl.forEach((b,i)=>setTimeout(()=>plainDownload(b,`Tehillim_${R.ch}_${i+1}.jpg`),i*400)); out.textContent="נשמר בתיקיית ההורדות ✓"; }));
+    if (R.peek){ const fix=document.createElement("div"); fix.className="row"; fix.append(mk("↩ לפרק של היום","btn btn-ghost btn-small",()=>{ R.peek=0; dailyOpen(); }),
+      mk("📌 זה הפרק של היום","btn btn-gold btn-small",()=>{ tk.offset=(tk.offset||0)+R.peek; R.peek=0; tkSave(); dailyOpen(); })); btns.append(fix); }
     btns.append(nav);
     const st=document.createElement("p"); st.className="note"; st.style.margin="0";
     const ml=mk("📧 לשלוח ל-Claude את הדוגמה לעיצוב","btn btn-ghost btn-small",async()=>{ let smp=tkSamples[tk.id]||null; if (!smp){ try{ smp=await tx("blobs","readonly",x=>x.get("__sample__"+tk.id)); }catch(e){} }
@@ -3955,6 +3961,9 @@ function poolSeenToday(){ const td=ymd(new Date()); POOLDUE.forEach(st=>PSEEN[st
 function homeBadge(){ const due=TASKS.filter(tkDue).concat(POOLDUE), b=$("hDue"); if (!b) return; let rem=[]; try{ rem=REM.filter(r=>!r.done&&r.at<=Date.now()); }catch(e){}
   b.hidden=!due.length&&!rem.length; b.dataset.go=due.length?(POOLDUE.length&&due.length===POOLDUE.length?"ready":due.every(t=>!t.kind||isNm(t))?"nm":"daily"):"rem";
   b.innerHTML=[due.length?`📬 מוכן לך עכשיו: <b>${due.map(t=>t.name).join(", ")}</b>`:"",rem.length?`⏰ תזכורת: <b>${rem.map(r=>r.text.replace(/</g,"&lt;")).join(", ")}</b>`:""].filter(Boolean).join("<br>")+" – לחצי כאן"; }
+/* import_studio: יום חדש – לבנות מחדש את המסך היומי (לא באמצע עריכת משימה) */
+let tkDay=ymd(new Date());
+document.addEventListener("visibilitychange",()=>{ if (document.hidden||ymd(new Date())===tkDay) return; tkDay=ymd(new Date()); if (!$("dailyView").hidden&&$("tkWiz").hidden) dailyOpen(); });
 /* ----- Nechamit series ----- */
 const tkSamples={};
 /* when Claude's scheduled run picks a request up: Sun–Thu every 2h 08:07–22:07 + 23:15, nights 00:15–03:15 (Sun–Fri), Fri 08:07/10:07/12:07, Motzei Shabbat 23:15 */
