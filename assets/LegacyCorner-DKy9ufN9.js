@@ -1,1 +1,0 @@
-import{L as e,j as t,k as n,v as r,z as i}from"./main-B53IDsZj.js";var a=t();function o(){let{n:t=``}=i(),{data:o,loading:s}=n(`corners`,r),c=o?.find(e=>!e.parent_id&&e.sort===Number(t));return c?(0,a.jsx)(e,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(e,{to:`/`,replace:!0})}export{o as default};
