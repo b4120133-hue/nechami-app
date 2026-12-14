@@ -1,1 +1,0 @@
-var e=[[`בוקר טוב`,`🌅`],[`לילה טוב`,`🌙`],[`שבת שלום`,`🕯️`],[`יצירה`,`🎨`]],t=`שאר`,n=t=>e.find(([e])=>t.title.startsWith(e))?.[0]??`שאר`,r=r=>[...e,[t,`📂`]].map(([e,t])=>({name:e,icon:t,n:r.filter(t=>n(t)===e).length})).filter(e=>e.n);export{r as n,n as t};
