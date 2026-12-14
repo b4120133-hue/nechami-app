@@ -4,6 +4,7 @@ import { useCached } from '../lib/cache';
 import { getCorners } from '../lib/api';
 import { publishItem, resubmit, titleTaken, unpublishItem, updateItem } from '../lib/admin'; // הפעולות
 import { ilLocal, ilToIso } from '../lib/schedule';                      // שעון ישראל
+import { cleanUrl } from '../lib/url';                                   // קישור תקין בלבד
 import { ShareStatus } from './ShareStatus';                             // שיתוף לסטטוס
 import { useModal } from '../lib/useModal';                              // חלון נגיש: פוקוס, Esc, הקפאת הרקע
 import type { Item, ItemStatus } from '../lib/types';
@@ -16,6 +17,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
   }, [corners.data]);
   const [title, setTitle] = useState(item.title);
   const [corner, setCorner] = useState(item.corner_id ?? '');
+  const [link, setLink] = useState(item.url ?? '');                        // קישור (הופך לכפתור)
   const [until, setUntil] = useState(item.expires_at ? item.expires_at.slice(0, 10) : '');
   const [dl, setDl] = useState(!!item.allow_download);                     // מותר לקהל לשמור לטלפון?
   const [at, setAt] = useState(item.publish_at ? ilLocal(item.publish_at) : ''); // מתי יעלה לבד
@@ -33,7 +35,8 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
       if (Date.parse(ilToIso(at)) <= Date.now()) { setErr('השעה הזו כבר עברה. בוחרים זמן עתידי, או לוחצים "לפרסם בקהילה"'); return; }
       status = 'draft';                                                    // מחכה בספרייה עד השעה
     }
-    const patch = { title: title.trim(), corner_id: corner || null,
+    let url: string | null; try { url = cleanUrl(link); } catch (e) { setErr((e as Error).message); return; } // קישור שבור – לא נשמר
+    const patch = { ...(url !== (item.url ?? null) ? { url } : {}), title: title.trim(), corner_id: corner || null,
       ...(admin ? { expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null, allow_download: dl } : {}),
       ...(moved && (!status || status === 'draft') ? { publish_at: at ? ilToIso(at) : null, publish_quiet: !!at && !!item.publish_quiet } : {}) }; // תאריך סיום והיתר הורדה – רק נחמי
     setBusy(true); setErr(null);
@@ -61,6 +64,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
         <label className="field">פינה<select value={corner} onChange={(e) => setCorner(e.target.value)}>
           <option value="">בלי פינה</option>
           {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}</select></label>
+        <label className="field">קישור (לא חובה)<input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" maxLength={1000} /></label>
         {note && <p className="note small fixnote">הערת נחמי: {note}</p>}  {/* מה ביקשה לתקן */}
         {admin && (item.kind === 'video' || item.kind === 'image') && <label className="check" style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '10px 0' }}>
           <input type="checkbox" checked={dl} onChange={(e) => setDl(e.target.checked)} /> מותר לקהל לשמור לטלפון / למחשב</label>} {/* ברירת מחדל: לא – צופים רק באפליקציה */}

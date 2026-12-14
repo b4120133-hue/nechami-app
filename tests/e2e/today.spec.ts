@@ -132,7 +132,7 @@ test('טקסט בלבד: מתפרסם בלי קובץ', async ({ page }) => {
   await page.getByLabel('שם', { exact: true }).fill('הודעה');
   await page.getByLabel('לאיזו פינה?').selectOption('c-1');
   await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();
-  await expect(page.getByRole('alert')).toContainText('צריך קובץ או טקסט');
+  await expect(page.getByRole('alert')).toContainText('צריך קובץ, טקסט או קישור');
   await page.getByLabel(/^טקסט/).fill('שלום לכולן');
   await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();
   await expect(page.getByText('עלה לקהילה ✓')).toBeVisible();

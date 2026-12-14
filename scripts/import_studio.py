@@ -138,6 +138,10 @@ swap('()=>{ tk.offset--; tkSave(); dailyOpen(); })', '()=>{ R.peek=(R.peek||0)-1
 swap('()=>{ tk.offset++; tkSave(); dailyOpen(); })', '()=>{ R.peek=(R.peek||0)+1; R.peekDay=ymd(new Date()); dailyOpen(); })', "T2 פרק הבא")
 swap('    btns.append(nav);\n', '    if (R.peek){ const fix=document.createElement("div"); fix.className="row"; fix.append(mk("↩ לפרק של היום","btn btn-ghost btn-small",()=>{ R.peek=0; dailyOpen(); }),\n'
      '      mk("📌 זה הפרק של היום","btn btn-gold btn-small",()=>{ tk.offset=(tk.offset||0)+R.peek; R.peek=0; tkSave(); dailyOpen(); })); btns.append(fix); }\n    btns.append(nav);\n', "T2 לקבוע את הפרק של היום")
+# היום והתאריך כתובים ליד הפרק, וגם מה הפרק הבא והאם כבר נשלח היום
+swap(':`היום: <b>פרק ${gem(info0.ch)}</b> (${info0.ch} מתוך 150)`)',
+     ':`היום, יום ${HEB_DAYS[today.getDay()]} ${today.getDate()}.${today.getMonth()+1}: <b>פרק ${gem(info0.ch)}</b>${nxD&&nxI?`<br><span class="note">הבא, יום ${HEB_DAYS[nxD.getDay()]} ${nxD.getDate()}.${nxD.getMonth()+1}: פרק ${gem(nxI.ch)}</span>`:""}${tk.sent===ymd(today)?`<br><span class="note">✓ כבר נשלח היום</span>`:""}`)', "T4 יום, תאריך והפרק הבא")
+swap('    let pre=false; if (!info0){', '    let nxD=null, nxI=null; for (let k=1;k<8&&!nxD;k++){ const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()+k), n=dtChapterFor(d); if (n&&!n.skip){ nxD=d; nxI=n; } }\n    let pre=false; if (!info0){', "T4 מתי הפרק הבא")
 # האפליקציה נשארה פתוחה מאתמול בלילה → כשחוזרים אליה ביום חדש, המסך היומי נבנה מחדש
 swap('/* ----- Nechamit series ----- */\nconst tkSamples={};', '/* import_studio: יום חדש – לבנות מחדש את המסך היומי (לא באמצע עריכת משימה) */\nlet tkDay=ymd(new Date());\n'
      'document.addEventListener("visibilitychange",()=>{ if (document.hidden||ymd(new Date())===tkDay) return; tkDay=ymd(new Date()); if (!$("dailyView").hidden&&$("tkWiz").hidden) dailyOpen(); });\n'

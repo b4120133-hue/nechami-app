@@ -295,3 +295,6 @@ ul.plain { list-style: none; padding: 0; margin: 0; } ul.plain li { padding: 8px
 .missing p { margin: 8px 0 12px; }
 .row.picked { border-color: var(--gold); background: #e8b84a22; } /* סומן לאישור ביחד */
 .req header .count { font-style: normal; background: var(--gold); color: var(--deep); font-weight: 800; font-size: 13px; border-radius: 999px; padding: 2px 9px; } /* מספר ליד כותרת ב"היום שלי" */
+.month { margin: 14px 2px 2px; font-size: 1rem; color: var(--gold-soft); } /* כותרת חודש בתוצאות החיפוש */
+a.row { text-decoration: none; min-height: 56px; } /* שורה שהיא קישור */
+.day.now { color: var(--gold-soft); } .day.old { opacity: .75; } /* היום / עבר התאריך */

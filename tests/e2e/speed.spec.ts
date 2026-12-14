@@ -35,7 +35,7 @@ test('אחרי שהבית נטען, מסכי הניהול נפתחים מיד', 
   await page.goto('#/');
   await page.waitForTimeout(1200 + SLOW + 1800);                               // ההכנה ברקע הסתיימה
   await go(page, '#/admin/library');
-  await expect(page.getByPlaceholder('🔍 חיפוש לפי שם')).toBeVisible({ timeout: FAST });
+  await expect(page.getByRole('searchbox')).toBeVisible({ timeout: FAST });
   await expect(page.locator('.corners.folders')).toBeVisible({ timeout: FAST });
   await page.getByRole('button', { name: 'מחכה', exact: true }).click();        // לשונית – מיד, מתוך מה שכבר יש
   await expect(page.getByRole('button', { name: 'בלי פינה, 1 פריטים' })).toBeVisible({ timeout: FAST });

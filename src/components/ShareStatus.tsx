@@ -4,9 +4,10 @@
 import { useState } from 'react';                                          // כלים של React
 import { downloadFromDrive } from '../lib/drive';                          // הורדה מהדרייב (פריט ישן)
 import { downloadMedia } from '../lib/storage';                            // הורדה מהאחסון שלנו
+import { markShared } from '../lib/shared';                                 // "שותף היום"
 import type { Item } from '../lib/types';                                  // תיאור פריט
 
-export function ShareStatus({ item }: { item: Item }) {
+export function ShareStatus({ item, onShared }: { item: Item; onShared?: () => void }) {
   const [file, setFile] = useState<File | null>(null);                     // הקובץ המוכן לשיתוף
   const [pct, setPct] = useState<number | null>(null);                     // אחוזי הורדה (null = לא בהורדה)
   const [err, setErr] = useState<string | null>(null);                     // שגיאה
@@ -26,7 +27,7 @@ export function ShareStatus({ item }: { item: Item }) {
   async function share() {                                                 // לחיצה 2: חלון השיתוף
     if (!file) return;
     if (navigator.canShare?.({ files: [file] })) {                         // טלפון שתומך בשיתוף קבצים
-      try { await navigator.share({ files: [file] }); } catch { /* ביטלה – לא שגיאה */ }
+      try { await navigator.share({ files: [file] }); markShared(item.id); onShared?.(); } catch { /* ביטלה – לא שגיאה */ }
     } else {                                                               // מחשב: פשוט שומרים את הקובץ
       const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 30_000);               // מנקים מהזיכרון אחרי חצי דקה

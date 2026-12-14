@@ -2,6 +2,7 @@
 import { supabase } from './supabase';                                     // החיבור למסד
 import { driveToken, moveToFolder } from './drive';                       // הדרייב (המסכים האלה רק לצוות)
 import type { Item, ItemStatus, PublicRequest } from './types';            // תיאורי נתונים
+import { likeWord, matches, words } from './months';        // חיפוש שמתעלם מגרש
 import { notifyPublished } from './push';                           // התראה לטלפונים אחרי פרסום
 
 const F = 'id,corner_id,title,kind,body,url,drive_file_id,storage_path,mime,thumb_path,status,source,created_by,published_at,created_at,updated_at,expires_at,published_to,advertiser_id,size_bytes,duration_s,allow_download,publish_at,publish_quiet'; // שדות פריט
@@ -12,10 +13,12 @@ export async function listItems(o: { status?: ItemStatus[]; mine?: string; q?: s
   let r = supabase.from('items').select(F).order('updated_at', { ascending: false }).limit(o.limit ?? 200); // החדשים קודם
   if (o.status?.length) r = r.in('status', o.status);                     // סינון לפי שלב
   if (o.mine) r = r.eq('created_by', o.mine);                             // רק מה שאני שלחתי
-  if (o.q && o.q.trim().length >= 2) r = r.ilike('title', `%${o.q.trim().replace(/[%_]/g, '')}%`); // חיפוש בשם
+  const q = o.q && o.q.trim().length >= 2 ? o.q : null;                   // חיפוש בשם: כל המילים, בכל סדר, עם או בלי גרש
+  if (q) for (const w of words(q)) r = r.ilike('title', likeWord(w));      // במסד – רחב
   const { data, error } = await r;
   if (error) throw error;
-  return (data ?? []) as Item[];
+  const rows = (data ?? []) as Item[];
+  return q ? rows.filter((i) => matches(i.title, q)) : rows;               // וכאן – מדויק
 }
 
 export async function fullItem(id: string): Promise<Item | null> {         // פריט אחד עם כל השדות (לניהול)

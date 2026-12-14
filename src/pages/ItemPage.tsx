@@ -5,6 +5,7 @@ import { peekItem, useCached } from '../lib/cache';                       // ט�
 import { getItem, track } from '../lib/api';                    // קריאה למסד + ספירת צפייה
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';                              // פעולה כשהמסך נפתח
 import { MediaView } from '../components/MediaView';           // הסרטון / התמונה / ה-PDF
+import { safeUrl } from '../lib/url';                          // רק כתובות אינטרנט רגילות
 import { LikeButton } from '../components/LikeButton';         // ❤️ אהבתי
 import { SaveToPhone } from '../components/SaveToPhone';       // "לשמור בטלפון" – רק כשנחמי התירה
 
@@ -42,8 +43,8 @@ export default function ItemPage() {
       <main className="page" style={{ paddingTop: 14 }}>
         <MediaView item={item} />                                 {/* הקובץ עצמו: מהאחסון שלנו, או מהדרייב לפריט ישן */}
         {item.body && <div className="body-text" style={{ marginTop: 14 }}>{item.body}</div>} {/* טקסט / מתכון */}
-        {item.kind === 'link' && item.url && (
-          <a className="btn wide" style={{ marginTop: 14 }} href={item.url} target="_blank" rel="noopener">לפתיחת הקישור</a> // קישור חיצוני
+        {safeUrl(item.url) && (
+          <a className="btn wide" style={{ marginTop: 14 }} href={safeUrl(item.url)!} target="_blank" rel="noopener">לפתיחת הקישור</a> // קישור חיצוני
         )}
         <SaveToPhone item={item} />                               {/* מופיע רק אם מותר להוריד */}
         <LikeButton key={id} id={id} />                           {/* לב – גם בלי התחברות */}

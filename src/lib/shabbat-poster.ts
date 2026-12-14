@@ -2,14 +2,14 @@
 // הלוגו של נחמי: הקובץ המקורי, שלם, בלי שינוי צבע או חיתוך – רק ממוקם למעלה.
 import type { ShabbatTimes } from './shabbat';                               // הנתונים
 
-const W = 1080, H = 1920;                                                     // גודל סטטוס בוואטסאפ
-const C = { purple: '#3b1a63', deep: '#2a1049', card: '#46207a', gold: '#d4a94a', goldSoft: '#f0d58f', cream: '#f4efe6', muted: '#cbbbe0' }; // מ-styles.css
-const SERIF = '"Frank Ruhl Libre", serif', SANS = '"Heebo", system-ui, sans-serif'; // הגופנים של האפליקציה
+export const W = 1080, H = 1920;                                                     // גודל סטטוס בוואטסאפ
+export const C = { purple: '#3b1a63', deep: '#2a1049', card: '#46207a', gold: '#d4a94a', goldSoft: '#f0d58f', cream: '#f4efe6', muted: '#cbbbe0' }; // מ-styles.css
+export const SERIF = '"Frank Ruhl Libre", serif', SANS = '"Heebo", system-ui, sans-serif'; // הגופנים של האפליקציה
 
-function loadImage(src: string): Promise<HTMLImageElement> {                  // טעינת הלוגו
+export function loadImage(src: string): Promise<HTMLImageElement> {                  // טעינת הלוגו
   return new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('הלוגו לא נטען')); i.src = src; });
 }
-function round(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) { // מלבן מעוגל
+export function round(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) { // מלבן מעוגל
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }

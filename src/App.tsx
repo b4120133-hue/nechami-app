@@ -40,6 +40,7 @@ const Requests = page(() => import('./pages/admin/Requests'));  // בקשות מ
 const Stats = page(() => import('./pages/admin/Stats'));        // כמה נכנסו (נחמי)
 const Weekly = page(() => import('./pages/admin/Weekly'));      // סיכום שבועי (נחמי)
 const WaLink = page(() => import('./pages/admin/WaLink'));      // קישור לסטטוס (צוות)
+const DailyPoster = page(() => import('./pages/admin/DailyPoster')); // מזג אוויר – דף יומי
 const Shabbat = page(() => import('./pages/admin/Shabbat'));    // זמני שבת – פוסטר לסטטוס (צוות)
 const Team = page(() => import('./pages/admin/Team'));          // צוות + קישורי כניסה בוואטסאפ
 const Help = page(() => import('./pages/admin/Help'));          // "איך זה עובד" – הסבר לצוות
@@ -86,6 +87,7 @@ export default function App() {
             <Route path="/admin/weekly" element={<Weekly />} />      {/* סיכום שבועי */}
             <Route path="/admin/wa-link" element={<WaLink />} />     {/* קישור לסטטוס */}
             <Route path="/admin/shabbat" element={<Shabbat />} />    {/* זמני שבת */}
+            <Route path="/admin/weather" element={<DailyPoster />} /> {/* מזג אוויר */}
             <Route path="/admin/team" element={<Team />} />          {/* צוות */}
             <Route path="/admin/help" element={<Help />} />          {/* איך זה עובד (בתוכו StaffOnly) */}
             <Route path="*" element={<Navigate to="/" replace />} /> {/* כל כתובת אחרת → בית */}

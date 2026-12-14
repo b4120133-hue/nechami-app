@@ -73,7 +73,8 @@ const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getIte
 test.describe('תהילים יומי', () => {                                          // כל בדיקות התהילים
   test('הפרק של היום: לפי הסדרה של נחמי (14.12 = ק״ז, 15.12 = ק״ח, אחרי שבת ממשיך רגיל)', async ({ page }) => { // הפרק המדויק
     await open(page, '2026-12-14T09:00:00+02:00');                            // שני
-    await expect(page.locator('#tkList')).toContainText('היום: פרק ק״ז');     // הפרק שנחמי קבעה
+    await expect(page.locator('#tkList')).toContainText('היום, יום ב׳ 14.12: פרק ק״ז'); // היום, התאריך והפרק
+    await expect(page.locator('#tkList')).toContainText('הבא, יום ג׳ 15.12: פרק ק״ח'); // ומה הבא
     const ch = (d: string) => page.evaluate((x) => { const w = window as unknown as { dtChapterFor: (d: Date) => { ch: number; skip: boolean } }; return w.dtChapterFor(new Date(x)); }, d); // הפרק בתאריך
     expect((await ch('2026-12-15T09:00:00+02:00')).ch).toBe(108);             // מחר
     expect((await ch('2026-12-18T09:00:00+02:00')).ch).toBe(111);             // שישי
@@ -88,10 +89,10 @@ test.describe('תהילים יומי', () => {                                  
     await expect(box).toContainText('מחר הסדרה ממשיכה כרגיל');                // מוסבר שזה לא משנה
     expect(await saved(page)).toBe(1);                                        // הסדרה לא זזה
     await box.getByRole('button', { name: 'לפרק של היום' }).click();          // חזרה
-    await expect(box).toContainText('היום: פרק ק״ז');                         // היום
+    await expect(box).toContainText('14.12: פרק ק״ז');                        // היום
     await box.getByRole('button', { name: 'פרק קודם' }).click();              // אחורה
     await box.getByRole('button', { name: 'זה הפרק של היום' }).click();       // קובעים
-    await expect(box).toContainText('היום: פרק ק״ו');                         // נקבע
+    await expect(box).toContainText('14.12: פרק ק״ו');                         // נקבע
     expect(await saved(page)).toBe(0);                                        // ונשמר
   });
 
@@ -108,9 +109,9 @@ test.describe('תהילים יומי', () => {                                  
 
   test('האפליקציה נשארה פתוחה מאתמול → ביום חדש מוצג הפרק החדש', async ({ page }) => { // יום חדש
     await open(page, '2026-12-14T23:00:00+02:00', 5);                         // אתמול בלילה
-    await expect(page.locator('#tkList')).toContainText('היום: פרק ק״ז');     // הפרק של אתמול
+    await expect(page.locator('#tkList')).toContainText('יום ב׳ 14.12: פרק ק״ז'); // הפרק של אתמול
     await page.clock.setFixedTime(new Date('2026-12-15T08:00:00+02:00'));      // בוקר חדש
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // חוזרים לאפליקציה
-    await expect(page.locator('#tkList')).toContainText('היום: פרק ק״ח');     // הפרק של היום
+    await expect(page.locator('#tkList')).toContainText('היום, יום ג׳ 15.12: פרק ק״ח'); // הפרק של היום
   });
 });

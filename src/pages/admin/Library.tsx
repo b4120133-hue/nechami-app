@@ -7,7 +7,9 @@ import { useAuth } from '../../lib/auth';
 import { useCached } from '../../lib/cache';
 import { getCorners } from '../../lib/api';
 import { lastNotes, listItems, scheduleItems } from '../../lib/admin';
+import { byMonth, dayOf, matches, monthName } from '../../lib/months';          // חיפוש לפי חודש
 import { planByTitle, when } from '../../lib/schedule';                   // תזמון לפי התאריך שבשם
+import { addDay, ilToday } from '../../lib/weather';                      // היום בישראל
 import { prepareDrive } from '../../lib/drive';                          // Google מוכן מראש (שהחלון לא ייחסם)
 import { LoadFailed } from '../../components/LoadFailed';               // "לא הצלחנו לטעון"
 import { thumbUrl } from '../../lib/media';
@@ -28,7 +30,7 @@ const STATUS_LABEL: Record<ItemStatus, string> = {                  // שם הש
 const inTab = (i: Item, tab: number) => !TABS[tab][1].length || TABS[tab][1].includes(i.status); // שייך ללשונית?
 function quick(tab: number, term: string): Item[] | undefined {             // מה שאפשר להציג מיד, עד שהמסד עונה
   return recall<Item[]>(`lib:${tab}:${term}`)                              // בדיוק הסינון הזה כבר נטען
-    ?? recall<Item[]>('lib:0:')?.filter((i) => inTab(i, tab) && (term.trim().length < 2 || i.title.toLowerCase().includes(term.trim().toLowerCase()))); // או מתוך הרשימה המלאה
+    ?? recall<Item[]>('lib:0:')?.filter((i) => inTab(i, tab) && (term.trim().length < 2 || matches(i.title, term))); // או מתוך הרשימה המלאה
 }
 
 export default function Library() {
@@ -96,11 +98,30 @@ function LibraryInner() {
   }, [tab, term, admin, uid, tick]);
   const canOpen = (it: Item) => admin || it.status === 'draft' || it.status === 'changes_requested'; // עורך – רק מה שעוד לא אושר
 
+  const today = ilToday(), tomorrow = addDay(today, 1);                     // לסימון "היום" / "מחר" / "עבר התאריך"
+  const isPast = (i: Item) => { const d = dayOf(i.title); return !!d && d < today; };
+  const live = here?.filter((i) => !isPast(i)) ?? [], past = (here?.filter(isPast) ?? []).sort((a, b) => dayOf(b.title)!.localeCompare(dayOf(a.title)!)); // מה שעבר – מהאחרון לישן
+  const soonest = (a: Item, b: Item) => (dayOf(a.title) ?? '9').localeCompare(dayOf(b.title) ?? '9'); // בתיקייה: הקרוב ביותר ראשון
+  const dayTag = (i: Item) => { const d = dayOf(i.title); return !d ? null : d === today ? <b className="day now">היום · </b> : d === tomorrow ? <b className="day">מחר · </b> : d < today ? <b className="day old">עבר התאריך · </b> : null; };
+  const row = (it: Item) => {                                              // שורה אחת ברשימה
+      const expired = it.expires_at && new Date(it.expires_at) < new Date();
+      return (
+        <button key={it.id} className="row" onClick={() => canOpen(it) && setEdit(it)} disabled={!canOpen(it)}>
+          <span className="r-thumb" style={{ backgroundImage: thumbUrl(it) ? `url("${thumbUrl(it)}")` : undefined }} />
+          <span className="r-text"><b>{it.title}</b>
+            <small>{dayTag(it)}{cname(it.corner_id)} · <i className={'st ' + it.status}>{STATUS_LABEL[it.status]}</i>
+              {it.publish_at && <> · 🗓️ יעלה {when(it.publish_at)}</>}
+              {it.expires_at && <> · {expired ? 'הסתיים' : 'עד'} {new Date(it.expires_at).toLocaleDateString('he-IL')}</>}</small>
+            {notes[it.id] && <small className="fixnote">הערת נחמי: {notes[it.id]}</small>}</span>
+        </button>
+      );
+  };
+
   return (
     <>
       <TopBar title={admin ? 'ספרייה' : 'מה שלחתי'} />
       <main className="page">
-        <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 חיפוש לפי שם" aria-label="חיפוש בספרייה לפי שם" /> {/* שם לשדה גם לקורא מסך */}
+        <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 חיפוש: שם עסק, חודש, בוקר טוב…" aria-label="חיפוש בספרייה לפי שם" /> {/* שם לשדה גם לקורא מסך */}
         <div className="tabs">{TABS.map(([l], i) => <button key={l} className={'tab' + (i === tab ? ' on' : '')} aria-pressed={i === tab} onClick={() => setTab(i)}>{l}</button>)}</div> {/* הלשונית הנבחרת מוכרזת */}
         {said && <p className={said.ok ? 'pill ok' : 'err'} role={said.ok ? 'status' : 'alert'}>{said.text}</p>}
         {plan.length > 0 && !searching && (                                 /* יש סרטונים עם תאריך בשם → להעלות אותם לבד */
@@ -126,23 +147,16 @@ function LibraryInner() {
                   <span className="ico" aria-hidden>{c.icon ?? '📁'}</span>{c.title}<small className="cnt">{n}</small>
                 </button>); })}
             </div>)}
-          {!here?.length ? (folder !== null || searching ? <p className="note">אין כאן פריטים</p> : null) : (
-          <div className="rows">
-            {here.map((it) => {
-              const expired = it.expires_at && new Date(it.expires_at) < new Date();
-              return (
-                <button key={it.id} className="row" onClick={() => canOpen(it) && setEdit(it)} disabled={!canOpen(it)}>
-                  <span className="r-thumb" style={{ backgroundImage: thumbUrl(it) ? `url("${thumbUrl(it)}")` : undefined }} />
-                  <span className="r-text"><b>{it.title}</b>
-                    <small>{cname(it.corner_id)} · <i className={'st ' + it.status}>{STATUS_LABEL[it.status]}</i>
-                      {it.publish_at && <> · 🗓️ יעלה {when(it.publish_at)}</>}
-                      {it.expires_at && <> · {expired ? 'הסתיים' : 'עד'} {new Date(it.expires_at).toLocaleDateString('he-IL')}</>}</small>
-                    {notes[it.id] && <small className="fixnote">הערת נחמי: {notes[it.id]}</small>}</span>
-                </button>
-              );
-            })}
-          </div>
-          )}
+          {!here?.length ? (folder !== null || searching ? <p className="note">אין כאן פריטים</p> : null) : <>
+            {(searching ? byMonth(live) : [{ month: '', items: byMonth(live).flatMap((g) => g.items).sort(soonest) }]).map((g) => <div key={g.month} className="rows"> {/* בחיפוש: החודש הנוכחי ראשון */}
+              {g.month && <h3 className="month">{monthName(g.month)}</h3>}
+              {g.items.map(row)}
+            </div>)}
+            {past.length > 0 && <details className="help-sec" open={!live.length} style={{ marginTop: 14 }}> {/* מה שעבר יומו – לא מפריע, אבל לא נמחק */}
+              <summary>עבר התאריך ({past.length})</summary>
+              <div className="rows" style={{ marginTop: 10 }}>{past.map(row)}</div>
+            </details>}
+          </>}
         </>)}
       </main>
       {edit && <Suspense fallback={null}><Edit item={edit} admin={admin} note={notes[edit.id]} onClose={() => setEdit(null)} onSaved={(patch) => {                                                  // נשמר → הרשימה משתנה מיד, ומתרעננת ברקע

@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';      // כלים ש
 import { Link } from 'react-router-dom';
 import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
+import { DayPlan } from '../../components/DayPlan';              // מה מעלים היום / מחר
 import { listItems, listRequests, scheduled } from '../../lib/admin'; // הנתונים
 import { debts } from '../../lib/debts';                          // חובות (אותו חישוב כמו במסך הלקוחות)
 import { ILS, KIND_LABEL, type RequestKind } from '../../lib/forms';
@@ -44,6 +45,7 @@ function TodayInner() {
     <>
       <TopBar title="היום שלי" />
       <main className="page" style={{ paddingTop: 14 }}>
+        <DayPlan />
         <Box title="✅ מחכה לאישור שלך" v={review} count={(l) => l.length}>{(l) => !l.length ? <p>אין מה לאשר 🎉</p> : <>
           <ul className="plain">{l.slice(0, 3).map((i) => <li key={i.id}>{i.title}</li>)}</ul><More to="/admin/review">לאישור</More></>}</Box>
         <Box title="📨 בקשות חדשות" v={reqs} count={(l) => l.length}>{(l) => !l.length ? <p>אין בקשות חדשות 🌿</p> : <>
