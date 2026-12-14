@@ -6,7 +6,7 @@ import { isIos } from '../lib/push';                                       // א
 import { downloadMedia } from '../lib/storage';                            // הורדה מהאחסון שלנו (קישור חתום)
 import type { Item } from '../lib/types';                                  // תיאור פריט
 
-export function SaveToPhone({ item, small }: { item: Item; small?: boolean }) {
+export function SaveToPhone({ item }: { item: Item }) {
   const [pct, setPct] = useState<number | null>(null);                     // אחוזי הורדה (null = לא בהורדה)
   const [file, setFile] = useState<File | null>(null);                     // הקובץ המוכן
   const [saved, setSaved] = useState(false);                               // נשמר (אנדרואיד / מחשב)
@@ -33,13 +33,8 @@ export function SaveToPhone({ item, small }: { item: Item; small?: boolean }) {
       try { await navigator.share({ files: [file] }); } catch { /* ביטלה – לא שגיאה */ }
     } else toDisk(file);                                                   // אייפון ישן בלי שיתוף קבצים
   }
-  if (small) return <>                                                     {/* הכפתור הקטן שמתחת לסרטון בפינה */}
-    {file ? <button className="up" onClick={save}>📥 לשמור עכשיו</button>
-      : <button disabled={pct !== null} onClick={prepare} aria-label={`לשמור בטלפון: ${item.title}`}>{pct !== null ? `${Math.round(pct * 100)}%` : saved ? 'נשמר ✓' : '⬇️ לטלפון'}</button>}
-    {err && <p className="err" role="alert">{err}</p>}
-  </>;
   return (
-    <div style={{ marginTop: 12 }}>
+    <div>
       {file ? <button className="btn ghost wide" onClick={save}>📥 לשמור עכשיו</button>
         : <button className="btn ghost wide" disabled={pct !== null} onClick={prepare}>
             {pct !== null ? `מוריד… ${Math.round(pct * 100)}%` : '⬇️ לשמור בטלפון'}</button>}

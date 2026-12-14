@@ -6,12 +6,13 @@ import { STUDIO_URL } from '../../components/Menu';
 import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
 import { useAuth } from '../../lib/auth';
-import { dropItem, useCached } from '../../lib/cache';
+import { useCached } from '../../lib/cache';
 import { getCorners } from '../../lib/api';
-import { IN_LIBRARY, lastNotes, listItems, publishItem, scheduleItems, unpublishItem } from '../../lib/admin';
+import { IN_LIBRARY, lastNotes, listItems, scheduleItems } from '../../lib/admin';
 import { byMonth, dayOf, isPinned, matches, monthName } from '../../lib/months';          // חיפוש לפי חודש
 import { planByTitle, when } from '../../lib/schedule';                   // תזמון לפי התאריך שבשם
 import { addDay, ilToday } from '../../lib/weather';                      // היום בישראל
+import { kindOf, kindsIn } from '../../lib/kinds';                       // קטגוריות: בוקר טוב, לילה טוב…
 import { prepareDrive } from '../../lib/drive';                          // Google מוכן מראש (שהחלון לא ייחסם)
 import { LoadFailed } from '../../components/LoadFailed';               // "לא הצלחנו לטעון"
 import { thumbUrl } from '../../lib/media';
@@ -19,11 +20,12 @@ import { drop, fresh, keep, recall } from '../../lib/memory';            // מה
 import { useDebounced } from '../../lib/useDebounced';
 import type { Item, ItemStatus } from '../../lib/types';
 
-const Edit = lazy(() => import('../../components/EditItem'));             // חלון העריכה
+const Edit = lazy(() => import('../../components/EditItem'));             // חלון העריכה (עורך)
+const Options = lazy(() => import('../../components/ItemActions'));       // "אפשרויות" (הנהלה)
 
 const TABS: [string, ItemStatus[]][] = [                                    // לשוניות סינון
   ['הכול', IN_LIBRARY], ['בקהילה', ['published']], ['מחכה', ['pending_review']], ['לתיקון', ['changes_requested']],
-  ['בספרייה בלבד', ['draft']], ['הוסר', ['archived']],
+  ['עוד לא בקהילה', ['draft']], ['הוסר', ['archived']],
 ];
 const STATUS_LABEL: Record<ItemStatus, string> = {                  // שם השלב בעברית
   published: 'בקהילה', pending_review: 'מחכה לאישור', changes_requested: 'הוחזר לתיקון', draft: 'בספרייה', archived: 'הוסר מהקהילה',
@@ -55,6 +57,8 @@ function LibraryInner() {
   const [failed, setFailed] = useState(false);                             // הטעינה נכשלה?
   const cname = (id: string | null) => corners.data?.find((c) => c.id === id)?.title ?? 'בלי פינה';
   const [folder, setFolder] = useState<string | null>(null);               // באיזו תיקייה (פינה) אנחנו; ריק = ראש הספרייה
+  const [kind, setKind] = useState<string | null>(null);                   // קטגוריה בתוך התיקייה (בוקר טוב…)
+  const go = (f: string | null, k: string | null = null) => { setFolder(f); setKind(k); }; // מעבר בין תיקיות
   const NONE = 'none';                                                     // "תיקייה" לפריטים בלי פינה
   const all = corners.data ?? [];                                          // כל הפינות
   const kids = (pid: string | null) => all.filter((c) => (c.parent_id ?? null) === pid); // תתי-תיקיות של תיקייה
@@ -80,28 +84,18 @@ function LibraryInner() {
     } catch (e) { setSaid({ ok: false, text: (e as Error).message }); }
     setPlanning(null);
   }
-  const [sure, setSure] = useState<string | null>(null);                  // על איזה פריט שואלים "להוריד?"
-  const [working, setWorking] = useState<string | null>(null);             // איזה פריט יורד / חוזר עכשיו
-  const [undo, setUndo] = useState<Item | null>(null);                     // מה ירד עכשיו (אפשר להחזיר)
   function patched(id: string, patch: Partial<Item>) {                     // השתנה → הרשימה משתנה מיד, ומתרעננת ברקע
     const full = recall<Item[]>('lib:0:')?.map((i) => (i.id === id ? { ...i, ...patch } : i));
     drop('lib:'); drop('review'); drop('today'); if (full) keep('lib:0:', full); // שאר הרשימות ייבנו ממנה
     setTick((t) => t + 1);
   }
-  async function move(it: Item, down: boolean) {                           // להסיר מהקהילה / להחזיר, ישר מהרשימה
-    setWorking(it.id); setSure(null); setSaid(null); setUndo(null);
-    try {
-      const warn = down ? await unpublishItem(it) : (await publishItem(it), null);
-      if (down) { dropItem(it.id); setUndo(it); }
-      setSaid(warn ? { ok: false, text: warn } : { ok: true, text: down ? `"${it.title}" הוסר מהקהילה ✓ הוא נשמר בספרייה` : `"${it.title}" חזר לקהילה ✓` });
-      patched(it.id, { status: down ? 'archived' : 'published' });
-    } catch (e) { setSaid({ ok: false, text: (e as Error).message }); }
-    setWorking(null);
-  }
   const flat = TABS[tab][0] === 'בקהילה';                                  // "בקהילה": רשימה אחת, בלי תיקיות – רואים מיד מה באוויר
   const searching = term.trim().length >= 2 || flat;                       // בחיפוש – רשימה אחת מכל התיקיות
-  const here = searching ? items : items?.filter((i) =>                    // הפריטים שמוצגים כאן
+  const inside = searching ? items : items?.filter((i) =>                    // הפריטים שמוצגים כאן
     folder === NONE ? !i.corner_id || !all.some((c) => c.id === i.corner_id) : folder !== null && i.corner_id === folder);
+  const groups = !searching && folder !== null && inside && inside.length > 8 ? kindsIn(inside) : []; // תיקייה גדולה ומעורבת → מחולקת לקטגוריות
+  const split = groups.length > 1;                                         // יש מה לחלק?
+  const here = !split ? inside : kind ? inside!.filter((i) => kindOf(i) === kind) : []; // בתוך קטגוריה – רק שלה
   const subs = searching ? [] : folder === null                            // התיקיות שמוצגות כאן
     ? [...kids(null), ...(countIn(NONE) ? [{ id: NONE, title: 'בלי פינה', icon: '📂' }] : [])]
     : folder === NONE ? [] : kids(folder);
@@ -137,10 +131,8 @@ function LibraryInner() {
               {it.publish_at && <> · 🗓️ יעלה {when(it.publish_at)}</>}
               {it.expires_at && <> · {expired ? 'הסתיים' : 'עד'} {new Date(it.expires_at).toLocaleDateString('he-IL')}</>}</small>
             {notes[it.id] && <small className="fixnote">הערת נחמי: {notes[it.id]}</small>}</span>
+          {admin && <span className="r-more" aria-hidden>⋯</span>}            {/* רומז: יש אפשרויות */}
         </button>
-        {admin && it.status === 'published' && (sure === it.id ? (          /* להוריד ישר מכאן, עם שאלה אחת */
-          <div className="two row-act"><button className="btn" onClick={() => move(it, true)}>כן, להסיר</button><button className="btn ghost" onClick={() => setSure(null)}>לא</button></div>
-        ) : <button className="btn ghost wide row-act" disabled={working !== null} onClick={() => setSure(it.id)} aria-label={`להסיר מהקהילה: ${it.title}`}>{working === it.id ? 'רגע…' : 'להסיר מהקהילה'}</button>)}
         </div>
       );
   };
@@ -152,8 +144,7 @@ function LibraryInner() {
         <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 חיפוש: שם עסק, חודש, בוקר טוב…" aria-label="חיפוש בספרייה לפי שם" /> {/* שם לשדה גם לקורא מסך */}
         <div className="tabs">{TABS.map(([l], i) => <button key={l} className={'tab' + (i === tab ? ' on' : '')} aria-pressed={i === tab} onClick={() => setTab(i)}>{l}</button>)}</div> {/* הלשונית הנבחרת מוכרזת */}
         {said && <p className={said.ok ? 'pill ok' : 'err'} role={said.ok ? 'status' : 'alert'}>{said.text}</p>}
-        {undo && <button className="btn ghost wide" disabled={working !== null} onClick={() => move(undo, false)}>↩ להחזיר לקהילה</button>} {/* התחרטה */}
-        {plan.length > 0 && !searching && (                                 /* יש סרטונים עם תאריך בשם → להעלות אותם לבד */
+        {plan.length > 0 && !searching && folder === null && (                                 /* יש סרטונים עם תאריך בשם → להעלות אותם לבד */
           <section className="missing" aria-label="תזמון לפי תאריך">
             <p><b>🗓️ {plan.length} סרטונים עם תאריך בשם</b><br />אפשר שכל אחד יעלה לבד ביום שלו, בלי התראה לטלפונים.</p>
             {!planning ? <button className="btn wide" onClick={() => setPlanning('ask')}>לתזמן את כולם</button> : <>
@@ -164,20 +155,26 @@ function LibraryInner() {
           </section>)}
         {!searching && folder !== null && (                                 /* שביל התיקיות – לחיצה חוזרת אחורה */
           <nav className="crumbs" aria-label="איפה אני בספרייה">
-            <button className="link" onClick={() => setFolder(null)}>📚 ספרייה</button>
+            <button className="link" onClick={() => go(null)}>📚 ספרייה</button>
             {(folder === NONE ? [{ id: NONE, title: 'בלי פינה' }] : path(folder)).map((c) => (
-              <span key={c.id}> ‹ {c.id === folder ? <b aria-current="page">{c.title}</b> : <button className="link" onClick={() => setFolder(c.id)}>{c.title}</button>}</span>))}
+              <span key={c.id}> ‹ {c.id === folder && !(split && kind) ? <b aria-current="page">{c.title}</b> : <button className="link" onClick={() => go(c.id)}>{c.title}</button>}</span>))}
+            {split && kind && <span> ‹ <b aria-current="page">{kind}</b></span>}
           </nav>)}
         {failed ? <LoadFailed onRetry={() => setTick((t) => t + 1)} /> : !items ? <p className="note">טוען…</p> : (<>
           {subs.length > 0 && (                                              /* תיקיות (פינות) – כמו במחשב */
             <div className="corners folders">
               {subs.map((c) => { const n = countIn(c.id); return (
-                <button key={c.id} className={'corner' + (n ? '' : ' empty')} onClick={() => setFolder(c.id)} aria-label={`${c.title}, ${n} פריטים`}>
+                <button key={c.id} className={'corner' + (n ? '' : ' empty')} onClick={() => go(c.id)} aria-label={`${c.title}, ${n} פריטים`}>
                   <span className="ico" aria-hidden>{c.icon ?? '📁'}</span>{c.title}<small className="cnt">{n}</small>
                 </button>); })}
             </div>)}
+          {split && !kind && (                                              /* קטגוריות בתוך התיקייה */
+            <div className="corners folders">
+              {groups.map((g) => <button key={g.name} className="corner" onClick={() => setKind(g.name)} aria-label={`${g.name}, ${g.n} פריטים`}>
+                <span className="ico" aria-hidden>{g.icon}</span>{g.name}<small className="cnt">{g.n}</small></button>)}
+            </div>)}
           {shidduch && <a className="btn wide" href={`${STUDIO_URL}#shidduchim`}>💍 להכין דף שידוך עם פרטים</a>} {/* התבנית בסטודיו */}
-          {!here?.length ? (folder !== null || searching ? <p className="note">אין כאן פריטים</p> : null) : <>
+          {!here?.length ? ((folder !== null && !(split && !kind)) || searching ? <p className="note">אין כאן פריטים</p> : null) : <>
             {pins.length > 0 && <div className="rows">{pins.map(row)}</div>}
             {(flat ? [{ month: '', items: [...live].sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '')) }] : searching ? byMonth(live) : [{ month: '', items: byMonth(live).flatMap((g) => g.items).sort(soonest) }]).map((g) => <div key={g.month} className="rows"> {/* בחיפוש: החודש הנוכחי ראשון */}
               {g.month && <h3 className="month">{monthName(g.month)}</h3>}
@@ -190,7 +187,8 @@ function LibraryInner() {
           </>}
         </>)}
       </main>
-      {edit && <Suspense fallback={null}><Edit item={edit} admin={admin} note={notes[edit.id]} onClose={() => setEdit(null)} onSaved={(patch) => { patched(edit.id, patch); setEdit(null); }} /></Suspense>}
+      {edit && admin && <Suspense fallback={null}><Options item={edit} note={notes[edit.id]} onClose={() => setEdit(null)} onChange={(p) => patched(edit.id, p)} /></Suspense>}
+      {edit && !admin && <Suspense fallback={null}><Edit item={edit} admin={admin} note={notes[edit.id]} onClose={() => setEdit(null)} onSaved={(patch) => { patched(edit.id, patch); setEdit(null); }} /></Suspense>}
     </>
   );
 }

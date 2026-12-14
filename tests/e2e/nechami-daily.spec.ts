@@ -67,7 +67,7 @@ test('היום שלי: מה מעלים היום – לפי סדר היום, ומ
   await expect(box.locator('.row b')).toHaveText(['בוקר טוב: פורח', 'פרק תהילים', 'מבצע בחנות', 'מזג אוויר למחר', 'לילה טוב: תודה']);
   await expect(box.locator('.row', { hasText: 'מבצע' })).toContainText('יעלה לבד לקהילה ב-16:00'); // באותה רשימה, לא בתיבה נפרדת
   await box.getByRole('button', { name: /בוקר טוב/ }).click();                 // נפתח שיתוף במקום
-  await expect(box.getByRole('button', { name: /להכין לסטטוס/ })).toBeVisible();
+  await expect(box.getByRole('button', { name: /לשתף לסטטוס/ })).toBeVisible();
   await box.getByRole('button', { name: 'מחר', exact: true }).click();
   await expect(box.locator('.row b').first()).toHaveText('בוקר טוב: מחר');
   await expect(box.locator('.row b')).toHaveCount(1);                          // הדפים היומיים – רק ב"היום"

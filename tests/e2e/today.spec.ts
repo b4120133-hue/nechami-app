@@ -56,8 +56,8 @@ test('מנהלת: "להסיר מהקהילה" על הפריט עצמו, באיש
   await page.getByRole('button', { name: 'כן, להסיר' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'הוסר מהקהילה' })).toBeVisible();
   expect(hits.find((h) => h.path === 'items')?.body).toMatchObject({ status: 'archived' });
-  await page.getByRole('button', { name: 'להחזיר לקהילה' }).click();
-  await expect(page.getByText('חזר לקהילה ✓')).toBeVisible();
+  await page.getByRole('button', { name: 'להעלות לקהילה' }).click();
+  await expect(page.getByText('עלה לקהילה ✓')).toBeVisible();
 });
 
 test('ספרייה: "בקהילה" היא רשימה אחת, ומורידים ישר ממנה – ואפשר להחזיר', async ({ page }) => {
@@ -66,13 +66,14 @@ test('ספרייה: "בקהילה" היא רשימה אחת, ומורידים י
   await page.getByRole('button', { name: 'בקהילה', exact: true }).click();
   await expect(page.locator('.folders')).toHaveCount(0);                       // בלי לחפש בתיקיות
   await expect(page.locator('.row b')).toHaveText(['סרטון באוויר']);
-  await page.getByRole('button', { name: 'להסיר מהקהילה: סרטון באוויר' }).click();
+  await page.getByRole('button', { name: /סרטון באוויר/ }).click();                // לוחצים על השורה → אפשרויות
+  await page.getByRole('dialog').getByRole('button', { name: 'להסיר מהקהילה' }).click();
   expect(hits.filter((h) => h.path === 'items')).toEqual([]);                  // קודם שואלים
   await page.getByRole('button', { name: 'כן, להסיר' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'הוסר מהקהילה' })).toBeVisible();
   expect(hits.find((h) => h.path === 'items')?.body).toMatchObject({ status: 'archived' });
-  await page.getByRole('button', { name: /להחזיר לקהילה/ }).click();
-  await expect(page.getByText(/חזר לקהילה ✓/)).toBeVisible();
+  await page.getByRole('button', { name: /להעלות לקהילה/ }).click();
+  await expect(page.getByText(/עלה לקהילה ✓/)).toBeVisible();
   expect(hits.filter((h) => h.path === 'items').pop()?.body).toMatchObject({ status: 'published' });
 });
 
@@ -88,7 +89,7 @@ test('קהל: אין כפתורי ניהול, והקוד שלהם לא יורד'
 test('עריכה על הפריט: השם החדש מופיע מיד', async ({ page }) => {
   const hits = await admin(page, { items: [item(1, { status: 'published', published_at: '2026-12-10T10:00:00Z' })] });
   await page.goto(`#/i/${id(1)}`);
-  await page.getByRole('button', { name: /לערוך/ }).click();
+  await page.getByRole('button', { name: /לשנות שם או פינה/ }).click();
   await page.getByRole('dialog').getByLabel('שם').fill('שם מתוקן');
   await page.getByRole('button', { name: 'שמירה' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -96,16 +97,17 @@ test('עריכה על הפריט: השם החדש מופיע מיד', async ({ p
   expect(hits.find((h) => h.path === 'items')?.body).not.toHaveProperty('publish_at'); // לא נוגעים בתזמון של פריט שבאוויר
 });
 
-test('תזמון בעריכה: נשמר כטיוטה עם הרגע הנכון בשעון ישראל; שעה שעברה – נדחית', async ({ page }) => {
+test('תזמון מ"אפשרויות": נשמר כטיוטה עם הרגע הנכון בשעון ישראל; שעה שעברה – נדחית', async ({ page }) => {
   const hits = await admin(page, { items: [item(1, {})] });
   await page.goto('#/admin/library');
   await page.getByRole('button', { name: /^נחמית/ }).click();
   await page.getByRole('button', { name: /פריט 1/ }).click();
+  await page.getByRole('button', { name: /לתזמן ליום ושעה/ }).click();
   const f = page.getByLabel(/שיעלה לבד/);
-  await f.fill('2020-01-01T07:00'); await page.getByRole('button', { name: 'שמירה' }).click();
+  await f.fill('2020-01-01T07:00'); await page.getByRole('button', { name: 'לשמור תזמון' }).click();
   await expect(page.getByRole('alert')).toContainText('כבר עברה');
-  await f.fill('2030-07-14T07:00'); await page.getByRole('button', { name: 'שמירה' }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await f.fill('2030-07-14T07:00'); await page.getByRole('button', { name: 'לשמור תזמון' }).click();
+  await expect(page.getByText(/תוזמן ✓/)).toBeVisible();
   expect(hits.find((h) => h.path === 'items')?.body).toMatchObject({ status: 'draft', publish_at: '2030-07-14T04:00:00.000Z' }); // קיץ: 3 שעות הפרש
 });
 

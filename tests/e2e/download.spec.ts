@@ -35,14 +35,14 @@ for (const [who, role, asPublic] of [['קהל', undefined, false], ['עורך', 
     expect(blocked, 'תפריט "שמירה בשם" חסום').toBe(true);
     await expect(page.getByRole('button', { name: /לשתף לחברה/ })).toBeVisible(); // שיתוף קישור נשאר
     await page.waitForTimeout(800);
-    await expect(page.getByRole('button', { name: /לשמור בטלפון|להכין לסטטוס/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /לשמור בטלפון|לשתף לסטטוס/ })).toHaveCount(0);
   });
 }
 
-test('מנהלת: "לשמור בטלפון" ו"להכין לסטטוס" על הסרטון עצמו', async ({ page }) => {
+test('מנהלת: "לשמור בטלפון" ו"לשתף לסטטוס" על הסרטון עצמו', async ({ page }) => {
   await open(page, 'admin');
   await expect(page.locator('video.viewer')).not.toHaveAttribute('controlslist', /nodownload/);
-  await expect(page.getByRole('button', { name: /להכין לסטטוס/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /לשתף לסטטוס/ })).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /לשמור בטלפון/ }).click()]); // לחיצה אחת, והקובץ נשמר
   expect(file.suggestedFilename()).toBe('סרטון בדיקה.mp4');
   await expect(page.getByText(/נשמר ✓/)).toBeVisible();

@@ -56,10 +56,15 @@ test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('20
 test('פינה, מנהלת: מסירים סרטון מתחת לכרטיס, אחרי שאלה אחת, ואפשר להעלות שוב', async ({ page }) => {
   const hits = await admin(page, { items: LIST });
   await page.goto('#/c/c-1');
-  await page.getByRole('button', { name: 'להסיר מהקהילה: טיפ באוויר' }).click();
+  await page.getByRole('button', { name: 'אפשרויות: טיפ באוויר' }).click();
+  const box = page.getByRole('dialog');
+  for (const n of [/לשמור בטלפון/, /לשתף לסטטוס/, /לשנות שם או פינה/]) await expect(box.getByRole('button', { name: n })).toBeVisible(); // הכול במקום אחד
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/options.png` });
+  await box.getByRole('button', { name: 'להסיר מהקהילה' }).click();
   expect(writes(hits)).toEqual([]);                                           // קודם שואלים
   await page.getByRole('button', { name: 'כן, להסיר' }).click();
-  await expect(page.getByText('הוסר ✓ נשמר בספרייה')).toBeVisible();
+  await expect(page.getByText('הוסר מהקהילה ✓ נשמר בספרייה')).toBeVisible();
+  await box.getByRole('button', { name: 'סגירה' }).click();
   expect(writes(hits)[0].body).toMatchObject({ status: 'archived' });
   await page.getByRole('button', { name: 'להעלות לקהילה: טיפ באוויר' }).click();
   await expect(page.getByText('עלה לקהילה ✓')).toBeVisible();
@@ -85,9 +90,10 @@ test('פינה, מנהלת: שמירה לטלפון בלחיצה אחת (אנד�
   await page.route('**/storage/v1/object/sign/**', (r) => r.request().method() === 'POST'
     ? r.fulfill({ json: { signedURL: '/object/sign/media/x/a.mp4?token=t' }, headers: CORS }) : r.fulfill({ contentType: 'video/mp4', headers: { ...CORS, 'Content-Length': '4' }, body: 'test' }));
   await page.goto('#/c/c-1');
-  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'לשמור בטלפון: טיפ באוויר' }).click()]);
+  await page.getByRole('button', { name: 'אפשרויות: טיפ באוויר' }).click();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: /לשמור בטלפון/ }).click()]);
   expect(file.suggestedFilename()).toBe('טיפ באוויר.mp4');
-  await expect(page.getByText('נשמר ✓')).toBeVisible();
+  await expect(page.getByText(/נשמר ✓/)).toBeVisible();
 });
 
 test('פינה, מנהלת: בוחרים קובץ בפינה – ומסך ההעלאה נפתח עם הקובץ, השם והפינה', async ({ page }) => {
@@ -129,4 +135,22 @@ test('ספרייה: מה שהוסר לא מופיע ב"הכול" – רק בלש
   await expect(page.locator('.row b')).toHaveText(['מתכון טוב']);
   await page.getByRole('button', { name: 'הוסר', exact: true }).click();
   await expect(page.locator('.row b')).toHaveText(['מתכון שהוסר']);
+});
+
+test('ספרייה: תיקייה גדולה מחולקת לקטגוריות, ולחיצה על סרטון פותחת אפשרויות', async ({ page }) => {
+  const many = Array.from({ length: 10 }, (_, n) => item(20 + n, { title: `${n % 2 ? 'בוקר' : 'לילה'} טוב ${15 + n}.12.26 – א`, kind: 'video', storage_path: `x/${n}.mp4` }));
+  await admin(page, { items: many });
+  await page.goto('#/admin/library');
+  await page.getByRole('button', { name: /^נחמית, 10/ }).click();
+  await expect(page.locator('.row')).toHaveCount(0);                           // קודם בוחרים קטגוריה
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kinds.png` });
+  await page.getByRole('button', { name: 'בוקר טוב, 5 פריטים' }).click();
+  await expect(page.locator('.row')).toHaveCount(5);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kind.png` });
+  await page.locator('.row').first().click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'להעלות לקהילה' })).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/options-lib.png` });
+  await page.getByRole('button', { name: 'סגירה' }).click();
+  await page.getByRole('navigation', { name: 'איפה אני בספרייה' }).getByRole('button', { name: 'נחמית' }).click(); // חוזרים לקטגוריות
+  await expect(page.getByRole('button', { name: 'לילה טוב, 5 פריטים' })).toBeVisible();
 });

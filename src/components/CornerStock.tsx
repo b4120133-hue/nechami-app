@@ -4,12 +4,11 @@ import { ItemCard } from './ItemCard';                           // כרטיס
 import CardTools from './CardTools';                             // הכפתורים מתחת לכרטיס
 import { cornerStock } from '../lib/admin';                      // מה שבספרייה
 import { fresh, recall } from '../lib/memory';                   // מה שכבר נטען – מיד
+import { kindOf, kindsIn } from '../lib/kinds';                   // קטגוריות לפי השם
 import { dayOf } from '../lib/months';                           // התאריך שבשם
 import { ilToday } from '../lib/weather';                        // היום בישראל
 import type { Item } from '../lib/types';
 
-const KINDS = ['בוקר טוב', 'לילה טוב', 'שבת שלום', 'יצירה', 'מתכון', 'טיפ', 'טריק']; // סוגים לפי תחילת השם
-const kindOf = (i: Item) => KINDS.find((k) => i.title.startsWith(k)) ?? 'שאר'; // הסוג של סרטון
 const STEP = 8;                                                  // כמה מציגים בכל פעם
 
 export default function CornerStock({ ids }: { ids: string[] }) {
@@ -30,7 +29,7 @@ export default function CornerStock({ ids }: { ids: string[] }) {
   const today = ilToday();
   const rank = (i: Item) => { const d = dayOf(i.title); return !d ? 1 : d >= today ? 0 : 2; }; // היום והלאה, בלי תאריך, מה שעבר
   const sorted = [...list].sort((a, b) => rank(a) - rank(b) || (dayOf(a.title) ?? '').localeCompare(dayOf(b.title) ?? '') * (rank(a) === 2 ? -1 : 1));
-  const kinds = [...KINDS, 'שאר'].filter((k) => list.some((i) => kindOf(i) === k)); // רק סוגים שיש
+  const kinds = kindsIn(list).map((k) => k.name);                // רק קטגוריות שיש
   const shown = kind ? sorted.filter((i) => kindOf(i) === kind) : sorted;
   return (
     <section aria-label="עוד לא בקהילה">

@@ -321,3 +321,7 @@ p.since { margin: 0 0 12px; }
 .stock-note { margin: 0 0 10px; text-align: start; padding: 0; }
 .m-more summary { cursor: pointer; list-style: none; } .m-more summary::-webkit-details-marker { display: none; } /* "עוד" בתפריט */
 .more { margin-bottom: 14px; } .more > .field, .more > .note { margin-inline: 12px; } .more > summary + .field { margin-top: 12px; }
+
+.acts { display: grid; gap: 10px; } .acts > * { margin: 0; } .acts .share-status { margin: 0; } /* רשימת "אפשרויות" */
+.acts .plan { padding: 12px; border-radius: 16px; background: #ffffff12; }
+.r-more { padding: 0 8px; font-size: 24px; font-weight: 700; color: var(--gold-soft); } /* שלוש נקודות בשורה בספרייה */
