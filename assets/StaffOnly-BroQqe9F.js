@@ -1,1 +1,0 @@
-import{F as e,P as t,V as n}from"./main-CIQs7Nef.js";var r=e();function i({admin:e=!1,children:i}){let{ready:a,role:o}=t();return a?o?e&&o!==`admin`?(0,r.jsx)(n,{to:`/`,replace:!0}):(0,r.jsx)(r.Fragment,{children:i}):(0,r.jsx)(n,{to:`/login`,replace:!0}):(0,r.jsx)(`p`,{className:`note`,children:`טוען…`})}export{i as t};

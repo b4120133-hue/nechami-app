@@ -1,0 +1,1 @@
+function e(e){let t=e.trim();if(!t)return null;try{let e=new URL(/^[a-z][a-z0-9+.-]*:/i.test(t)&&!/^[\w.-]+\.[a-z]{2,}:\d/i.test(t)?t:`https://`+t);if(!/^https?:$/.test(e.protocol)||!e.hostname.includes(`.`)||/\s/.test(t))throw 0;return e.href}catch{throw Error(`הקישור לא תקין. מעתיקים אותו שוב ומדביקים`)}}var t=e=>e&&/^https?:\/\//i.test(e)?e:null;export{t as n,e as t};
