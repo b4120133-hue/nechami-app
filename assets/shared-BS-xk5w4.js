@@ -1,0 +1,1 @@
+import{t as e}from"./schedule-r7AfwBxV.js";var t=`sharedToday`,n=()=>e(new Date).slice(0,10);function r(){try{let e=JSON.parse(localStorage.getItem(t)??``);return e.day===n()&&Array.isArray(e.ids)?e.ids:[]}catch{return[]}}function i(e){try{localStorage.setItem(t,JSON.stringify({day:n(),ids:[...new Set([...r(),e])]}))}catch{}}export{r as n,i as t};
