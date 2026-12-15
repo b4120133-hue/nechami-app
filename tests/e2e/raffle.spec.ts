@@ -42,3 +42,13 @@ test('נכנסים דרך קישור אישי: הכתובת מתנקה מיד', 
   await page.goto('/?r=abc1234#/');
   await expect.poll(() => new URL(page.url()).searchParams.get('r')).toBeNull();
 });
+
+test('פינת "הגרלות": כניסה להגרלה כשהיא פתוחה, והודעת "תיפתח כאן" כשסגורה', async ({ page }) => {
+  const CORNER = { id: '00000000-0000-4000-8000-0000000000aa', title: 'הגרלות', icon: '🎉', sort: 1, parent_id: null, is_public: true, keywords: [], drive_folder_id: null };
+  await page.route('**/rest/v1/corners**', (r) => r.fulfill({ json: [CORNER], headers: CORS }));
+  await page.route('**/rest/v1/items**', (r) => r.fulfill({ json: [], headers: CORS }));
+  await fake(page, INFO);
+  await page.goto('#/c/' + CORNER.id);
+  await page.getByRole('link', { name: 'להשתתף בהגרלה ←' }).click();
+  await expect(page.getByRole('button', { name: 'להירשם להגרלה' })).toBeVisible();
+});

@@ -6,6 +6,7 @@ import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסי
 import { useCached } from '../lib/cache';                       // טעינה מהירה
 import { CornerIcon } from '../components/CornerIcon';           // אייקון, או התמונה של נחמית
 import { Coupon } from '../components/Coupon';                  // קופון מסודר
+import { RaffleEntry } from '../components/RaffleEntry';         // פינת הגרלות → מסך ההגרלה
 import { useAuth } from '../lib/auth';                          // הנהלה?
 import { keep } from '../lib/memory';                           // הקובץ שנבחר עובר למסך ההעלאה
 import type { Draft } from '../lib/from-request';
@@ -63,6 +64,7 @@ function Corner({ id }: { id: string }) {
 
   const isCoupons = /קופונ/.test(corner?.title ?? '');           // פינת הקופונים: כרטיסים רחבים ומסודרים, לא ריבועים
   const coupons = activeCoupons((useCached(isCoupons ? 'coupons' : 'no-coupons', isCoupons ? getCoupons : async () => []).data ?? []).filter((c) => isCoupons && c.corner_id === id)); // כל הקופונים בתוקף
+  const isRaffle = /הגרל/.test(corner?.title ?? '');            // פינת ההגרלות: הכניסה להגרלה למעלה
   const rest = isCoupons ? items.filter((i) => !i.coupon_code) : items; // מה שאין לו קוד (תמונה, סרטון) – בגלריה כרגיל
 
   return (
@@ -84,13 +86,14 @@ function Corner({ id }: { id: string }) {
           : <div className="add"><label className="btn wide">⬆️ להעלות לפינה הזו<input className="sr-only" type="file" accept="video/*,image/*,application/pdf" onChange={upload} /></label>
               <button className="link" onClick={() => upload()}>או טקסט / קישור</button></div>)}
 
+        {isRaffle && <RaffleEntry admin={admin} />}
         {coupons.map((c) => <div key={c.id}><Coupon item={c} card />{admin && <Suspense fallback={null}><CardTools item={c} /></Suspense>}</div>)}  {/* הקופונים */}
 
         {!first.data && first.loading ? (                         // טעינה ראשונה
           <div className="grid" style={{ marginTop: 14 }}>{Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}</div>
         ) : rest.length ? (
           <div className="grid" style={{ marginTop: 14 }}>{rest.map((it) => admin ? <div key={it.id}><ItemCard item={it} /><Suspense fallback={null}><CardTools item={it} /></Suspense></div> : <ItemCard key={it.id} item={it} />)}</div> // הגלריה
-        ) : !coupons.length && (
+        ) : !coupons.length && !isRaffle && (
           <p className="note">עוד אין כאן תכנים. בקרוב 💛</p>     // פינה ריקה
         )}
 
