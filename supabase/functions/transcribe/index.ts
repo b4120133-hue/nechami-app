@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
   const audio = typeof b.audio === 'string' ? b.audio : '';                      // השמע
   if (!audio || audio.length > MAX_B64 || !/^[A-Za-z0-9+/=]+$/.test(audio.slice(0, 200))) return out({ error: 'bad audio' }, 413);
   const body = { contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/wav', data: audio } }] }],  // כמו בסטודיו
-    generationConfig: { audioTranscriptionConfig: { languageCodes: ['he-IL'], wordTimestamp: true, mode: 'SMART', customVocabulary: ['נחמי', 'הקהילה של נחמי'] } } };
+    generationConfig: { audioTranscriptionConfig: { languageCodes: ['he-IL'], wordTimestamp: true, /* בלי mode: SMART – גוגל לא מקבל אותו יחד עם זמני מילים */ customVocabulary: ['נחמי', 'הקהילה של נחמי'] } } };
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, { // לגוגל
     method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));                                    // התשובה

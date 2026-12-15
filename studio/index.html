@@ -2720,7 +2720,7 @@ async function gemUpload(blob,signal){
   return f; }
 async function gemAsk(part,signal){
   if (!gemKey&&window.__cloudTr&&part.inlineData) return window.__cloudTr(part.inlineData.data,signal); /* import_studio: דרך השרת שלנו */
-  const body={contents:[{role:"user",parts:[part]}],generationConfig:{audioTranscriptionConfig:{languageCodes:["he-IL"],wordTimestamp:true,mode:"SMART",customVocabulary:["נחמי","הקהילה של נחמי"]}}};
+  const body={contents:[{role:"user",parts:[part]}],generationConfig:{audioTranscriptionConfig:{languageCodes:["he-IL"],wordTimestamp:true,customVocabulary:["נחמי","הקהילה של נחמי"]}}};
   const r=await fetch(GEM_API+"/v1beta/models/"+GEM_MODEL+":generateContent",{method:"POST",signal,headers:{"x-goog-api-key":gemKey,"Content-Type":"application/json"},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({})); if (!r.ok){ const e=new Error((j.error&&j.error.message)||("HTTP "+r.status)); e.status=r.status; throw e; } return j; }
 /* pull every word with its time out of the answer, whatever shape it comes in */

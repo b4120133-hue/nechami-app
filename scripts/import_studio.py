@@ -236,6 +236,9 @@ swap('$("gemClear").onclick=()=>{ gemKey=""; try{ localStorage.removeItem("gemKe
      'window.addEventListener("cloudtr",()=>{ let ch=null; try{ ch=localStorage.getItem("trKind3"); }catch(e){} if (!ch&&!trBusy) trKind="gemini"; try{ trKindUI(); }catch(e){} }); /* import_studio: הענן מוכן → ברירת המחדל */',
      "D8 ברירת מחדל: ענן")
 
+# ---------- E: גוגל לא מקבל mode:SMART יחד עם זמני מילים (נבדק 15.12) – גם בתמלול עם קוד אישי ----------
+swap('wordTimestamp:true,mode:"SMART",', 'wordTimestamp:true,', "E1 בלי SMART")
+
 # ---------- בדיקה אחרונה: לא נשאר שום רישום של sw / manifest של יודי ----------
 for bad in ('register("sw.js")', 'href="manifest.json', 'accounts.google.com/gsi'): # דברים שאסור שיישארו
     if bad in html:
