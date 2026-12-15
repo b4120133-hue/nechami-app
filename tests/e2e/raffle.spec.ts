@@ -1,0 +1,44 @@
+// בדיקות ההגרלה והגיבוי: הכול מדומה (המסד לא נכתב), בודקים את המסכים ואת הקישור האישי.
+import { test, expect } from './fixtures';                       // כלים משותפים (כולל השומר שחוסם כתיבה)
+import type { Page } from '@playwright/test';
+
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+const INFO = { open: true, title: 'הגרלה של הקהילה', prize: '1,000 ₪', rules: 'כללי ההגרלה', ends_at: null, per_signup: 1, per_friend: 10 };
+async function fake(page: Page, info: object, calls: { fn: string; body: unknown }[] = []) { // פונקציות ההגרלה – מדומות
+  await page.route('**/rest/v1/rpc/raffle_*', (r) => {
+    const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    const fn = new URL(q.url()).pathname.split('/').pop()!; calls.push({ fn, body: q.postDataJSON() });
+    const out: Record<string, unknown> = { raffle_info: info, raffle_join: { code: 'abc1234' }, raffle_mine: { friends: 2, tickets: 21 } };
+    return r.fulfill({ json: out[fn] ?? null, headers: CORS });
+  });
+}
+
+test('הגרלה סגורה: הקהל רואה "עוד לא פתוחה" ואין טופס', async ({ page }) => {
+  await fake(page, { ...INFO, open: false });
+  await page.goto('#/raffle');
+  await expect(page.getByText('ההגרלה עוד לא פתוחה')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'להירשם להגרלה' })).toHaveCount(0);
+});
+
+test('הגרלה פתוחה: נרשמים → מקבלים קישור אישי וכמה כרטיסים', async ({ page }) => {
+  const calls: { fn: string; body: unknown }[] = [];
+  await fake(page, INFO, calls);
+  await page.goto('#/raffle');
+  await expect(page.getByText('1,000 ₪')).toBeVisible();
+  await page.getByLabel('שם').fill('שרה כהן');
+  await page.getByLabel(/טלפון/).fill('052-1234567');
+  await page.getByRole('button', { name: 'להירשם להגרלה' }).click();
+  const box = page.getByRole('region', { name: 'הקישור שלך' });
+  await expect(box).toContainText('?r=abc1234');                  // הקישור האישי
+  await expect(box).toContainText('21');                          // הכרטיסים
+  const join = calls.find((c) => c.fn === 'raffle_join')!.body as Record<string, string>;
+  expect(join.p_name).toBe('שרה כהן'); expect(join.p_phone).toBe('052-1234567'); expect(join.p_visitor).toBeTruthy();
+  await page.reload();                                            // נכנסת שוב → רואה את הקישור בלי להירשם שוב
+  await expect(page.getByRole('region', { name: 'הקישור שלך' })).toContainText('?r=abc1234');
+});
+
+test('נכנסים דרך קישור אישי: הכתובת מתנקה מיד', async ({ page }) => {
+  await fake(page, INFO);
+  await page.goto('/?r=abc1234#/');
+  await expect.poll(() => new URL(page.url()).searchParams.get('r')).toBeNull();
+});

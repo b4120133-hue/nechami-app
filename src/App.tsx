@@ -43,6 +43,9 @@ const Weekly = page(() => import('./pages/admin/Weekly'));      // סיכום ש
 const WaLink = page(() => import('./pages/admin/WaLink'));      // קישור לסטטוס (צוות)
 const DailyPoster = page(() => import('./pages/admin/DailyPoster')); // מזג אוויר – דף יומי
 const Shabbat = page(() => import('./pages/admin/Shabbat'));    // זמני שבת – פוסטר לסטטוס (צוות)
+const Raffle = page(() => import('./pages/Raffle'));          // הגרלה (ציבורי)
+const RaffleAdmin = page(() => import('./pages/admin/RaffleAdmin')); // ניהול ההגרלה
+const Backup = page(() => import('./pages/admin/Backup'));      // גיבוי לדרייב
 const Team = page(() => import('./pages/admin/Team'));          // צוות + קישורי כניסה בוואטסאפ
 
 // מכינים מראש ברקע (אחרי שהבית כבר מוצג) את המסכים הבאים, כדי שלחיצה תפתח אותם מיד.
@@ -89,6 +92,9 @@ export default function App() {
             <Route path="/admin/wa-link" element={<WaLink />} />     {/* קישור לסטטוס */}
             <Route path="/admin/shabbat" element={<Shabbat />} />    {/* זמני שבת */}
             <Route path="/admin/weather" element={<DailyPoster />} /> {/* מזג אוויר */}
+            <Route path="/raffle" element={<Raffle />} />          {/* הגרלה */}
+            <Route path="/admin/raffle" element={<RaffleAdmin />} />
+            <Route path="/admin/backup" element={<Backup />} />
             <Route path="/admin/team" element={<Team />} />          {/* צוות */}
             <Route path="*" element={<Navigate to="/" replace />} /> {/* כל כתובת אחרת → בית */}
           </Routes>

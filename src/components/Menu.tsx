@@ -60,6 +60,8 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
               <L onClose={onClose} to="/admin/weekly" ico="🗓️">סיכום שבועי</L>
               <L onClose={onClose} to="/admin/shabbat" ico="🕯️">זמני שבת לסטטוס</L>
               <L onClose={onClose} to="/admin/wa-link" ico="📲">קישור לסטטוס</L>
+              <L onClose={onClose} to="/admin/raffle" ico="🎁">הגרלה</L>
+              <L onClose={onClose} to="/admin/backup" ico="💾">גיבוי לדרייב</L>
               <L onClose={onClose} to="/admin/team" ico="👥">צוות</L>
               <A href={STUDIO_URL} ico="🎬">סטודיו עריכה</A>
               <A href={CRM_URL} ico="💼">לקוחות</A>

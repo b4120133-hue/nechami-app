@@ -325,3 +325,8 @@ p.since { margin: 0 0 12px; }
 .acts { display: grid; gap: 10px; } .acts > * { margin: 0; } .acts .share-status { margin: 0; } /* רשימת "אפשרויות" */
 .acts .plan { padding: 12px; border-radius: 16px; background: #ffffff12; }
 .r-more { padding: 0 8px; font-size: 24px; font-weight: 700; color: var(--gold-soft); } /* שלוש נקודות בשורה בספרייה */
+
+.raffle-prize { font-size: 22px; font-weight: 700; color: var(--gold-soft); margin: 6px 0 12px; } /* הפרס */
+.raffle-link { background: #ffffff12; border-radius: 12px; padding: 10px 12px; word-break: break-all; font-size: 14px; } /* הקישור האישי */
+.kpis.two { grid-template-columns: 1fr 1fr; margin: 0 0 12px; } /* שני מספרים */
+.raffle-banner { margin-top: 14px; } /* הגרלה בבית */
