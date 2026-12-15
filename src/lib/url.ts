@@ -8,3 +8,14 @@ export function cleanUrl(s: string): string | null {               // ריק →
   } catch { throw new Error('הקישור לא תקין. מעתיקים אותו שוב ומדביקים'); }
 }
 export const safeUrl = (u?: string | null) => (u && /^https?:\/\//i.test(u) ? u : null); // לפני שמציגים כפתור לקהל
+export function viaNechami(u: string, code?: string | null): string { // קישור לחנות → החנות רואה שהגיעו מהקהילה של נחמי (בכלי הסטטיסטיקה שלה)
+  try {
+    const x = new URL(u);
+    if (x.searchParams.has('utm_source')) return u;               // לחנות כבר יש קישור מעקב משלה – לא נוגעים
+    x.searchParams.set('utm_source', 'nechami');                   // מאיפה: נחמי
+    x.searchParams.set('utm_medium', 'community-app');             // דרך: האפליקציה של הקהילה
+    x.searchParams.set('utm_campaign', 'coupon');                  // מה: קופון
+    if (code) x.searchParams.set('utm_content', code);             // איזה קוד
+    return x.href;
+  } catch { return u; }                                            // כתובת מוזרה → כמו שהיא
+}

@@ -42,7 +42,7 @@ test('פינת הקופונים: כולם באותו סדר, מי שנגמר ק�
   await expect(page.locator('a.card')).toHaveCount(0);             // לא פעמיים
   const first = page.locator('.coupon').first();
   await expect(first).toContainText(/חנות לדוגמה.*10% הנחה.*NEHAMI10.*לחנות.*בתוקף עד/s); // הסדר בתוך הקופון
-  await expect(first.getByRole('link', { name: 'לחנות: חנות לדוגמה' })).toHaveAttribute('href', 'https://example.com/');
+  await expect(first.getByRole('link', { name: 'לחנות: חנות לדוגמה' })).toHaveAttribute('href', 'https://example.com/?utm_source=nechami&utm_medium=community-app&utm_campaign=coupon&utm_content=NEHAMI10'); // החנות רואה שהגיעו מנחמי
 });
 
 test('נחמית: בפנים יש טיפים ומתכונים; ומתכונים מציגה גם את פינות-המשנה', async ({ page }) => {
