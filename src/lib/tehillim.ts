@@ -16,7 +16,7 @@ export function gem(n: number): string {                          // מספר �
 }
 
 export async function loadTeh(): Promise<Teh | null> {            // משימת התהילים (אם הוגדרה בסטודיו)
-  const { data, error } = await supabase.from('studio_tasks').select('id,data,gone').is('gone', null).limit(2000);
+  const { data, error } = await supabase.from('studio_tasks').select('id,data,gone').eq('data->>kind', 'chapter').is('gone', null).limit(5); // רק משימת התהילים (בלי להוריד את כל השאר)
   if (error) throw new Error('ההגדרות של התהילים לא נטענו');
   const row = (data ?? []).find((r) => (r.data as Teh)?.kind === 'chapter');
   return row ? { ...(row.data as Teh), id: row.id } : null;
