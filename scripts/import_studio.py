@@ -220,6 +220,22 @@ swap(':"מנוע כללי וקל יותר (בערך רבע ג\'יגה). עם י�
      '  if (window.trCrashed) $("vtrKindNote").textContent=(window.trCrashed==="good"?"⚠️ בפעם הקודמת המנוע המדויק היה כבד מדי לטלפון, אז עברנו למנוע המהיר. ":"⚠️ בפעם הקודמת התמלול נתקע בטלפון. אפשר לנסות שוב, לבחור את Gemini, או לכתוב את הכיתוב ביד. ")+$("vtrKindNote").textContent; } /* import_studio: הסבר אחרי קריסה */',
      "C5 הסבר אחרי קריסה")
 
+# ---------- D: תמלול בענן דרך השרת שלנו (בקשה 15.12; המפתח של יודי בשרת, src/studio/cloud-tr.ts) ----------
+# כשהשרת מוכן, הגשר מגדיר window.__cloudTr ושולח "cloudtr". מי שלא בחרה מנוע בעצמה (trKind3) עוברת לענן.
+swap('trKill(); try{ localStorage.setItem("trKind2",k); }catch(e){} trKindUI();',
+     'trKill(); try{ localStorage.setItem("trKind2",k); localStorage.setItem("trKind3",k); }catch(e){} trKindUI();', "D1 בחירה ידנית נזכרת")
+swap('["gemini","Gemini של גוגל (הכי מדויק)"]', '["gemini",window.__cloudTr?"בענן – עובד בכל טלפון (מומלץ)":"Gemini של גוגל (הכי מדויק)"]', "D2 שם המנוע בענן")
+swap('$("vtrKindNote").textContent=trKind==="gemini"?"',
+     '$("vtrKindNote").textContent=trKind==="gemini"&&window.__cloudTr?"התמלול נעשה בענן, באינטרנט: עובד בכל טלפון, מהיר ומדויק בעברית. ההקלטה נשלחת לגוגל לתמלול.":trKind==="gemini"?"', "D3 הסבר על הענן")
+swap('const on=trKind==="gemini"; $("gemBox").hidden=!on;', 'const on=trKind==="gemini"&&!window.__cloudTr; $("gemBox").hidden=!on;', "D4 בלי תיבת קוד כשיש ענן")
+swap('if (!gemKey){ st.textContent="⚠️ קודם מדביקים', 'if (!gemKey&&!window.__cloudTr){ st.textContent="⚠️ קודם מדביקים', "D5 בלי קוד אישי – דרך השרת")
+swap('async function gemAsk(part,signal){\n', 'async function gemAsk(part,signal){\n  if (!gemKey&&window.__cloudTr&&part.inlineData) return window.__cloudTr(part.inlineData.data,signal); /* import_studio: דרך השרת שלנו */\n', "D6 שליחה דרך השרת")
+swap('const CH=16000*240;', 'const CH=16000*(gemKey?240:60); /* import_studio: דרך השרת – קטעים של דקה */', "D7 קטעים קטנים לשרת")
+swap('$("gemClear").onclick=()=>{ gemKey=""; try{ localStorage.removeItem("gemKey"); }catch(e){} gemUI(); };',
+     '$("gemClear").onclick=()=>{ gemKey=""; try{ localStorage.removeItem("gemKey"); }catch(e){} gemUI(); };\n'
+     'window.addEventListener("cloudtr",()=>{ let ch=null; try{ ch=localStorage.getItem("trKind3"); }catch(e){} if (!ch&&!trBusy) trKind="gemini"; try{ trKindUI(); }catch(e){} }); /* import_studio: הענן מוכן → ברירת המחדל */',
+     "D8 ברירת מחדל: ענן")
+
 # ---------- בדיקה אחרונה: לא נשאר שום רישום של sw / manifest של יודי ----------
 for bad in ('register("sw.js")', 'href="manifest.json', 'accounts.google.com/gsi'): # דברים שאסור שיישארו
     if bad in html:

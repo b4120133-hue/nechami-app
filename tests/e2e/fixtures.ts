@@ -26,6 +26,8 @@ export const test = base.extend<{ guard: Guard }>({                             
       const sign = url.includes('/storage/v1/object/sign/');                               // בקשת קישור חתום לקובץ – קריאה בלבד, למרות שזה POST
       const write = !READ_METHODS.includes(r.method()) && !sign;                           // האם היא כותבת?
       const risky = url.includes('/auth/v1/') || url.includes('/functions/v1/');           // כניסה / פונקציות שרת (staff-link)
+      if (url.includes('/functions/v1/transcribe') && (r.method() === 'OPTIONS' || /"ping"/.test(r.postData() ?? ''))) // הסטודיו שואל "יש תמלול בענן?" – רק בדיקה
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{"ready":false}' }); // עונים "לא" בדפדפן
       if (write || risky) {                                                                // כתיבה או כניסה:
         g.blocked.push(`${r.method()} ${url}`);                                            // רושמים
         return route.abort('blockedbyclient');                                             // וחוסמים – לא יוצא מהדפדפן

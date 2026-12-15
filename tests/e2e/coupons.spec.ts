@@ -90,3 +90,41 @@ test('לשתף קופון: הודעה עם החנות, ההנחה, הקוד וק
   expect(text).toContain('חנות לדוגמה – 10% הנחה'); expect(text).toContain('NEHAMI10');
   expect(text).toMatch(new RegExp(`#/i/${COUPON.id}$`));                    // לוחצים → מגיעים ישר לקופון
 });
+
+test('קופון חדש: לוגו ששמור כבר לעסק נלקח לבד, ומספר וואטסאפ נהיה קישור לצ׳אט', async ({ page }) => {  // בקשה 15.12
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url'), uid = id(99);
+  const s = { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: uid, exp: 4102444800, role: 'authenticated' })}.x`, refresh_token: 'x', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800,
+    user: { id: uid, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} } };
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${new URL(REST).hostname.split('.')[0]}-auth-token`, JSON.stringify(s)]);
+  await page.route('**/rest/v1/**', (r) => r.fulfill({ json: [] }));
+  await page.route('**/rest/v1/staff**', (r) => r.fulfill({ json: (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object') ? { role: 'admin', display_name: 'בדיקה' } : [{ role: 'admin', display_name: 'בדיקה' }] }));
+  await page.route('**/rest/v1/corners**', (r) => r.fulfill({ json: CORNERS }));
+  let sent: Record<string, unknown> = {};
+  await page.route('**/rest/v1/items**', (r) => {                    // לוגו שמור לעסק "חנות ותיקה" בלבד
+    if (r.request().method() === 'POST') { sent = r.request().postDataJSON(); return r.fulfill({ status: 201, body: '' }); }
+    const q = new URL(r.request().url()).searchParams.get('coupon_store') ?? '';
+    return r.fulfill({ json: q.includes('ותיקה') ? [{ thumb_path: 'old-logo.webp' }] : [] });
+  });
+  await page.goto('./#/admin/upload');
+  await page.getByLabel('לאיזו פינה?').selectOption(id(4));
+  await expect(page.getByText('⬆️ לבחירת סרטון')).toHaveCount(0);   // בקופון אין קובץ – רק לוגו
+  await page.getByLabel('שם החנות').fill('חנות חדשה');
+  await expect(page.getByText('אין עדיין לוגו לעסק הזה')).toBeVisible(); // אין לוגו → מבקשים
+  await page.getByLabel('שם החנות').fill('חנות ותיקה');
+  await expect(page.getByText('לקחנו את הלוגו ששמור לעסק הזה')).toBeVisible(); // יש → נלקח לבד
+  await page.getByLabel(/לוואטסאפ של העסק/).fill('050-123 4567');
+  await page.getByLabel('מה ההנחה').fill('10%');
+  await page.getByLabel(/קוד הקופון/).fill('X10');
+  await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();
+  await expect(page.getByRole('status')).toContainText('עלה לקהילה');
+  expect(sent).toMatchObject({ coupon_store: 'חנות ותיקה', thumb_path: 'old-logo.webp', url: 'https://wa.me/972501234567' });
+});
+
+test('קופון עם וואטסאפ: כפתור לצ׳אט עם הודעה שהגיעו מנחמי, והלוגו מוצג', async ({ page }) => {
+  const wa = item(71, 'עסק – הנחה', 4, { coupon_code: 'W5', coupon_store: 'עסק', coupon_deal: 'הנחה', url: 'https://wa.me/972501234567', thumb_path: 'logo.webp' });
+  await mock(page, [wa]);
+  await page.goto('./#/i/' + wa.id);
+  await expect(page.getByRole('img', { name: 'הלוגו של עסק' })).toBeVisible();
+  const href = await page.getByRole('link', { name: 'לוואטסאפ של עסק' }).getAttribute('href');
+  expect(new URL(href!).searchParams.get('text')).toBe('היי, הגעתי דרך נחמי ברוינר (קוד: W5)');
+});

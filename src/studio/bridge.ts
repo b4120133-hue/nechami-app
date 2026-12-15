@@ -4,6 +4,7 @@
 // לא מגדירים כאן window.claude: הסטודיו בודק window.claude.use("sample") ובלעדיו פשוט מדלג על התכונה הזו.
 import { supabase } from '../lib/supabase';                                // אותו חיבור ואותה התחברות כמו באפליקציה הראשית
 import { afterOpen, installGoogleFree } from './google-free';              // שלב ב: דרייב/גיליונות/טפסים של גוגל → Supabase
+import { installCloudTr } from './cloud-tr';                             // תמלול בענן דרך השרת (בלי קוד אישי)
 import { installInbox } from './inbox';                                   // בקשות/אישורים לקלוד של יודי → התיבה שלנו (גם המייל, בתקופת המעבר)
 
 type Role = 'admin' | 'editor';                                            // מי מותר בסטודיו: נחמי (מנהלת) ועורכים
@@ -21,7 +22,8 @@ function open(s: Staff) {                                                  // י
   window.__studioStaff = s;                                                // lockState() ו-isAdmin() של יודי קוראים מכאן
   try { localStorage.setItem(LAST, JSON.stringify(s)); } catch { /* לא קריטי */ } // לפעם הבאה בלי רשת
   document.documentElement.classList.remove('stWait');                    // מסירים את ההסתרה שהוספנו ב-head
-  try { afterOpen(); } catch { /* תקלה כאן לא חוסמת את הסטודיו */ }        // סנכרון משימות, מונים, מסכים שעברו לאפליקציה
+  try { afterOpen(); } catch { /* תקלה כאן לא חוסמת את הסטודיו */ }
+  installCloudTr();                                                        // יש מפתח בשרת → תמלול בענן        // סנכרון משימות, מונים, מסכים שעברו לאפליקציה
 }
 
 function block(msg: string, withLogin: boolean) {                          // אין גישה → מסך ברור מעל הכול (כמו בלקוחות)

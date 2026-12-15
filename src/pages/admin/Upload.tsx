@@ -10,7 +10,8 @@ import { makeThumb, removeMedia, uploadMedia, uploadThumb } from '../../lib/stor
 import { drop, recall } from '../../lib/memory';                           // טיוטה מוכנה (מבקשה / משיתוף)
 import type { Draft } from '../../lib/from-request';
 import { hasMonth, monthName } from '../../lib/months';                   // החודש של הפרסום
-import { couponTitle } from '../../lib/coupon';                          // השם של קופון נבנה לבד
+import { couponTitle, shopLink } from '../../lib/coupon';                // השם של קופון נבנה לבד; קישור או וואטסאפ של העסק
+import { LogoPicker } from '../../components/LogoPicker';                // לוגו של העסק (שמור או חדש)
 import { cleanUrl } from '../../lib/url';                                // קישור תקין בלבד
 import { addDay, ilToday } from '../../lib/weather';
 import { ilToIso, when } from '../../lib/schedule';                        // "יעלה לבד ב…"
@@ -42,6 +43,8 @@ function UploadInner() {
   const [store, setStore] = useState('');                                  // שם החנות
   const [deal, setDeal] = useState('');                                    // מה ההנחה
   const coupon = isCoupon && code.trim() ? code.trim() : null;
+  const [logo, setLogo] = useState<File | null>(null);                     // לוגו חדש לקופון
+  const [oldLogo, setOldLogo] = useState<string | null>(null);             // לוגו ששמור כבר לעסק
   const monthOpts = useMemo(() => { const m = ilToday().slice(0, 7); return [-2, -1, 0, 1, 2].map((n) => addDay(m + '-15', n * 30).slice(0, 7)); }, []); // חודשיים אחורה וקדימה
   const [pct, setPct] = useState<number | null>(null);                     // אחוזי העלאה
   const [msg, setMsg] = useState<string | null>(null);
@@ -59,25 +62,28 @@ function UploadInner() {
   }
 
   async function go(publish: boolean) {                                    // העלאה (publish = לפרסם מיד)
+    const f = isCoupon ? null : file;                                      // בקופון אין קובץ – רק לוגו
     if (isCoupon && (!store.trim() || !deal.trim() || !coupon)) { setMsg('בקופון צריך למלא: שם החנות, מה ההנחה, והקוד'); return; }
-    if ((!file && !body.trim() && !link.trim() && !coupon) || !(isCoupon || title.trim()) || !corner) { setMsg('צריך קובץ, טקסט או קישור, וגם שם ופינה'); return; }
-    let url: string | null; try { url = cleanUrl(link); } catch (e) { setMsg((e as Error).message); return; } // קישור שבור – לא עולה
+    if ((!f && !body.trim() && !link.trim() && !coupon) || !(isCoupon || title.trim()) || !corner) { setMsg('צריך קובץ, טקסט או קישור, וגם שם ופינה'); return; }
+    let url: string | null; try { url = isCoupon ? shopLink(link) : cleanUrl(link); } catch (e) { setMsg((e as Error).message); return; } // קישור שבור – לא עולה
     const name = isCoupon ? couponTitle(store, deal) : title.trim() + (isAd && !hasMonth(title) ? ` – ${monthName(month)}` : ''); // לפרסום מוסיפים את החודש לשם
     const plan = role === 'admin' && publish && at ? ilToIso(at) : null;   // לתזמן במקום לפרסם עכשיו
     if (plan && Date.parse(plan) <= Date.now()) { setMsg('השעה הזו כבר עברה. בוחרים זמן עתידי, או מוחקים את השעה כדי לפרסם עכשיו'); return; }
-    if (file && file.size > 50 * 1048576) { setMsg('הקובץ גדול מדי (עד 50MB). מקצרים או מכווצים את הסרטון ומנסים שוב'); return; } // התקרה של האחסון
+    if (f && f.size > 50 * 1048576) { setMsg('הקובץ גדול מדי (עד 50MB). מקצרים או מכווצים את הסרטון ומנסים שוב'); return; } // התקרה של האחסון
     const now = role === 'admin' && publish && !plan;                               // מתפרסם עכשיו?
-    const kind: ItemKind = !file ? (body.trim() || (coupon && !link.trim()) ? 'text' : 'link') : file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'image' : 'file'; // סוג
+    const kind: ItemKind = !f ? (body.trim() || (coupon && !link.trim()) ? 'text' : 'link') : f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'image' : 'file'; // סוג
     setMsg(null); setPct(0);
     let upPath: string | null = null;                                      // הקובץ שעלה (אם המסד ייכשל – נמחק)
     try {
       if (await titleTaken(name, corner)) throw new Error('כבר יש פריט בשם הזה בפינה הזו. משנים קצת את השם'); // לפני ההעלאה – לא אחרי
-      const thumb = file ? makeThumb(file) : null;                                       // תמונה ממוזערת – במקביל להעלאה
-      if (file) upPath = await uploadMedia(file, (p) => setPct(p * 0.95));          // לאחסון, עם התקדמות (5% אחרונים – שמירה)
+      const thumb = f ? makeThumb(f) : null;                                       // תמונה ממוזערת – במקביל להעלאה
+      if (f) upPath = await uploadMedia(f, (p) => setPct(p * 0.95));          // לאחסון, עם התקדמות (5% אחרונים – שמירה)
       const t = await thumb;                                               // התמונה הממוזערת מוכנה?
-      const thumbPath = t ? await uploadThumb(t) : null;                   // שומרים אותה (אם לא הצליח – בלי תמונה)
+      const lb = isCoupon && logo ? await makeThumb(logo) : null;               // הלוגו מוקטן
+      if (isCoupon && logo && !lb) throw new Error('לא הצלחנו לקרוא את הלוגו. שומרים אותו כתמונה רגילה (JPG או PNG) ומנסים שוב');
+      const thumbPath = isCoupon ? (lb ? await uploadThumb(lb) : oldLogo) : t ? await uploadThumb(t) : null; // קופון: הלוגו (חדש או השמור); אחרת – התמונה הממוזערת
       await createItem({                                                   // ולמסד (תאריך הפרסום נקבע במסד)
-        title: name, corner_id: corner, kind, url, storage_path: upPath, thumb_path: thumbPath, mime: file?.type || null, size_bytes: file?.size ?? null,
+        title: name, corner_id: corner, kind, url, storage_path: upPath, thumb_path: thumbPath, mime: f?.type || null, size_bytes: f?.size ?? null,
         ...(coupon ? { coupon_code: coupon, coupon_store: store.trim(), coupon_deal: deal.trim() } : {}),
         body: body.trim() || null, source: 'upload', expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null,
         ...(plan ? { publish_at: plan } : {}),                             // יעלה לבד בשעה שנבחרה
@@ -92,7 +98,7 @@ function UploadInner() {
         catch { tail = '. את הבקשה צריך לסמן "טופל" ידנית'; }
       }
       setDone(plan ? `תוזמן ✓ יעלה ${when(plan)}${tail}` : tail ? `עלה לקהילה ✓${tail}` : role === 'admin' ? (publish ? 'עלה לקהילה ✓' : 'נשמר בספרייה ✓') : 'נשלח לנחמי לאישור ✓');
-      setFile(null); setTitle(''); setBody(''); setLink(''); setCode(''); setStore(''); setDeal(''); setUntil(''); setAt(''); setReqId(undefined); setCorner(corner);              // מוכן לקובץ הבא
+      setFile(null); setTitle(''); setBody(''); setLink(''); setCode(''); setStore(''); setDeal(''); setLogo(null); setOldLogo(null); setUntil(''); setAt(''); setReqId(undefined); setCorner(corner);              // מוכן לקובץ הבא
     } catch (e) {
       setMsg((e as Error).message);
       if (upPath) removeMedia(upPath).catch(() => {});                     // עלה אבל לא נשמר → נמחק (שלא יישאר יתום)
@@ -106,9 +112,9 @@ function UploadInner() {
       <main className="page">
         {done && <p className="pill ok" role="status">{done}</p>}           {/* "עלה" מוכרז לקורא מסך */}
         {reqId && <p className="pill">מבקשה מהקהל. בדקי שהכול נכון לפני שזה עולה</p>}
-        <label className="field photo">הקובץ
+        {!isCoupon && <label className="field photo">הקובץ
           {file ? <span className="drop">📎 {file.name} · {(file.size / 1048576).toFixed(1)}MB</span> : <span className="drop">⬆️ לבחירת סרטון / תמונה / PDF (עד 50MB), או רק קישור או טקסט למטה</span>}
-          <input type="file" accept="video/*,image/*,application/pdf" onChange={(e) => pick(e.target.files?.[0])} /></label>
+          <input type="file" accept="video/*,image/*,application/pdf" onChange={(e) => pick(e.target.files?.[0])} /></label>}
         {!isCoupon && <label className="field">שם<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></label>}
         <label className="field">לאיזו פינה?
           <select value={corner} onChange={(e) => setCorner(e.target.value)}>
@@ -118,11 +124,13 @@ function UploadInner() {
         {isAd && !hasMonth(title) && <label className="field">של איזה חודש? (מתווסף לשם, כדי שיהיה קל למצוא)
           <select value={month} onChange={(e) => setMonth(e.target.value)}>{monthOpts.map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select></label>}
         {isCoupon && <label className="field">שם החנות<input value={store} onChange={(e) => setStore(e.target.value)} maxLength={60} /></label>}
+        {isCoupon && <LogoPicker store={store} file={logo} onFile={setLogo} onSaved={setOldLogo} />}
+        {isCoupon && <label className="field">קישור לאתר או לוואטסאפ של העסק (להדביק קישור, או מספר וואטסאפ)<input inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://… או 050…" maxLength={1000} /></label>}
         {isCoupon && <label className="field">מה ההנחה<input value={deal} onChange={(e) => setDeal(e.target.value)} placeholder="10% על הכול" maxLength={60} /></label>}
         {isCoupon && <label className="field">קוד הקופון (הקהל מעתיק אותו בלחיצה)<input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoCapitalize="off" /></label>}
         <details className="help-sec more" open={isCoupon || !!draft?.body || !!draft?.until || (!!draft && !draft.file) || undefined}> {/* מה שלא חובה – סגור, שהטופס יהיה קצר */}
-          <summary>{isCoupon ? 'קישור, תנאים ותוקף' : 'עוד אפשרויות: טקסט, קישור, תאריכים'}</summary>
-          <label className="field">{isCoupon ? 'קישור לחנות (לא חובה)' : 'קישור (לא חובה)'}<input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" maxLength={1000} /></label>
+          <summary>{isCoupon ? 'תנאים ותוקף' : 'עוד אפשרויות: טקסט, קישור, תאריכים'}</summary>
+          {!isCoupon && <label className="field">קישור (לא חובה)<input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" maxLength={1000} /></label>}
           <label className="field">טקסט (לא חובה)<textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={isCoupon ? 'תנאים, למי זה מתאים…' : 'מתכון, הסבר, פרטי קשר…'} maxLength={5000} /></label>
           <label className="field">{isCoupon ? 'בתוקף עד (אחרי התאריך הוא יורד לבד)' : 'פרסום בתשלום? עד מתי להציג (לא חובה)'}<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
           {role === 'admin' && <label className="field">שיעלה לבד ביום ובשעה (לא חובה)<input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></label>}

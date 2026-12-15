@@ -3,7 +3,9 @@ import { useMemo, useRef, useState } from 'react';                        // כ�
 import { useCached } from '../lib/cache';
 import { getCorners } from '../lib/api';
 import { publishItem, resubmit, titleTaken, updateItem } from '../lib/admin'; // הפעולות
-import { couponTitle } from '../lib/coupon';                             // השם של קופון נבנה לבד
+import { couponTitle, shopLink } from '../lib/coupon';                   // השם של קופון נבנה לבד; קישור או וואטסאפ של העסק
+import { LogoPicker } from './LogoPicker';                                // לוגו של העסק
+import { makeThumb, uploadThumb } from '../lib/storage';                 // הקטנה ושמירה של הלוגו
 import { cleanUrl } from '../lib/url';                                   // קישור תקין בלבד
 import { useModal } from '../lib/useModal';                              // חלון נגיש: פוקוס, Esc, הקפאת הרקע
 import type { Item } from '../lib/types';
@@ -22,6 +24,8 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
   const [deal, setDeal] = useState(item.coupon_deal ?? '');                // מה ההנחה
   const isCoupon = !!item.coupon_code || /קופונ/.test(corners.data?.find((c) => c.id === corner)?.title ?? '');
   const [until, setUntil] = useState(item.expires_at ? item.expires_at.slice(0, 10) : '');
+  const [logo, setLogo] = useState<File | null>(null);                     // לוגו חדש
+  const [oldLogo, setOldLogo] = useState<string | null>(null);             // לוגו ששמור לעסק (כשלקופון אין)
   const [body, setBody] = useState(item.body ?? '');                       // פרטים / תנאים
   const [err, setErr] = useState<string | null>(null);
 
@@ -31,12 +35,17 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
   async function save(status?: 'pending_review') {                         // שמירה (ועורך: גם שליחה שוב לאישור)
     const asCoupon = isCoupon && !!code.trim();                            // יש קוד → השם נבנה מהחנות וההנחה
     if (asCoupon ? !store.trim() : !title.trim()) { setErr(asCoupon ? 'צריך שם חנות' : 'צריך שם'); return; }
-    let url: string | null; try { url = cleanUrl(link); } catch (e) { setErr((e as Error).message); return; } // קישור שבור – לא נשמר
+    let url: string | null; try { url = isCoupon ? shopLink(link) : cleanUrl(link); } catch (e) { setErr((e as Error).message); return; } // קישור שבור – לא נשמר
     const patch = { ...(url !== (item.url ?? null) ? { url } : {}), ...(code.trim() !== (item.coupon_code ?? '') ? { coupon_code: code.trim() || null } : {}), title: asCoupon ? couponTitle(store, deal) : title.trim(), ...(asCoupon ? { coupon_store: store.trim(), coupon_deal: deal.trim() || null } : {}), corner_id: corner || null,
       ...(body.trim() !== (item.body ?? '') ? { body: body.trim() || null } : {}),   // פרטים שהשתנו
       ...(admin ? { expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null } : {}) }; // תאריך סיום – רק נחמי
     setBusy(true); setErr(null);
     try {
+      if (isCoupon && logo) {                                              // לוגו חדש → מקטינים ושומרים
+        const lb = await makeThumb(logo); if (!lb) throw new Error('לא הצלחנו לקרוא את הלוגו. שומרים אותו כתמונה רגילה (JPG או PNG) ומנסים שוב');
+        const p = await uploadThumb(lb); if (!p) throw new Error('הלוגו לא נשמר. בודקים שיש אינטרנט ומנסים שוב');
+        Object.assign(patch, { thumb_path: p });
+      } else if (isCoupon && !item.thumb_path && oldLogo) Object.assign(patch, { thumb_path: oldLogo }); // אין לוגו → הלוגו ששמור לעסק
       if (status === 'pending_review') {                                   // עורך: "תיקנתי – שליחה שוב"
         if (await titleTaken(patch.title, patch.corner_id, item.id)) throw new Error('כבר יש פריט בשם הזה בפינה הזו. משנים קצת את השם');
         await resubmit(item, patch);
@@ -55,7 +64,8 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
         <label className="field">פינה<select value={corner} onChange={(e) => setCorner(e.target.value)}>
           <option value="">בלי פינה</option>
           {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}</select></label>
-        <label className="field">קישור (לא חובה)<input type="url" inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" maxLength={1000} /></label>
+        {isCoupon && <LogoPicker store={store} current={item.thumb_path} file={logo} onFile={setLogo} onSaved={setOldLogo} />}
+        <label className="field">{isCoupon ? 'קישור לאתר או לוואטסאפ של העסק (להדביק קישור, או מספר וואטסאפ)' : 'קישור (לא חובה)'}<input type={isCoupon ? 'text' : 'url'} inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder={isCoupon ? 'https://… או 050…' : 'https://…'} maxLength={1000} /></label>
         {isCoupon && <label className="field">שם החנות<input value={store} onChange={(e) => setStore(e.target.value)} maxLength={60} /></label>}
         {isCoupon && <label className="field">מה ההנחה<input value={deal} onChange={(e) => setDeal(e.target.value)} maxLength={60} /></label>}
         {isCoupon && <label className="field">קוד הקופון<input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoCapitalize="off" /></label>}

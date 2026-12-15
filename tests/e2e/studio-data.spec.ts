@@ -257,4 +257,23 @@ test.describe('תיבה לקלוד של יודי (studio-inbox)', () => {       
     const st = await page.evaluate(() => ({ kind: localStorage.getItem('trKind2'), gpu: localStorage.getItem('trNoGpu2'), run: localStorage.getItem('trRun2'), crashed: (window as unknown as { trCrashed?: string }).trCrashed })); // המצב
     expect(st).toEqual({ kind: 'fast', gpu: '1', run: null, crashed: 'good' }); // עבר למהיר, והסימון נוקה
   });
+
+  test('תמלול בענן: כשיש מפתח בשרת – ברירת המחדל היא הענן, בלי קוד אישי, והשמע נשלח לשרת שלנו', async ({ page, guard }) => {  // בקשה 15.12
+    await fakeStaff(page, 'editor');                                          // עורך
+    await fakeDb(page);                                                       // מסד מדומה
+    const calls: { action: string; audio?: string }[] = [];                  // מה נשלח לשרת
+    await page.route('**/functions/v1/transcribe', (r) => {                  // הפונקציה בשרת – מדומה
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+      if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      const b = r.request().postDataJSON(); calls.push(b);
+      const json = b.action === 'ping' ? { ready: true } : { candidates: [{ content: { parts: [{ text: 'שלום לכולן' }] } }] };
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(json) });
+    });
+    await page.goto('studio/');                                               // הסטודיו
+    await expect(page.locator('#stBlock')).toHaveCount(0);                   // נפתח
+    await expect.poll(() => page.evaluate(() => typeof (window as unknown as { __cloudTr?: unknown }).__cloudTr === 'function' && (globalThis as unknown as { eval: (s: string) => string }).eval('trKind'))).toBe('gemini'); // עבר לענן
+    expect(await page.evaluate(() => (globalThis as unknown as { eval: (s: string) => string }).eval('gemAsk({inlineData:{mimeType:"audio/wav",data:"QUJD"}}).then(j=>gemWords(j).text)'))).toBe('שלום לכולן'); // דרך השרת, בלי קוד
+    expect(calls.map((c) => c.action)).toEqual(['ping', 'run']);              // בדיקה ואז תמלול
+    expect(calls[1].audio).toBe('QUJD');                                      // השמע עצמו
+  });
 });
