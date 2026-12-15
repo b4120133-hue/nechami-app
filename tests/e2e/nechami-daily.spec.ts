@@ -19,7 +19,7 @@ const item = (n: number, o: Partial<Item>): Item => ({ id: id(n), corner_id: 'c-
 const CORNERS = [{ id: 'c-1', parent_id: null, title: 'נחמית', icon: '👩', sort: 1 }, { id: 'c-2', parent_id: null, title: 'מכירות יד 2', icon: '🛍️', sort: 2 }, { id: 'c-3', parent_id: null, title: 'פרסומים והמלצות', icon: '📣', sort: 3 }];
 
 type Hit = { method: string; path: string; body: unknown };                   // כתיבה שנתפסה
-async function admin(page: Page, o: { items?: Item[]; requests?: object[]; crm?: { customers: object[]; orders: object[] }; rpc?: Record<string, unknown>; fail?: (h: Hit) => boolean }) {
+async function admin(page: Page, o: { items?: Item[]; requests?: object[]; crm?: { customers: object[]; orders: object[] }; rpc?: Record<string, unknown>; fail?: (h: Hit) => boolean; tasks?: object[] }) {
   const hits: Hit[] = [];
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, SESSION]); // "מחוברת"
   await page.route('**/rest/v1/**', (r) => {
@@ -32,6 +32,7 @@ async function admin(page: Page, o: { items?: Item[]; requests?: object[]; crm?:
     }
     if (path === 'staff') return r.fulfill({ json: [{ role: 'admin', display_name: 'נחמי', can_crm: true }], headers: CORS });
     if (path === 'corners') return r.fulfill({ json: CORNERS, headers: CORS });
+    if (path === 'studio_tasks') return r.fulfill({ json: o.tasks ?? [], headers: CORS }); // משימות הסטודיו (התהילים)
     if (path === 'requests') return r.fulfill({ json: o.requests ?? [], headers: { ...CORS, 'content-range': `*/${o.requests?.length ?? 0}` } });
     if (path === 'crm_docs') { const rows = u.searchParams.get('col') === 'eq.orders' ? o.crm?.orders : o.crm?.customers; return r.fulfill({ json: rows ?? [], headers: { ...CORS, 'content-range': '*/5' } }); }
     if (path === 'items') {                                                    // סינון פשוט כמו במסד
@@ -138,4 +139,22 @@ test('קישור: רק כתובת רגילה; נשמר בהעלאה ומוצג �
   expect(hits.find((h) => h.path === 'items')?.body).toMatchObject({ title: 'ג׳וניורס – דצמבר 2026', kind: 'link', url: 'https://example.co.il/a' });
   await page.goto(`#/i/${id(1)}`);
   await expect(page.getByRole('link', { name: 'לפתיחת הקישור' })).toHaveAttribute('href', 'https://example.co.il/a');
+});
+
+test('תהילים בתוך "היום שלי": הפרק של היום לפי ההגדרות שלה, פרק קצר בדף אחד, ומשם לשיתוף', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T09:00:00+02:00'));       // יום שלישי
+  const TEH = { id: 't1', data: { id: 't1', kind: 'chapter', start: 99, offset: 1, startDate: '2026-12-06', days: [1, 1, 1, 1, 1, 1, 0], theme: 'lilac', font: 'heebo', nikud: true, shem: 'short', maxSize: 58, themeSet: 1 }, gone: null };
+  const hits = await admin(page, { tasks: [TEH] });
+  await page.route('**/sefaria.org/**', (r) => r.fulfill({ headers: CORS, json: { he: Array.from({ length: 14 }, (_, i) => `פסוק קצר מספר ${i + 1} לבדיקה`) } })); // הפרק – מדומה
+  await page.goto('#/admin/today');
+  const box = page.getByRole('region', { name: 'מה מעלים' });
+  const row = box.getByRole('button', { name: /תהילים · פרק ק״ח/ });           // 9 ימים מ-6.12 (בלי שבת), מתחילה ב-99 ועוד אחד → ק״ח
+  await row.click();
+  await expect(box.locator('.teh-pages img')).toHaveCount(1);                 // 14 פסוקים → דף אחד
+  const dl = page.waitForEvent('download');                                   // במחשב: נשמר כקובץ
+  await box.getByRole('button', { name: 'לשתף לסטטוס' }).click();
+  expect((await dl).suggestedFilename()).toMatch(/^תהילים_108_1\.jpg$/);
+  await expect(row).toContainText('שותף היום');
+  const w = hits.find((h) => h.path.startsWith('studio_tasks'))!;              // נרשם כמו בסטודיו
+  expect((w.body as { data: { sent: string; start: number } }).data).toMatchObject({ sent: '2026-12-15', start: 99 });
 });

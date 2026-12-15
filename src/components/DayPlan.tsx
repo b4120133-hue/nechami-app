@@ -4,11 +4,11 @@ import { Link } from 'react-router-dom';
 import { ShareStatus } from './ShareStatus';                      // להכין ולשתף לסטטוס
 import { listItems, scheduled } from '../lib/admin';
 import { ilLocal } from '../lib/schedule';                       // שעון ישראל
-import { STUDIO_URL } from './Menu';
+import { TehillimRow } from './TehillimRow';                  // פרק התהילים של היום
 import { thumbUrl } from '../lib/media';
 import { fresh, recall } from '../lib/memory';
 import { dayOf } from '../lib/months';
-import { sharedToday, tehillimSent } from '../lib/shared';      // מה כבר שותף
+import { sharedToday } from '../lib/shared';                   // מה כבר שותף
 import { addDay, dayName, ilToday } from '../lib/weather';
 import type { Item } from '../lib/types';
 
@@ -56,7 +56,7 @@ export function DayPlan() {
             </button>
             {open === i.id && <ShareStatus item={i} onShared={() => setSent(sharedToday())} />}
           </div>
-        ) : to === 'teh' ? <a key="teh" className="row" href={`${STUDIO_URL}#daily`}><span className="r-text"><b>פרק תהילים</b><small>{tehillimSent() ? ok : 'הפרק של היום, מוכן לשליחה'}</small></span></a>
+        ) : to === 'teh' ? <TehillimRow key="teh" ok={ok} />          // הדפים עצמם כאן, ומכאן לסטטוס
           : <Link key={to} className="row" to={'/admin/' + to}><span className="r-text"><b>{pages[to!][0]}</b><small>{sent.includes(to!) ? ok : pages[to!][1]}</small></span></Link>)}
       </div>
       {list && list !== 'err' && !items.length && <p className="small">אין בספרייה סרטונים ליום הזה, ולא תוזמן כלום.</p>}

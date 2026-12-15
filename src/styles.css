@@ -330,3 +330,4 @@ p.since { margin: 0 0 12px; }
 .raffle-link { background: #ffffff12; border-radius: 12px; padding: 10px 12px; word-break: break-all; font-size: 14px; } /* הקישור האישי */
 .kpis.two { grid-template-columns: 1fr 1fr; margin: 0 0 12px; } /* שני מספרים */
 .raffle-banner { margin-top: 14px; } /* הגרלה בבית */
+.teh-pages { display: flex; gap: 8px; overflow-x: auto; } .teh-pages img { width: 46%; max-width: 220px; border-radius: 10px; flex: none; } /* דפי התהילים */
