@@ -201,6 +201,25 @@ swap('      <div id="tagWrap" hidden>', '      <a class="btn btn-ghost" id="shPa
 
 swap('location.hash==="#ready"?"ready":"home"', 'location.hash==="#ready"?"ready":location.hash==="#shidduchim"?"ads":"home"', "S7 קישור ישר לדף השידוך")
 
+# ---------- C: תמלול שמקריס את הכרטיסייה בטלפון (נחמי, 15.12) ----------
+# קריסת כרטיסייה לא נתפסת ב-JS, אז כל ניסיון חוזר לאותה קריסה. רושמים "רץ" לפני המנוע, ובטעינה הבאה – אם נשאר – עוברים למנוע קל
+swap('try{ trKind=localStorage.getItem("trKind2")||"good"; trNoGpu=localStorage.getItem("trNoGpu2")==="1"; }catch(e){}',
+     'try{ trKind=localStorage.getItem("trKind2")||((navigator.deviceMemory||8)<=4?"fast":"good"); trNoGpu=localStorage.getItem("trNoGpu2")==="1"; /* import_studio: טלפון עם מעט זיכרון מתחיל במהיר */\n'
+     '  const ran=localStorage.getItem("trRun2"); if (ran){ localStorage.removeItem("trRun2"); window.trCrashed=ran; /* התמלול הקודם לא הסתיים: כנראה הכרטיסייה קרסה */\n'
+     '    if (ran==="good"){ trNoGpu=true; trKind="fast"; localStorage.setItem("trNoGpu2","1"); localStorage.setItem("trKind2","fast"); } } }catch(e){}',
+     "C1 זיהוי קריסה בתמלול הקודם")
+swap('const segs=[]; let failed=false, cancelled=false, kind=trKind, errMsg="";\n  try{\n    if (kind==="good"){ if (trNoGpu) kind="fast"; else { say(',
+     'const segs=[]; let failed=false, cancelled=false, kind=trKind, errMsg="";\n  const mark=k=>{ try{ localStorage.setItem("trRun2",k); }catch(e){} }; /* import_studio: מסמנים איזה מנוע רץ */\n  try{\n    if (kind==="good"){ if (trNoGpu) kind="fast"; else { mark("good"); say(',
+     "C2 סימון לפני בדיקת המנוע")
+swap('          const r=await trAsk({audio:pc.a.slice(),kind}', '          mark(kind); const r=await trAsk({audio:pc.a.slice(),kind}', "C3 סימון לפני כל חלק")
+swap('  clearInterval(tick); fill.classList.remove("pulse"); $("vtransBar").hidden=true; $("vtrans").disabled=false; $("vtransCancel").hidden=true; trBusy=false;\n',
+     '  try{ localStorage.removeItem("trRun2"); }catch(e){} /* import_studio: הסתיים בלי קריסה */\n  clearInterval(tick); fill.classList.remove("pulse"); $("vtransBar").hidden=true; $("vtrans").disabled=false; $("vtransCancel").hidden=true; trBusy=false;\n',
+     "C4 ניקוי הסימון בסוף")
+swap(':"מנוע כללי וקל יותר (בערך רבע ג\'יגה). עם יותר טעויות בעברית."; }',
+     ':"מנוע כללי וקל יותר (בערך רבע ג\'יגה). עם יותר טעויות בעברית.";\n'
+     '  if (window.trCrashed) $("vtrKindNote").textContent=(window.trCrashed==="good"?"⚠️ בפעם הקודמת המנוע המדויק היה כבד מדי לטלפון, אז עברנו למנוע המהיר. ":"⚠️ בפעם הקודמת התמלול נתקע בטלפון. אפשר לנסות שוב, לבחור את Gemini, או לכתוב את הכיתוב ביד. ")+$("vtrKindNote").textContent; } /* import_studio: הסבר אחרי קריסה */',
+     "C5 הסבר אחרי קריסה")
+
 # ---------- בדיקה אחרונה: לא נשאר שום רישום של sw / manifest של יודי ----------
 for bad in ('register("sw.js")', 'href="manifest.json', 'accounts.google.com/gsi'): # דברים שאסור שיישארו
     if bad in html:

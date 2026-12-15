@@ -247,4 +247,14 @@ test.describe('תיבה לקלוד של יודי (studio-inbox)', () => {       
     await page.waitForTimeout(500);
     expect(puts.length).toBe(1);                                              // לא נשמר שוב, והמייל הרגיל לא נשמר
   });
+
+  test('תמלול שהקריס את הכרטיסייה: בפתיחה הבאה עוברים לבד למנוע המהיר', async ({ page, guard }) => {  // קריסה בטלפון של נחמי
+    await fakeStaff(page, 'editor');                                          // עורך
+    await fakeDb(page);                                                       // מסד מדומה
+    await page.addInitScript(() => { if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); localStorage.setItem('trRun2', 'good'); } }); // התמלול הקודם לא הסתיים
+    await page.goto('studio/');                                               // הסטודיו
+    await expect(page.locator('#stBlock')).toHaveCount(0);                   // נפתח
+    const st = await page.evaluate(() => ({ kind: localStorage.getItem('trKind2'), gpu: localStorage.getItem('trNoGpu2'), run: localStorage.getItem('trRun2'), crashed: (window as unknown as { trCrashed?: string }).trCrashed })); // המצב
+    expect(st).toEqual({ kind: 'fast', gpu: '1', run: null, crashed: 'good' }); // עבר למהיר, והסימון נוקה
+  });
 });

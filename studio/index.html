@@ -2597,7 +2597,9 @@ const TICK_DEF="הקהילה של נחמי מתחדשת · הסטטוסים במ
 /* ----- automatic transcription (Whisper, runs on the phone) ----- */
 const TR_URL="https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 let trWorker=null, trBusy=false, trKind="good", trNoGpu=false, trCancel=null;
-try{ trKind=localStorage.getItem("trKind2")||"good"; trNoGpu=localStorage.getItem("trNoGpu2")==="1"; }catch(e){}
+try{ trKind=localStorage.getItem("trKind2")||((navigator.deviceMemory||8)<=4?"fast":"good"); trNoGpu=localStorage.getItem("trNoGpu2")==="1"; /* import_studio: טלפון עם מעט זיכרון מתחיל במהיר */
+  const ran=localStorage.getItem("trRun2"); if (ran){ localStorage.removeItem("trRun2"); window.trCrashed=ran; /* התמלול הקודם לא הסתיים: כנראה הכרטיסייה קרסה */
+    if (ran==="good"){ trNoGpu=true; trKind="fast"; localStorage.setItem("trNoGpu2","1"); localStorage.setItem("trKind2","fast"); } } }catch(e){}
 function trKill(){ if (trWorker){ try{ trWorker.terminate(); }catch(e){} } trWorker=null; }
 function trGetWorker(){
   if (trWorker) return trWorker;
@@ -2661,8 +2663,9 @@ $("vtrans").onclick=async()=>{
   const tick=setInterval(show,1000); const say=m=>{ msg=m; show(); }; say("מתחיל… מתחבר למנוע התמלול");
   st.scrollIntoView({block:"center",behavior:"smooth"});
   const segs=[]; let failed=false, cancelled=false, kind=trKind, errMsg="";
+  const mark=k=>{ try{ localStorage.setItem("trRun2",k); }catch(e){} }; /* import_studio: מסמנים איזה מנוע רץ */
   try{
-    if (kind==="good"){ if (trNoGpu) kind="fast"; else { say("בודק אם הטלפון מתאים למנוע המדויק…");
+    if (kind==="good"){ if (trNoGpu) kind="fast"; else { mark("good"); say("בודק אם הטלפון מתאים למנוע המדויק…");
       let ok=false; try{ ok=await trAsk({cmd:"gpu"},null,{lib:60,load:20}); }catch(e){ errMsg=String(e.message||e); if (errMsg==="cancel") throw e; }
       if (!ok){ kind="fast"; trNoGpu=true; try{ localStorage.setItem("trNoGpu2","1"); }catch(e){} } } }
     const pieces=[];
@@ -2672,7 +2675,7 @@ $("vtrans").onclick=async()=>{
     for (let i=0;i<pieces.length;i++){ const pc=pieces[i];
       for (let attempt=0; ; attempt++){
         try{
-          const r=await trAsk({audio:pc.a.slice(),kind},(ph,f,tot)=>{ if (ph==="load"){ fill.classList.remove("pulse"); say(`מוריד את מנוע התמלול${kind==="good"?" המדויק":" המהיר"} (רק בפעם הראשונה, עדיף ב־Wi‑Fi)… ${Math.round(f*100)}%${tot?` מתוך ${Math.round(tot/1048576)}MB`:""}`); fill.style.width=Math.max(2,Math.round(f*100))+"%"; }
+          mark(kind); const r=await trAsk({audio:pc.a.slice(),kind},(ph,f,tot)=>{ if (ph==="load"){ fill.classList.remove("pulse"); say(`מוריד את מנוע התמלול${kind==="good"?" המדויק":" המהיר"} (רק בפעם הראשונה, עדיף ב־Wi‑Fi)… ${Math.round(f*100)}%${tot?` מתוך ${Math.round(tot/1048576)}MB`:""}`); fill.style.width=Math.max(2,Math.round(f*100))+"%"; }
             else { loaded=true; say(`מתמלל… חלק ${i+1} מתוך ${pieces.length}. לא לסגור את האפליקציה.`); fill.style.width=Math.max(5,Math.round(i/pieces.length*100))+"%"; fill.classList.add("pulse"); } },
             {lib:90,load:120,run:kind==="good"?150:240});
           (r.chunks||[{text:r.text,timestamp:[0,null]}]).forEach(c=>{ const s0=pc.off+(c.timestamp&&c.timestamp[0]!=null?c.timestamp[0]:0), e0=c.timestamp&&c.timestamp[1]!=null?pc.off+c.timestamp[1]:s0+3;
@@ -2688,6 +2691,7 @@ $("vtrans").onclick=async()=>{
       fill.style.width=Math.round((i+1)/pieces.length*100)+"%";
     }
   }catch(e){ if (String(e.message||e)==="cancel") cancelled=true; else failed=true; }
+  try{ localStorage.removeItem("trRun2"); }catch(e){} /* import_studio: הסתיים בלי קריסה */
   clearInterval(tick); fill.classList.remove("pulse"); $("vtransBar").hidden=true; $("vtrans").disabled=false; $("vtransCancel").hidden=true; trBusy=false;
   if (cancelled){ st.textContent="התמלול בוטל. אפשר ללחוץ שוב על התמלול."; return; }
   if (segs.length){ segs.sort((a,b)=>a.s-b.s); segs.forEach((x,i)=>{ if (segs[i+1] && x.e>segs[i+1].s) x.e=segs[i+1].s; x.s=Math.round(x.s*10)/10; x.e=Math.round(Math.max(x.s+.4,x.e)*10)/10; });
@@ -2697,7 +2701,8 @@ $("vtrans").onclick=async()=>{
 };
 $("vtransCancel").onclick=()=>{ if (trCancel) trCancel(); else { trKill(); } };
 function trKindUI(){ const b=$("vtrKind"); b.innerHTML=""; chipGroup(b,[["gemini","Gemini של גוגל (הכי מדויק)"],["good","מדויק בטלפון"],["fast","מהיר"]],k=>trKind===k,k=>{ if (trBusy) return; trKind=k; if (k==="good"){ trNoGpu=false; try{ localStorage.removeItem("trNoGpu2"); }catch(e){} } trKill(); try{ localStorage.setItem("trKind2",k); }catch(e){} trKindUI(); });
-  gemUI(); $("vtrKindNote").textContent=trKind==="gemini"?"התמלול נעשה אצל גוגל, באינטרנט: מהיר ומדויק מאוד בעברית. צריך קוד חיבור חינמי של Gemini (פעם אחת). ההקלטה נשלחת לגוגל לתמלול.":trKind==="good"?"מנוע עברי של ivrit.ai, הרבה פחות טעויות. בפעם הראשונה מורידים בערך חצי ג'יגה (עדיף ב־Wi‑Fi). אם הטלפון לא מתאים לו, האפליקציה עוברת לבד למנוע המהיר.":"מנוע כללי וקל יותר (בערך רבע ג'יגה). עם יותר טעויות בעברית."; }
+  gemUI(); $("vtrKindNote").textContent=trKind==="gemini"?"התמלול נעשה אצל גוגל, באינטרנט: מהיר ומדויק מאוד בעברית. צריך קוד חיבור חינמי של Gemini (פעם אחת). ההקלטה נשלחת לגוגל לתמלול.":trKind==="good"?"מנוע עברי של ivrit.ai, הרבה פחות טעויות. בפעם הראשונה מורידים בערך חצי ג'יגה (עדיף ב־Wi‑Fi). אם הטלפון לא מתאים לו, האפליקציה עוברת לבד למנוע המהיר.":"מנוע כללי וקל יותר (בערך רבע ג'יגה). עם יותר טעויות בעברית.";
+  if (window.trCrashed) $("vtrKindNote").textContent=(window.trCrashed==="good"?"⚠️ בפעם הקודמת המנוע המדויק היה כבד מדי לטלפון, אז עברנו למנוע המהיר. ":"⚠️ בפעם הקודמת התמלול נתקע בטלפון. אפשר לנסות שוב, לבחור את Gemini, או לכתוב את הכיתוב ביד. ")+$("vtrKindNote").textContent; } /* import_studio: הסבר אחרי קריסה */
 /* ----- transcription with Google Gemini (needs the user's own free key from Google AI Studio) ----- */
 const GEM_MODEL="gemini-3.5-transcribe", GEM_API="https://generativelanguage.googleapis.com";
 let gemKey=""; try{ gemKey=localStorage.getItem("gemKey")||""; }catch(e){}
