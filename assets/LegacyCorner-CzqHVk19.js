@@ -1,0 +1,1 @@
+import{C as e,H as t,I as n,P as r,W as i}from"./main-DblAoHJf.js";var a=n();function o(){let{n=``}=i(),{data:o,loading:s}=r(`corners`,e),c=o?.find(e=>!e.parent_id&&e.sort===Number(n));return c?(0,a.jsx)(t,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(t,{to:`/`,replace:!0})}export{o as default};
