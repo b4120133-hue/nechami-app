@@ -58,7 +58,7 @@ test('פינה, מנהלת: מסירים סרטון מתחת לכרטיס, אח�
   await page.goto('#/c/c-1');
   await page.getByRole('button', { name: 'אפשרויות: טיפ באוויר' }).click();
   const box = page.getByRole('dialog');
-  for (const n of [/לשמור בטלפון/, /לשתף לסטטוס/, /לשנות שם או פינה/]) await expect(box.getByRole('button', { name: n })).toBeVisible(); // הכול במקום אחד
+  for (const n of [/לשמור בטלפון/, /לשתף לסטטוס/, /לערוך/]) await expect(box.getByRole('button', { name: n })).toBeVisible(); // הכול במקום אחד
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/options.png` });
   await box.getByRole('button', { name: 'להסיר מהקהילה' }).click();
   expect(writes(hits)).toEqual([]);                                           // קודם שואלים
@@ -169,4 +169,20 @@ test('ספרייה: תיקייה גדולה מחולקת לקטגוריות, ו�
   await page.getByRole('button', { name: 'סגירה' }).click();
   await page.getByRole('navigation', { name: 'איפה אני בספרייה' }).getByRole('button', { name: 'נחמית' }).click(); // חוזרים לקטגוריות
   await expect(page.getByRole('button', { name: 'לילה טוב, 5 פריטים' })).toBeVisible();
+});
+
+test('קופון ב"אפשרויות": רואים את הקופון, משתפים, ועורכים הנחה, קוד ופרטים', async ({ page }) => {
+  const C = item(9, { title: 'חנות – 10% הנחה', status: 'published', coupon_code: 'NB7', coupon_store: 'חנות', coupon_deal: '10% הנחה', body: 'על רוב החנות', published_at: '2026-12-10T10:00:00Z' } as Partial<Item>);
+  const hits = await admin(page, { items: [C] });
+  await page.goto('#/c/c-1');                                                  // בפינה – אותו חלון כמו בספרייה
+  await page.getByRole('button', { name: /אפשרויות: חנות – 10% הנחה/ }).click();
+  const box = page.getByRole('dialog');
+  await expect(box.getByRole('button', { name: 'לשתף את הקופון: חנות' })).toBeVisible();
+  await expect(box.getByRole('button', { name: 'להעתיק את הקוד NB7' })).toBeVisible();
+  await box.getByRole('button', { name: /לערוך את הקופון/ }).click();
+  const ed = page.getByRole('dialog');
+  await ed.getByLabel('מה ההנחה').fill('15% הנחה');
+  await ed.getByLabel(/פרטים ותנאים/).fill('על כל החנות');
+  await ed.getByRole('button', { name: 'שמירה' }).click();
+  await expect.poll(() => hits.filter((h) => h.path === 'items').map((h) => h.body)).toContainEqual(expect.objectContaining({ title: 'חנות – 15% הנחה', coupon_deal: '15% הנחה', body: 'על כל החנות' }));
 });

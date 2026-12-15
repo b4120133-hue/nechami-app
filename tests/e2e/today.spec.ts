@@ -89,7 +89,7 @@ test('קהל: אין כפתורי ניהול, והקוד שלהם לא יורד'
 test('עריכה על הפריט: השם החדש מופיע מיד', async ({ page }) => {
   const hits = await admin(page, { items: [item(1, { status: 'published', published_at: '2026-12-10T10:00:00Z' })] });
   await page.goto(`#/i/${id(1)}`);
-  await page.getByRole('button', { name: /לשנות שם או פינה/ }).click();
+  await page.getByRole('button', { name: /לערוך/ }).click();
   await page.getByRole('dialog').getByLabel('שם').fill('שם מתוקן');
   await page.getByRole('button', { name: 'שמירה' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();

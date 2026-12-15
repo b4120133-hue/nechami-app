@@ -4,6 +4,7 @@ import { lazy, Suspense, useRef, useState } from 'react';          // כלים �
 import { publishItem, unpublishItem, updateItem } from '../lib/admin'; // הפעולות במסד
 import { SaveToPhone } from './SaveToPhone';                     // שמירה בטלפון
 import { ShareStatus } from './ShareStatus';                     // שיתוף לסטטוס
+import { Coupon } from './Coupon';                               // קופון: הקוד, לחנות, לשתף – כמו שהקהל רואה
 import { dropItem } from '../lib/cache';                         // להעלים מהרשימות שבטלפון
 import { drop } from '../lib/memory';                            // לרענן את הספרייה ואת "היום שלי"
 import { ilLocal, ilToIso, when } from '../lib/schedule';        // שעון ישראל
@@ -40,7 +41,7 @@ export function ItemActions({ item, onChange, onEdit, start = null }: { item: It
   const up = () => run(async () => { await publishItem(item); return { p: { status: 'published', publish_at: null }, text: 'עלה לקהילה ✓ כולם רואים' }; });
   const down = () => run(async () => ({ warn: await unpublishItem(item), p: { status: 'archived' }, text: 'הוסר מהקהילה ✓ נשמר בספרייה' }));
   const schedule = (to: string) => run(async () => {              // לתזמן (ריק = לבטל)
-    if (to && !item.corner_id) throw new Error('כדי לתזמן צריך לבחור פינה. לוחצים "לשנות שם או פינה"');
+    if (to && !item.corner_id) throw new Error('כדי לתזמן צריך לבחור פינה. לוחצים "לערוך"');
     if (to && Date.parse(ilToIso(to)) <= Date.now()) throw new Error('השעה הזו כבר עברה. בוחרים זמן עתידי');
     const p: Partial<Item> = { status: 'draft', publish_at: to ? ilToIso(to) : null, publish_quiet: !!to && !!item.publish_quiet };
     await updateItem(item.id, p); if (!to) setAt('');
@@ -50,6 +51,7 @@ export function ItemActions({ item, onChange, onEdit, start = null }: { item: It
   return (
     <div className="acts">
       {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+      {item.coupon_code && <Coupon item={item} />}                {/* קופון: לשתף, לחנות, להעתיק – ישר מכאן */}
       {!live && <button className="btn wide" disabled={busy} onClick={up}>{busy ? 'רגע…' : '⬆️ להעלות לקהילה'}</button>}
       {canPlan && !plan && <button className="btn ghost wide" disabled={busy} onClick={() => setPlan(true)}>{item.publish_at ? `🗓️ יעלה לבד ב${when(item.publish_at)} · לשנות` : '🗓️ לתזמן ליום ושעה'}</button>}
       {canPlan && plan && <div className="plan">                  {/* בוחרים מתי, ושומרים */}
@@ -60,7 +62,7 @@ export function ItemActions({ item, onChange, onEdit, start = null }: { item: It
       </div>}
       <SaveToPhone item={item} />
       <ShareStatus item={item} />
-      <button className="btn ghost wide" disabled={busy} onClick={onEdit}>✏️ לשנות שם או פינה</button>
+      <button className="btn ghost wide" disabled={busy} onClick={onEdit}>{item.coupon_code ? '✏️ לערוך את הקופון: הנחה, קוד, קישור, תוקף' : '✏️ לערוך: שם, פינה, קישור'}</button>
       {live && (ask ? <div>
         <p className="note small">להסיר מהקהילה? הקהל יפסיק לראות את זה מיד.</p>
         <div className="two"><button className="btn" onClick={down}>כן, להסיר</button><button className="btn ghost" onClick={() => setAsk(false)}>לא</button></div>

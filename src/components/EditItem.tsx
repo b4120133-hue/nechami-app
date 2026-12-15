@@ -22,6 +22,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
   const [deal, setDeal] = useState(item.coupon_deal ?? '');                // מה ההנחה
   const isCoupon = !!item.coupon_code || /קופונ/.test(corners.data?.find((c) => c.id === corner)?.title ?? '');
   const [until, setUntil] = useState(item.expires_at ? item.expires_at.slice(0, 10) : '');
+  const [body, setBody] = useState(item.body ?? '');                       // פרטים / תנאים
   const [err, setErr] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);                                 // עובד (העברה בדרייב לוקחת שנייה-שתיים)
@@ -32,6 +33,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
     if (asCoupon ? !store.trim() : !title.trim()) { setErr(asCoupon ? 'צריך שם חנות' : 'צריך שם'); return; }
     let url: string | null; try { url = cleanUrl(link); } catch (e) { setErr((e as Error).message); return; } // קישור שבור – לא נשמר
     const patch = { ...(url !== (item.url ?? null) ? { url } : {}), ...(code.trim() !== (item.coupon_code ?? '') ? { coupon_code: code.trim() || null } : {}), title: asCoupon ? couponTitle(store, deal) : title.trim(), ...(asCoupon ? { coupon_store: store.trim(), coupon_deal: deal.trim() || null } : {}), corner_id: corner || null,
+      ...(body.trim() !== (item.body ?? '') ? { body: body.trim() || null } : {}),   // פרטים שהשתנו
       ...(admin ? { expires_at: until ? new Date(until + 'T23:59:00').toISOString() : null } : {}) }; // תאריך סיום – רק נחמי
     setBusy(true); setErr(null);
     try {
@@ -57,6 +59,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
         {isCoupon && <label className="field">שם החנות<input value={store} onChange={(e) => setStore(e.target.value)} maxLength={60} /></label>}
         {isCoupon && <label className="field">מה ההנחה<input value={deal} onChange={(e) => setDeal(e.target.value)} maxLength={60} /></label>}
         {isCoupon && <label className="field">קוד הקופון<input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoCapitalize="off" /></label>}
+        <label className="field">{isCoupon ? 'פרטים ותנאים (לא חובה)' : 'טקסט (לא חובה)'}<textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} /></label>
         {note && <p className="note small fixnote">הערת נחמי: {note}</p>}  {/* מה ביקשה לתקן */}
         {admin && <label className="field">{isCoupon ? 'בתוקף עד' : 'עד מתי להציג (לפרסום בתשלום)'}<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>}
         {err && <p className="err" role="alert">{err}</p>}              {/* שגיאה מוכרזת */}
