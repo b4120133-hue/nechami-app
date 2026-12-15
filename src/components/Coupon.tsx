@@ -11,15 +11,22 @@ export function Coupon({ item, card = false }: { item: Item; card?: boolean }) {
     try { await navigator.clipboard.writeText(item.coupon_code!); setState('ok'); } catch { setState('no'); }
     setTimeout(() => setState(null), 4000);
   }
+  const link = `${location.origin}${import.meta.env.BASE_URL}#/i/${item.id}`; // הקישור לקופון הזה באפליקציה
+  const msg = `🎟️ ${store}${item.coupon_deal ? ' – ' + item.coupon_deal : ''}\nקוד קופון: ${item.coupon_code}\nכל הפרטים בקהילה של נחמי:\n${link}`; // ההודעה לסטטוס / לחברה
+  async function share() {                                         // שיתוף: בטלפון – חלון השיתוף (סטטוס, קבוצה); במחשב – וואטסאפ
+    if (navigator.share) { try { await navigator.share({ text: msg }); } catch { /* ביטלה */ } return; }
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  }
   return (
     <article className="coupon">
       {card ? <Link to={`/i/${item.id}`} className="coupon-title">{store}</Link> : <b className="coupon-title">{store}</b>}
       {item.coupon_deal && <p className="coupon-deal">{item.coupon_deal}</p>}
-      <button type="button" onClick={copy} aria-label={`להעתיק את הקוד ${item.coupon_code}`}><bdi>{item.coupon_code}</bdi><span>{state === 'ok' ? 'הועתק ✓' : 'להעתיק'}</span></button>
+      <button type="button" className="coupon-code" onClick={copy} aria-label={`להעתיק את הקוד ${item.coupon_code}`}><bdi>{item.coupon_code}</bdi><span>{state === 'ok' ? 'הועתק ✓' : 'להעתיק'}</span></button>
       <p className="sr-only" role="status">{state === 'ok' ? 'הקוד הועתק' : ''}</p>
       {state === 'no' && <p className="small" role="alert">לא הצלחנו להעתיק. לחיצה ארוכה על הקוד, ואז "העתקה"</p>}
       {shop && <a className="btn ghost wide" href={shop} target="_blank" rel="noopener" aria-label={`לחנות: ${store}`}
         onClick={() => { navigator.clipboard?.writeText(item.coupon_code!).catch(() => {}); }}>לחנות ← (הקוד מועתק)</a>} {/* בדרך לחנות הקוד כבר מועתק – רק להדביק בקופה */}
+      <button type="button" className="btn ghost wide" onClick={share} aria-label={`לשתף את הקופון: ${store}`}>📤 לשתף את הקופון</button> {/* קישור שמגיע ישר לקופון */}
       {card && item.body && <p className="small">{item.body}</p>}        {/* תנאים (במסך הקופון הם מוצגים ממילא) */}
       {item.expires_at && <small>בתוקף עד {new Date(item.expires_at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' })}</small>}
     </article>

@@ -304,7 +304,7 @@ a.row { text-decoration: none; min-height: 56px; } /* שורה שהיא קישו
 .coupon-title { color: var(--gold-soft); text-decoration: none; font-size: 22px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; } /* החנות */
 .coupon-deal { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; } /* ההנחה */
 .coupon .btn { margin: 0; } .coupon small { opacity: .85; }
-.coupon button { width: 100%; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--gold); color: #2a1049; font: inherit; font-weight: 800; cursor: pointer; }
+.coupon .coupon-code { width: 100%; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--gold); color: #2a1049; font: inherit; font-weight: 800; cursor: pointer; }
 .coupon bdi { font-size: 20px; letter-spacing: 1px; overflow-wrap: anywhere; text-align: start; user-select: text; }
 .corners.home { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 4px; } /* תמיד 3 בשורה – כל קבוצה ממלאת שורות שלמות */
 .corners.home .section-title { grid-column: 1 / -1; margin: 12px 0 0; font-size: 18px; } /* כותרת קבוצה */

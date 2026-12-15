@@ -28,10 +28,10 @@ test('קופון נמצא רק בפינה שלו (לא בבית), ולחיצה �
   await expect(page.locator('.coupon')).toHaveCount(0);            // שום דבר לא חורג מהקטגוריה
   await corner.click();
   await page.getByRole('button', { name: 'להעתיק את הקוד NEHAMI10' }).click();
-  await expect(page.locator('.coupon button')).toContainText('הועתק');
+  await expect(page.locator('.coupon .coupon-code')).toContainText('הועתק');
   expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe('NEHAMI10');
   await page.locator('.coupon-title').click();                    // ומשם לפרטים
-  await expect(page.locator('.coupon button')).toContainText('NEHAMI10');
+  await expect(page.locator('.coupon .coupon-code')).toContainText('NEHAMI10');
 });
 
 test('פינת הקופונים: כולם באותו סדר, מי שנגמר קודם ראשון, ומה שנגמר לא מוצג', async ({ page }) => {
@@ -79,4 +79,14 @@ test('העלאה: בפינת קופונים מופיע שדה קוד, והוא �
   await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();
   await expect(page.getByRole('status')).toContainText('עלה לקהילה');
   expect(sent).toMatchObject({ title: 'חנות לדוגמה – 20% על הכול', coupon_store: 'חנות לדוגמה', coupon_deal: '20% על הכול', coupon_code: 'ABC20', kind: 'text', status: 'published', corner_id: id(4) });
+});
+
+test('לשתף קופון: הודעה עם החנות, ההנחה, הקוד וקישור ישר לקופון', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: async (d: { text: string }) => { (window as unknown as { shared: string }).shared = d.text; } }); });
+  await mock(page);
+  await page.goto('./#/i/' + COUPON.id);
+  await page.getByRole('button', { name: 'לשתף את הקופון: חנות לדוגמה' }).click();
+  const text = await page.evaluate(() => (window as unknown as { shared: string }).shared);
+  expect(text).toContain('חנות לדוגמה – 10% הנחה'); expect(text).toContain('NEHAMI10');
+  expect(text).toMatch(new RegExp(`#/i/${COUPON.id}$`));                    // לוחצים → מגיעים ישר לקופון
 });
