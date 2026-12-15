@@ -6,7 +6,7 @@ window.__studioStaff = null;
 document.documentElement.classList.add('stWait');
 </script>
 <style>html.stWait body{visibility:hidden}#hApprove,#hStats,#hLib{display:none!important}</style>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2d0e4a"><meta name="application-name" content="הקהילה"><meta name="apple-mobile-web-app-title" content="הקהילה"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>  <script type="module" crossorigin src="/nechami-app/assets/studio-D2NVdhFx.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2d0e4a"><meta name="application-name" content="הקהילה"><meta name="apple-mobile-web-app-title" content="הקהילה"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>  <script type="module" crossorigin src="/nechami-app/assets/studio--Xftr_MQ.js"></script>
   <link rel="modulepreload" crossorigin href="/nechami-app/assets/rolldown-runtime-BLXQ4ufn.js">
   <link rel="modulepreload" crossorigin href="/nechami-app/assets/supabase-CdrCNEIB.js">
   <link rel="modulepreload" crossorigin href="/nechami-app/assets/config-B_1-W8so.js">
@@ -2466,8 +2466,8 @@ $("vtrans").onclick=async()=>{
   else st.textContent="לא נמצא דיבור לתמלל.";
 };
 $("vtransCancel").onclick=()=>{ if (trCancel) trCancel(); else { trKill(); } };
-function trKindUI(){ const b=$("vtrKind"); b.innerHTML=""; chipGroup(b,[["gemini","Gemini של גוגל (הכי מדויק)"],["good","מדויק בטלפון"],["fast","מהיר"]],k=>trKind===k,k=>{ if (trBusy) return; trKind=k; if (k==="good"){ trNoGpu=false; try{ localStorage.removeItem("trNoGpu2"); }catch(e){} } trKill(); try{ localStorage.setItem("trKind2",k); }catch(e){} trKindUI(); });
-  gemUI(); $("vtrKindNote").textContent=trKind==="gemini"?"התמלול נעשה אצל גוגל, באינטרנט: מהיר ומדויק מאוד בעברית. צריך קוד חיבור חינמי של Gemini (פעם אחת). ההקלטה נשלחת לגוגל לתמלול.":trKind==="good"?"מנוע עברי של ivrit.ai, הרבה פחות טעויות. בפעם הראשונה מורידים בערך חצי ג'יגה (עדיף ב־Wi‑Fi). אם הטלפון לא מתאים לו, האפליקציה עוברת לבד למנוע המהיר.":"מנוע כללי וקל יותר (בערך רבע ג'יגה). עם יותר טעויות בעברית.";
+function trKindUI(){ const b=$("vtrKind"); b.innerHTML=""; chipGroup(b,[["gemini",window.__cloudTr?"בענן – עובד בכל טלפון (מומלץ)":"Gemini של גוגל (הכי מדויק)"],["good","מדויק בטלפון"],["fast","מהיר"]],k=>trKind===k,k=>{ if (trBusy) return; trKind=k; if (k==="good"){ trNoGpu=false; try{ localStorage.removeItem("trNoGpu2"); }catch(e){} } trKill(); try{ localStorage.setItem("trKind2",k); localStorage.setItem("trKind3",k); }catch(e){} trKindUI(); });
+  gemUI(); $("vtrKindNote").textContent=trKind==="gemini"&&window.__cloudTr?"התמלול נעשה בענן, באינטרנט: עובד בכל טלפון, מהיר ומדויק בעברית. ההקלטה נשלחת לגוגל לתמלול.":trKind==="gemini"?"התמלול נעשה אצל גוגל, באינטרנט: מהיר ומדויק מאוד בעברית. צריך קוד חיבור חינמי של Gemini (פעם אחת). ההקלטה נשלחת לגוגל לתמלול.":trKind==="good"?"מנוע עברי של ivrit.ai, הרבה פחות טעויות. בפעם הראשונה מורידים בערך חצי ג'יגה (עדיף ב־Wi‑Fi). אם הטלפון לא מתאים לו, האפליקציה עוברת לבד למנוע המהיר.":"מנוע כללי וקל יותר (בערך רבע ג'יגה). עם יותר טעויות בעברית.";
   if (window.trCrashed) $("vtrKindNote").textContent=(window.trCrashed==="good"?"⚠️ בפעם הקודמת המנוע המדויק היה כבד מדי לטלפון, אז עברנו למנוע המהיר. ":"⚠️ בפעם הקודמת התמלול נתקע בטלפון. אפשר לנסות שוב, לבחור את Gemini, או לכתוב את הכיתוב ביד. ")+$("vtrKindNote").textContent; } /* import_studio: הסבר אחרי קריסה */
 /* ----- transcription with Google Gemini (needs the user's own free key from Google AI Studio) ----- */
 const GEM_MODEL="gemini-3.5-transcribe", GEM_API="https://generativelanguage.googleapis.com";
@@ -2485,6 +2485,7 @@ async function gemUpload(blob,signal){
   for (let i=0;i<60&&f.state&&f.state!=="ACTIVE";i++){ await new Promise(r=>setTimeout(r,1500)); f=await (await fetch(GEM_API+"/v1beta/"+f.name,{signal,headers:{"x-goog-api-key":gemKey}})).json(); if (f.state==="FAILED") throw new Error("file failed"); }
   return f; }
 async function gemAsk(part,signal){
+  if (!gemKey&&window.__cloudTr&&part.inlineData) return window.__cloudTr(part.inlineData.data,signal); /* import_studio: דרך השרת שלנו */
   const body={contents:[{role:"user",parts:[part]}],generationConfig:{audioTranscriptionConfig:{languageCodes:["he-IL"],wordTimestamp:true,mode:"SMART",customVocabulary:["נחמי","הקהילה של נחמי"]}}};
   const r=await fetch(GEM_API+"/v1beta/models/"+GEM_MODEL+":generateContent",{method:"POST",signal,headers:{"x-goog-api-key":gemKey,"Content-Type":"application/json"},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({})); if (!r.ok){ const e=new Error((j.error&&j.error.message)||("HTTP "+r.status)); e.status=r.status; throw e; } return j; }
@@ -2501,7 +2502,7 @@ function gemLines(words){ const out=[]; let cur=[];
   push(); return out; }
 async function gemRun(jobs){
   const st=$("vtransNote");
-  if (!gemKey){ st.textContent="⚠️ קודם מדביקים את קוד החיבור של Gemini בתיבה למעלה, ולוחצים \"שמירה\"."; st.classList.add("warn"); $("gemKey").focus(); return; }
+  if (!gemKey&&!window.__cloudTr){ st.textContent="⚠️ קודם מדביקים את קוד החיבור של Gemini בתיבה למעלה, ולוחצים \"שמירה\"."; st.classList.add("warn"); $("gemKey").focus(); return; }
   if (navigator.onLine===false){ st.textContent="⚠️ אין אינטרנט. Gemini צריך חיבור לאינטרנט."; return; }
   st.classList.remove("warn"); $("vtransErr").textContent="";
   trBusy=true; $("vtrans").disabled=true; $("vtransCancel").hidden=false; $("vtransBar").hidden=false; const fill=$("vtransFill"); fill.style.width="3%";
@@ -2511,7 +2512,7 @@ async function gemRun(jobs){
   const segs=[]; let err="", cancelled=false;
   try{
     for (let j=0;j<jobs.length;j++){ const job=jobs[j]; say(`מכין את השמע${jobs.length>1?` (${j+1} מתוך ${jobs.length})`:""}…`); const a=await job.get();
-      const CH=16000*240; const pieces=[]; for (let p=0;p<a.length;p+=CH) pieces.push({off:p/16000,a:a.subarray(p,Math.min(a.length,p+CH))});
+      const CH=16000*(gemKey?240:60); /* import_studio: דרך השרת – קטעים של דקה */ const pieces=[]; for (let p=0;p<a.length;p+=CH) pieces.push({off:p/16000,a:a.subarray(p,Math.min(a.length,p+CH))});
       for (let k=0;k<pieces.length;k++){ const pc=pieces[k], blob=wav16(pc.a);
         say(`שולח ל־Gemini ומתמלל${pieces.length*jobs.length>1?` (חלק ${k+1} מתוך ${pieces.length}${jobs.length>1?`, הקלטה ${j+1}`:""})`:""}…`); fill.classList.add("pulse"); fill.style.width=Math.max(5,Math.round((j+k/pieces.length)/jobs.length*100))+"%";
         let res;
@@ -2532,11 +2533,12 @@ async function gemRun(jobs){
   else if (err) st.textContent="⚠️ התמלול ב־Gemini לא הצליח. נסו שוב.";
   else st.textContent="לא נמצא דיבור לתמלל.";
   $("vtransErr").textContent=err?"פרטים לבדיקה: "+err.slice(0,220):""; }
-function gemUI(){ const on=trKind==="gemini"; $("gemBox").hidden=!on; if (!on) return;
+function gemUI(){ const on=trKind==="gemini"&&!window.__cloudTr; $("gemBox").hidden=!on; if (!on) return;
   $("gemState").textContent=gemKey?"✓ קוד חיבור שמור ("+gemKey.slice(0,4)+"…"+gemKey.slice(-4)+")":"עוד אין קוד חיבור."; }
 $("gemSave").onclick=()=>{ const v=$("gemKey").value.trim(); if (!/^AIza[\w-]{20,}$/.test(v)){ $("gemState").textContent="⚠️ זה לא נראה כמו קוד חיבור. הקוד מתחיל ב־AIza ואורכו כ־39 תווים."; return; }
   gemKey=v; try{ localStorage.setItem("gemKey",v); }catch(e){} $("gemKey").value=""; gemUI(); };
 $("gemClear").onclick=()=>{ gemKey=""; try{ localStorage.removeItem("gemKey"); }catch(e){} gemUI(); };
+window.addEventListener("cloudtr",()=>{ let ch=null; try{ ch=localStorage.getItem("trKind3"); }catch(e){} if (!ch&&!trBusy) trKind="gemini"; try{ trKindUI(); }catch(e){} }); /* import_studio: הענן מוכן → ברירת המחדל */
 /* captions file from CapCut (or any SRT / VTT) */
 function parseSrt(txt){ const out=[], tm=x=>{ const m=x.trim().replace(",",".").match(/(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)/); return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3]):NaN; };
   txt.replace(/\r/g,"").replace(/^\uFEFF/,"").split(/\n\s*\n/).forEach(bl=>{ const ls=bl.split("\n").map(l=>l.trim()).filter(Boolean); const k=ls.findIndex(l=>l.includes("-->")); if (k<0) return;

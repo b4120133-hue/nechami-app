@@ -1,1 +1,0 @@
-var e=(e,t)=>[e.trim(),t.trim()].filter(Boolean).join(` – `);function t(e){let t=e=>e.expires_at?Date.parse(e.expires_at):1/0;return e.filter(e=>t(e)>Date.now()).sort((e,n)=>t(e)===t(n)?0:t(e)-t(n))}export{e as n,t};
