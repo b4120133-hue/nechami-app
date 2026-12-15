@@ -52,3 +52,47 @@ test('פינת "הגרלות": כניסה להגרלה כשהיא פתוחה, ו
   await page.getByRole('link', { name: 'להשתתף בהגרלה ←' }).click();
   await expect(page.getByRole('button', { name: 'להירשם להגרלה' })).toBeVisible();
 });
+
+// ---------- תזכורת גיבוי ליודי ----------
+import { REST } from './fixtures';
+const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+async function staffAs(page: Page, name: string, runs: object[]) {   // מחובר כצוות (מדומה), עם רשימת גיבויים
+  const UID = '00000000-0000-4000-8000-000000000ad1', JWT = `${b64({ alg: 'HS256' })}.${b64({ sub: UID, exp: 4102444800, role: 'authenticated' })}.x`;
+  const S = JSON.stringify({ access_token: JWT, refresh_token: 'x', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user: { id: UID, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} } });
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${new URL(REST).hostname.split('.')[0]}-auth-token`, S]);
+  await page.route('**/rest/v1/**', (r) => {
+    const path = new URL(r.request().url()).pathname.replace(/^.*\/rest\/v1\//, '');
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    if (path === 'staff') return r.fulfill({ json: [{ role: 'admin', display_name: name, can_crm: true }], headers: CORS });
+    if (path === 'backup_runs') return r.fulfill({ json: runs, headers: CORS });
+    return r.fulfill({ json: [], headers: CORS });
+  });
+}
+
+test('יודי נכנס ולא היה גיבוי → "צריך לגבות"; "אחר כך" → לא חוזר היום', async ({ page }) => {
+  await staffAs(page, 'יודי', []);
+  await page.goto('#/');
+  const d = page.getByRole('dialog', { name: /צריך לגבות/ });
+  await expect(d).toContainText('עוד לא היה גיבוי');
+  await d.getByRole('button', { name: /אחר כך \(אזכיר מחר\)/ }).click();
+  await expect(d).toHaveCount(0);
+  await page.reload(); await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /צריך לגבות/ })).toHaveCount(0);
+});
+
+test('גיבוי מלפני יומיים → אין תזכורת', async ({ page }) => {
+  await staffAs(page, 'יודי', [{ at: new Date(Date.now() - 2 * 864e5).toISOString() }]);
+  await page.goto('#/'); await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(page.getByRole('dialog', { name: /צריך לגבות/ })).toHaveCount(0);
+});
+
+test('גיבוי ישן משבוע → "לגבות עכשיו" פותח את מסך הגיבוי', async ({ page }) => {
+  await staffAs(page, 'יודי', [{ at: new Date(Date.now() - 9 * 864e5).toISOString() }]);
+  await page.goto('#/');
+  const d = page.getByRole('dialog', { name: /צריך לגבות/ });
+  await expect(d).toContainText('לפני 9 ימים');
+  await d.getByRole('button', { name: /לגבות עכשיו/ }).click();
+  await expect(page).toHaveURL(/#\/admin\/backup/);
+  await expect(page.getByRole('button', { name: /לגבות עכשיו/ })).toBeVisible();
+});

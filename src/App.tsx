@@ -61,11 +61,15 @@ function WarmUp() {
   return null;                                                   // לא מציג כלום
 }
 
+const BackupNudge = lazy(() => import('./components/BackupNudge')); // נטען רק לצוות
+function Nudge() { const { role } = useAuth(); return role === 'admin' ? <Suspense fallback={null}><BackupNudge /></Suspense> : null; }
+
 export default function App() {
   return (
     <AuthProvider>
       <HashRouter>
         <LinkNotice />
+        <Nudge />                                                {/* ליודי: "צריך לגבות" */}
         <WarmUp />
         <LoadBoundary>                                            {/* אם טעינת מסך נכשלה – הודעה ברורה במקום מסך ריק */}
         <Suspense fallback={<p className="note">טוען…</p>}>       {/* מה מוצג בשבריר השנייה של הטעינה */}

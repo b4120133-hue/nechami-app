@@ -79,6 +79,13 @@ export async function runBackup(onP: (p: Progress) => void, stop: () => boolean)
     if (p.done % 10 === 0) await saveMan();                       // שומרים התקדמות כל 10 קבצים
   }
   await saveMan();
+  if (!stop()) await supabase.from('backup_runs').insert({ files: p.done - p.failed.length, bytes: p.bytes, failed: p.failed.length }); // נרשם: גיבוי הושלם (התזכורת נעלמת)
   if (!stop()) p.stage = p.failed.length ? `הסתיים, ${p.failed.length} קבצים לא הועתקו – לוחצים שוב כדי לנסות אותם` : 'הגיבוי הסתיים ✓';
   onP({ ...p }); return p;
+}
+
+export async function lastBackup(): Promise<string | null> {      // מתי הסתיים הגיבוי האחרון (null = עוד לא היה)
+  const { data, error } = await supabase.from('backup_runs').select('at').order('at', { ascending: false }).limit(1);
+  if (error) throw error;
+  return data?.[0]?.at ?? null;
 }
