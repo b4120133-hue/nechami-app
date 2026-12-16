@@ -47,7 +47,7 @@ export function todaysChapters(t: Teh, now = new Date()): number[] { // אילו
 
 function clean(t: Teh, s: string): string {                       // הטקסט מספריא → נקי, עם ה׳ במקום השם (כמו בסטודיו)
   s = String(s).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;|&thinsp;|&#160;/g, ' ').replace(/&[a-z]+;/g, ' ');
-  s = s.replace(/[֑-ֽ֯׀׃]/g, '').replace(/\{[^}]*\}/g, '').replace(/\s+/g, ' ').trim();
+  s = s.replace(/[\u0591-\u05AF\u05BD\u05C0\u05C3]/g, '') /* רק טעמים, מתג, פסק וסוף פסוק – הניקוד נשאר */.replace(/\{[^}]*\}/g, '').replace(/\s+/g, ' ').trim();
   if (t.shem === 'short') s = s.split(' ').map((ww) => ww.split('־').map((w) => {
     const base = w.replace(/[ְ-ׇ]/g, ''), i = base.indexOf('יהוה');
     if (i >= 0 && base.length - i <= 5 && i <= 2) { let pre = '', seen = 0; for (const ch of w) { if (seen >= i) break; pre += ch; if (!/[ְ-ׇ]/.test(ch)) seen++; } return pre.replace(/[ְ-ׇ]+$/, '') + 'ה׳' + base.slice(i + 4); }
@@ -91,7 +91,12 @@ async function rowsPages(t: Teh, n: number, vs: string[], th: Theme, F: [string,
   for (; sz >= 40; sz -= 2) { R = measure(sz, 0); if (fits(R)) break; }       // כמו בסטודיו
   if (!fits(R)) {                                                  // לא נכנס → קודם צפוף יותר (פחות רווח), ורק אחר כך אות קטנה יותר – עד 34
     for (sz = 44; sz >= 34; sz -= 2) { R = measure(sz, 1); if (fits(R)) break; }
-    if (!fits(R)) { sz = 48; R = measure(sz, 0); }     // פרק ארוך באמת → כמה דפים, באות גדולה וקריאה
+    if (!fits(R)) {                                                // פרק ארוך באמת → כמה שפחות דפים (בקשת נחמי 16.12), באות הכי גדולה שעדיין נותנת את המספר הזה
+      const count = (X: { h: number }[]) => { let n2 = 1, hh = 0; X.forEach((r) => { if (hh && hh + r.h > BOT - TOP) { n2++; hh = 0; } hh += r.h; }); return n2; }; // כמה דפים יוצאים
+      const opts = [46, 44, 42, 40, 38, 36].map((z) => { const X = measure(z, 1); return { z, X, n: count(X) }; }); // מהגדול לקטן
+      const best = Math.min(...opts.map((o) => o.n)), pick = opts.find((o) => o.n === best)!; // הכי מעט דפים, ובהם – האות הגדולה ביותר
+      sz = pick.z; R = pick.X;
+    }
   }
   const pages: number[][] = []; let cur: number[] = [], hh = 0; R.forEach((r, i) => { if (cur.length && hh + r.h > BOT - TOP) { pages.push(cur); cur = []; hh = 0; } cur.push(i); hh += r.h; }); if (cur.length) pages.push(cur);
   const nP = pages.length, num = (i: number) => gem(i + 1);
