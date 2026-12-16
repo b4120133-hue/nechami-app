@@ -334,3 +334,11 @@ p.since { margin: 0 0 12px; }
 .kpis.two { grid-template-columns: 1fr 1fr; margin: 0 0 12px; } /* שני מספרים */
 .raffle-banner { margin-top: 14px; } /* הגרלה בבית */
 .teh-pages { display: flex; gap: 8px; overflow-x: auto; } .teh-pages img { width: 46%; max-width: 220px; border-radius: 10px; flex: none; } /* דפי התהילים */
+
+.badge.pin { background: var(--gold); color: #2a1049; } /* נעוץ בראש הפינה */
+/* העלאה למיון: רשימת הקבצים והמצב של כל אחד */
+.sort-up { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
+.sort-up li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 10px 12px; border-radius: 12px; background: #ffffff12; } /* שורה לכל קובץ */
+.sort-up b { overflow-wrap: anywhere; font-weight: 600; }               /* שם קובץ ארוך נשבר */
+.sort-up .ok { color: #8fe0a8; font-weight: 700; }                     /* עלה */
+.sort-up .err { color: #ffb4b4; }                                      /* לא עלה */

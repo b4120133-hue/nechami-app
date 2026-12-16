@@ -51,10 +51,11 @@ export async function getCornerItems(cornerIds: string[], page = 0, size = 24): 
   const from = page * size;                                                // מאיזה פריט להתחיל
   if (anon()) return getJson<Item[]>(restUrl('items', {                    // קהל: קריאה ישירה
     select: ITEM_FIELDS, corner_id: `in.(${cornerIds.join(',')})`, status: 'eq.published', // הפינה הזו, רק מפורסמים (ובתוקף – לפי המסד)
-    order: 'published_at.desc', offset: String(from), limit: String(size), // החדש קודם, עמוד אחד
+    order: 'pinned.desc,published_at.desc', offset: String(from), limit: String(size), // נעוץ ראשון, אחריו החדש; עמוד אחד
   }));
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
     .in('corner_id', cornerIds).eq('status', 'published').or(live())        // הפינה הזו, רק מפורסמים ובתוקף
+    .order('pinned', { ascending: false })                                 // הנעוץ (כללים / תבנית) ראשון
     .order('published_at', { ascending: false })                           // החדש קודם
     .range(from, from + size - 1);                                         // עמוד אחד בכל פעם (לא הכול)
   if (error) throw error;

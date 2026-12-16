@@ -22,7 +22,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
   const { role, name, canCrm, asPublic, setAsPublic, signOut, session } = useAuth(); // מי אני
   const corners = useCached('corners', getCorners);                        // הפינות
   const staffView = !!role && !asPublic;                                   // מציגים תפריט צוות?
-  const [counts, setCounts] = useState(() => recall<{ pending: number; requests: number }>('counts') ?? { pending: 0, requests: 0 });       // מספרים על הכפתורים
+  const [counts, setCounts] = useState(() => recall<{ pending: number; requests: number; sort?: number }>('counts') ?? { pending: 0, requests: 0 });       // מספרים על הכפתורים
 
   useEffect(() => {                                                        // כשהתפריט נפתח אצל נחמי – סופרים מה מחכה
     if (!open || role !== 'admin') return;
@@ -30,7 +30,8 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
     Promise.all([
       supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'pending_review'), // כמה מחכים לאישור
       supabase.from('requests').select('id', { count: 'exact', head: true }).eq('status', 'new'),        // כמה בקשות חדשות
-    ]).then(([a, b]) => { if (alive) setCounts(keep('counts', { pending: a.count ?? 0, requests: b.count ?? 0 })); });
+      supabase.from('items').select('id', { count: 'exact', head: true }).eq('source', 'sort').is('corner_id', null).eq('status', 'draft'), // כמה סרטונים מחכים למיון
+    ]).then(([a, b, c]) => { if (alive) setCounts(keep('counts', { pending: a.count ?? 0, requests: b.count ?? 0, sort: c.count ?? 0 })); });
     return () => { alive = false; };
   }, [open, role]);
 
@@ -54,8 +55,10 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <L onClose={onClose} to="/admin/review" ico="✅" n={counts.pending}>מחכה לאישור</L>
             <L onClose={onClose} to="/admin/upload" ico="⬆️">להעלות</L>
             <L onClose={onClose} to="/admin/library" ico="📚">ספרייה</L>
+            <L onClose={onClose} to="/admin/sort" ico="📥" n={counts.sort ?? 0}>למיון</L> {/* הסרטונים שיודי העלה */}
             <L onClose={onClose} to="/admin/requests" ico="📨" n={counts.requests}>בקשות מהקהל</L>
             <details className="m-more"><summary className="m-item"><span aria-hidden>➕</span>עוד</summary> {/* מה שלא צריך כל יום */}
+              <L onClose={onClose} to="/admin/sort-upload" ico="📤">להעלות סרטונים למיון</L> {/* יודי: הרבה בבת אחת */}
               <L onClose={onClose} to="/admin/stats" ico="📊">כמה נכנסו</L>
               <L onClose={onClose} to="/admin/weekly" ico="🗓️">סיכום שבועי</L>
               <L onClose={onClose} to="/admin/shabbat" ico="🕯️">זמני שבת לסטטוס</L>

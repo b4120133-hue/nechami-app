@@ -39,6 +39,10 @@ export function ItemActions({ item, onChange, onEdit, start = null }: { item: It
     setBusy(false);
   }
   const up = () => run(async () => { await publishItem(item); return { p: { status: 'published', publish_at: null }, text: 'עלה לקהילה ✓ כולם רואים' }; });
+  const pin = () => run(async () => {                             // לנעוץ בראש הפינה (דף כללים / תבנית) – או לבטל
+    const p = { pinned: !item.pinned }; await updateItem(item.id, p);                   // הפינה נטענת מחדש בכניסה הבאה
+    return { p, text: p.pinned ? (live ? 'נעוץ ✓ מופיע ראשון בפינה' : 'נעוץ ✓ יופיע ראשון בפינה כשיעלה לקהילה') : 'הנעיצה בוטלה ✓' };
+  });
   const down = () => run(async () => ({ warn: await unpublishItem(item), p: { status: 'archived' }, text: 'הוסר מהקהילה ✓ נשמר בספרייה' }));
   const schedule = (to: string) => run(async () => {              // לתזמן (ריק = לבטל)
     if (to && !item.corner_id) throw new Error('כדי לתזמן צריך לבחור פינה. לוחצים "לערוך"');
@@ -60,6 +64,7 @@ export function ItemActions({ item, onChange, onEdit, start = null }: { item: It
         <div className="two"><button className="btn" disabled={busy || !at} onClick={() => schedule(at)}>לשמור תזמון</button>
           {item.publish_at ? <button className="btn ghost" disabled={busy} onClick={() => schedule('')}>לבטל תזמון</button> : <button className="btn ghost" onClick={() => setPlan(false)}>לא עכשיו</button>}</div>
       </div>}
+      {item.corner_id && !item.coupon_code && <button className="btn ghost wide" disabled={busy} onClick={pin}>{item.pinned ? '📌 לבטל את הנעיצה' : '📌 לנעוץ בראש הפינה (כללים / תבנית)'}</button>}
       <SaveToPhone item={item} />
       <ShareStatus item={item} />
       <button className="btn ghost wide" disabled={busy} onClick={onEdit}>{item.coupon_code ? '✏️ לערוך את הקופון: הנחה, קוד, קישור, תוקף' : '✏️ לערוך: שם, פינה, קישור'}</button>

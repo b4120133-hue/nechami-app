@@ -45,6 +45,8 @@ const DailyPoster = page(() => import('./pages/admin/DailyPoster')); // מזג �
 const Shabbat = page(() => import('./pages/admin/Shabbat'));    // זמני שבת – פוסטר לסטטוס (צוות)
 const Raffle = page(() => import('./pages/Raffle'));          // הגרלה (ציבורי)
 const RaffleAdmin = page(() => import('./pages/admin/RaffleAdmin')); // ניהול ההגרלה
+const Sort = page(() => import('./pages/admin/Sort'));          // למיון (נחמי)
+const SortUpload = page(() => import('./pages/admin/SortUpload')); // העלאה למיון (יודי)
 const Backup = page(() => import('./pages/admin/Backup'));      // גיבוי לדרייב
 const Team = page(() => import('./pages/admin/Team'));          // צוות + קישורי כניסה בוואטסאפ
 
@@ -99,6 +101,8 @@ export default function App() {
             <Route path="/raffle" element={<Raffle />} />          {/* הגרלה */}
             <Route path="/admin/raffle" element={<RaffleAdmin />} />
             <Route path="/admin/backup" element={<Backup />} />
+            <Route path="/admin/sort" element={<Sort />} />          {/* למיון */}
+            <Route path="/admin/sort-upload" element={<SortUpload />} /> {/* העלאה למיון */}
             <Route path="/admin/team" element={<Team />} />          {/* צוות */}
             <Route path="*" element={<Navigate to="/" replace />} /> {/* כל כתובת אחרת → בית */}
           </Routes>
