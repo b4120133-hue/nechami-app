@@ -1,0 +1,1 @@
+import{C as e,G as t,H as n,I as r,P as i}from"./main-CMKJG7zh.js";var a=r();function o(){let{n:r=``}=t(),{data:o,loading:s}=i(`corners`,e),c=o?.find(e=>!e.parent_id&&e.sort===Number(r));return c?(0,a.jsx)(n,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(n,{to:`/`,replace:!0})}export{o as default};
