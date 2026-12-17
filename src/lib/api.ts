@@ -78,20 +78,33 @@ export async function getItemsByIds(ids: string[]): Promise<Item[]> {        // 
   return (data ?? []) as Item[];
 }
 
-export async function searchItems(q: string): Promise<Item[]> {             // חיפוש בכל הפינות
-  const term = q.trim();                                                   // מנקה רווחים
-  if (term.length < 2) return [];                                          // מילה קצרה מדי – לא מחפשים
-  if (anon()) return getJson<Item[]>(restUrl('items', {                    // קהל: קריאה ישירה
-    select: ITEM_FIELDS, status: 'eq.published',                           // רק מפורסמים (ובתוקף – לפי המסד)
-    title: `ilike.%${term.replace(/[%_]/g, '')}%`,                          // הכותרת מכילה את מה שהוקלד
-    order: 'published_at.desc', limit: '40',                               // עד 40 תוצאות
-  }));
+const STOP = new Set(['של', 'איך', 'את', 'על', 'מה', 'עם', 'יש', 'זה', 'לא', 'גם', 'או', 'כל', 'אני', 'רוצה', 'צריך', 'למה', 'איפה']); // מילים שלא מחפשים לפיהן
+
+export function searchWords(q: string): string[] {                         // מילות החיפוש: כל מילה בנפרד, גם בלי אות-שימוש בהתחלה (הכסף → כסף)
+  const words = q.replace(/[%_*,()."'׳״:]/g, ' ').split(/\s+/).filter((w) => w.length >= 2 && !STOP.has(w)); // מנקה סימנים שמפריעים לחיפוש
+  const out = new Set<string>();
+  for (const w of words) { out.add(w); if (w.length >= 4 && /^[והלבמשכ]/.test(w)) out.add(w.slice(1)); } // וגם בלי ו/ה/ל/ב/מ/ש/כ בהתחלה
+  return [...out].slice(0, 8);                                             // עד 8 מילים
+}
+
+export function rankResults(items: Item[], words: string[]): Item[] {      // מי שמתאים ליותר מילים – ראשון (בשם שווה יותר מבטקסט)
+  const score = (it: Item) => words.reduce((n, w) => n + (it.title.includes(w) ? 3 : 0) + ((it.body ?? '').includes(w) ? 1 : 0), 0);
+  return items.map((it) => [it, score(it)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([it]) => it).slice(0, 40);
+}
+
+export async function searchItems(q: string): Promise<Item[]> {             // חיפוש בכל הפינות: כל מילה בנפרד, בשם ובטקסט
+  if (q.trim().length < 2) return [];                                      // קצר מדי – לא מחפשים
+  const words = searchWords(q); if (!words.length) return [];
+  const any = `(${words.flatMap((w) => [`title.ilike.*${w}*`, `body.ilike.*${w}*`]).join(',')})`; // מספיק שמילה אחת מופיעה – והדירוג מסדר
+  if (anon()) return rankResults(await getJson<Item[]>(restUrl('items', {  // קהל: קריאה ישירה
+    select: ITEM_FIELDS, status: 'eq.published', or: any,                  // רק מפורסמים (ובתוקף – לפי המסד)
+    order: 'published_at.desc', limit: '120',                              // מביאים יותר, ומדרגים כאן
+  })), words);
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
-    .eq('status', 'published').or(live())                                  // רק מפורסמים ובתוקף
-    .ilike('title', `%${term.replace(/[%_]/g, '')}%`)                      // הכותרת מכילה את מה שהוקלד
-    .order('published_at', { ascending: false }).limit(40);                // עד 40 תוצאות
+    .eq('status', 'published').or(`and(or(${live()}),or${any})`)          // מפורסמים, בתוקף, ומתאימים למילה אחת לפחות
+    .order('published_at', { ascending: false }).limit(120);
   if (error) throw error;
-  return (data ?? []) as Item[];
+  return rankResults((data ?? []) as Item[], words);
 }
 
 export async function sendRequest(r: {                                      // שליחת טופס מהקהל (כל סוג)

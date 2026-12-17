@@ -55,9 +55,10 @@ test.describe('מסך הבית', () => {
 });
 
 test.describe('חיפוש', () => {
-  test('מחזיר את אותן תוצאות כמו המסד', async ({ page, request }) => {
-    const term = 'מתכון';                                                  // מילה שקיימת בכותרות
-    const expected = await anon<{ id: string }>(request, `items?select=id&status=eq.published&title=ilike.*${encodeURIComponent(term)}*`); // מה שהמסד מחזיר
+  test('מחזיר את אותן תוצאות כמו המסד (כל מילה בנפרד, בשם ובטקסט)', async ({ page, request }) => {
+    const term = 'טריק';                                                   // מילה שקיימת (ובלי אות-שימוש בהתחלה)
+    const or = encodeURIComponent(`(title.ilike.*${term}*,body.ilike.*${term}*)`);
+    const expected = await anon<{ id: string }>(request, `items?select=id&status=eq.published&or=${or}`); // מה שהמסד מחזיר
     expect(expected.length, 'יש תוצאות במסד').toBeGreaterThan(0);          // אחרת הבדיקה לא אומרת כלום
 
     await openApp(page);                                                   // הבית
@@ -65,10 +66,16 @@ test.describe('חיפוש', () => {
     await page.getByRole('searchbox', { name: 'חיפוש בכל האפליקציה' }).fill(term); // מקלידים
     await expect(page.getByRole('heading', { name: 'תוצאות' })).toBeVisible(); // עברנו למצב חיפוש
     const cards = page.locator('section .grid a.card');                    // כרטיסי התוצאות
-    await expect(cards).toHaveCount(expected.length);                      // אותה כמות
+    await expect(cards).toHaveCount(Math.min(expected.length, 40));        // אותה כמות (עד 40)
     const ids = hrefIds(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href'))), '#/i/'); // המזהים במסך
-    expect(new Set(ids)).toEqual(new Set(expected.map((e) => e.id)));      // בדיוק אותם פריטים
-    for (const t of await cards.locator('.title').allTextContents()) expect(t).toContain(term); // כל כותרת מכילה את המילה
+    const all = new Set(expected.map((e) => e.id)); for (const i of ids) expect(all.has(i)).toBe(true); // כולם מהמסד
+  });
+
+  test('משפט שלם מוצא לפי מילים: "מנקים כלי כסף" → סרטון כלי הכסף ראשון', async ({ page }) => { // בקשת נחמי 17.12
+    await openApp(page);
+    await waitHomeReady(page);
+    await page.getByRole('searchbox', { name: 'חיפוש בכל האפליקציה' }).fill('איך מנקים כלי כסף');
+    await expect(page.locator('section .grid a.card .title').first()).toContainText('כסף');
   });
 
   test('מצב "לא נמצא", ואות אחת לא מחפשת', async ({ page }) => {
