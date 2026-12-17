@@ -346,3 +346,8 @@ p.since { margin: 0 0 12px; }
 .card-prev { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
 .card-prev img { width: 100%; aspect-ratio: 9 / 16; border-radius: 12px; box-shadow: 0 4px 14px #0006; }
 .note-edit { border-top: 1px solid #ffffff26; padding-top: 12px; margin-top: 12px; } /* כל הודעה בנפרד */
+.card-prev-btn { padding: 0; border: 0; background: none; cursor: zoom-in; display: grid; gap: 6px; color: var(--cream); font: inherit; font-size: 14px; } /* לחיצה → בגדול */
+.card-full { position: fixed; inset: 0; z-index: 80; background: #000e; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: 10px; } /* הכרטיס על כל המסך */
+.card-full img { max-width: 100%; max-height: calc(100dvh - 90px); object-fit: contain; align-self: center; border-radius: 10px; }
+.card-full-bar { display: flex; gap: 10px; padding: 10px 0 calc(6px + env(safe-area-inset-bottom)); }
+.see { display: grid; gap: 8px; } .see .viewer, .see img, .see video { max-height: 70dvh; width: 100%; object-fit: contain; } /* צפייה בתוך חלון האפשרויות */

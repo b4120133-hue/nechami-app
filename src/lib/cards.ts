@@ -229,12 +229,21 @@ export async function complimentCards(notes: Note[], title = 'מילים חמו�
   return cards;
 }
 
-export async function screenshotCard(shot: string, title = 'מילים חמות מהקהילה'): Promise<HTMLCanvasElement> { // הצילום עצמו במסגרת (כשרוצים בדיוק כמו בוואטסאפ)
+export async function screenshotCard(shot: string, title = 'מילים חמות מהקהילה', box: [number, number, number, number] | null = null): Promise<HTMLCanvasElement> { // הצילום עצמו במסגרת, חתוך להודעה (בלי השם והטלפון למעלה)
   await brandFonts();
-  const [img, logo] = await Promise.all([loadImg(shot), loadImg(`${BASE}brand-logo.png`)]);
+  const [full, logo] = await Promise.all([loadImg(shot), loadImg(`${BASE}brand-logo.png`)]);
+  let img: HTMLImageElement | HTMLCanvasElement = full;
+  if (box) {                                                               // חיתוך לפי ה-AI, עם שוליים קטנים
+    const pad = 12, y0 = Math.max(0, box[0] - pad), x0 = Math.max(0, box[1] - pad), y1 = Math.min(1000, box[2] + pad), x1 = Math.min(1000, box[3] + pad);
+    const cut = document.createElement('canvas'), sx = full.naturalWidth / 1000, sy = full.naturalHeight / 1000;
+    cut.width = Math.round((x1 - x0) * sx); cut.height = Math.round((y1 - y0) * sy);
+    cut.getContext('2d')!.drawImage(full, x0 * sx, y0 * sy, cut.width, cut.height, 0, 0, cut.width, cut.height);
+    img = cut;
+  }
+  const iw = img instanceof HTMLCanvasElement ? img.width : img.naturalWidth, ih = img instanceof HTMLCanvasElement ? img.height : img.naturalHeight;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d')!;
   bg(ctx); heading(ctx, title);
-  const bw = W - 2 * SIDE, bh = BOTTOM - TOP, s = Math.min(bw / img.naturalWidth, bh / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
+  const bw = W - 2 * SIDE, bh = BOTTOM - TOP, s = Math.min(bw / iw, bh / ih), w = iw * s, h = ih * s;
   const x = (W - w) / 2, y = TOP + (bh - h) / 2;
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12; ctx.fillStyle = P.gold; ctx.beginPath(); ctx.roundRect(x - 10, y - 10, w + 20, h + 20, 34); ctx.fill(); ctx.restore(); // מסגרת זהב
   ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, 26); ctx.clip(); ctx.drawImage(img, x, y, w, h); ctx.restore();

@@ -40,6 +40,7 @@ test('מחמאה חדשה: צילום → ההודעות בבועות, אפשר 
   await asStaff(page, { messages: ['נחמי את מלאך 💛', 'תודה על הכול!'] });
   await page.goto('./#/admin/compliment-new');
   await page.locator('input[type=file]').setInputFiles({ name: 'shot.png', mimeType: 'image/png', buffer: TINY_PNG });
+  await page.getByLabel('רק המילים, בבועה מעוצבת').check();               // מצב המילים
   await page.getByRole('button', { name: '✨ להוציא את ההודעות' }).click();
   await expect(page.getByLabel('הודעה 1')).toHaveValue('נחמי את מלאך 💛');
   await expect(page.getByLabel('הודעה 2')).toHaveValue('תודה על הכול!');
@@ -47,4 +48,17 @@ test('מחמאה חדשה: צילום → ההודעות בבועות, אפשר 
   await expect(page.getByLabel('הודעה 2')).toHaveCount(0);
   await expect(page.locator('.card-prev img')).toHaveCount(1);
   await expect(page.getByLabel('לאיזו פינה?')).toHaveValue(id(3));       // פינת המחמאות
+});
+
+test('מחמאה כמו בוואטסאפ: ה-AI חותך את הצילום, ולחיצה על התצוגה פותחת בגדול', async ({ page }) => {
+  const sent = await asStaff(page, { messages: ['בזכותך הפכה לעוגת הבית ❤️'], crops: [{ image: 0, box: [300, 250, 900, 950] }] });
+  await page.goto('./#/admin/compliment-new');
+  await page.locator('input[type=file]').setInputFiles({ name: 'shot.png', mimeType: 'image/png', buffer: TINY_PNG });
+  await page.getByRole('button', { name: '✨ לחתוך לבד את ההודעה' }).click();
+  await expect(page.getByLabel('בלי חיתוך (כל הצילום)')).toBeVisible();   // החיתוך התקבל
+  expect(sent[0]).toMatchObject({ action: 'compliment' });
+  await page.getByRole('button', { name: 'לראות בגדול: כרטיס 1' }).click();
+  await expect(page.getByRole('dialog', { name: 'הכרטיס בגודל מלא' })).toBeVisible();
+  await page.getByRole('button', { name: '✕ לסגור' }).click();
+  await expect(page.getByRole('dialog', { name: 'הכרטיס בגודל מלא' })).toHaveCount(0);
 });

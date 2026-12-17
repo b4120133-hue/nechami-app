@@ -42,14 +42,18 @@ const COMPLIMENT = `קיבלת צילומי מסך של שיחות וואטסא�
 - את הטקסט מעתיקים בדיוק כמו שהוא, כולל אימוג'ים. מותר רק לתקן שגיאת כתיב ברורה.
 - מוחקים: שמות של אנשים פרטיים, מספרי טלפון, כתובות, שעות ותאריכים של ההודעה.
 - כמה בועות רצופות מאותו אדם = הודעה אחת (מחברים עם רווח או ירידת שורה).
-- כל אדם אחר = הודעה נפרדת. לא ממציאים ולא מוסיפים כלום.`;
+- כל אדם אחר = הודעה נפרדת. לא ממציאים ולא מוסיפים כלום.
+בנוסף, לכל צילום (לפי הסדר, image מ-0): crops = מלבן אחד שמקיף את ההודעה/ות של האדם שכתב לנחמי, כולל תמונה שצירף והכיתוב שלה.
+המלבן לא כולל: הפס העליון (שם, תמונת פרופיל, טלפון), המקלדת ושורת ההקלדה למטה, ותשובות של נחמי שמעל או מתחת להודעה.
+box = [ymin, xmin, ymax, xmax] בסקלה 0–1000 של הצילום.`;
 
 const SCHEMA: Record<string, unknown> = {                                       // מבנה התשובה שגוגל חייב להחזיר
   recipe: { type: 'OBJECT', properties: {
     title: { type: 'STRING' }, subtitle: { type: 'STRING' },
     ingredients: { type: 'ARRAY', items: { type: 'STRING' } }, steps: { type: 'ARRAY', items: { type: 'STRING' } },
     tip: { type: 'STRING' }, meta: { type: 'STRING' } }, required: ['title', 'ingredients', 'steps'] },
-  compliment: { type: 'OBJECT', properties: { messages: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['messages'] },
+  compliment: { type: 'OBJECT', properties: { messages: { type: 'ARRAY', items: { type: 'STRING' } },
+    crops: { type: 'ARRAY', items: { type: 'OBJECT', properties: { image: { type: 'INTEGER' }, box: { type: 'ARRAY', items: { type: 'INTEGER' } } }, required: ['image', 'box'] } } }, required: ['messages'] },
 };
 
 Deno.serve(async (req) => {

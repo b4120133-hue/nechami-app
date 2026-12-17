@@ -237,3 +237,18 @@ test.describe('שיתוף מהגלריה', () => {
     expect(await page.evaluate(() => caches.has('share-in'))).toBe(false);
   });
 });
+
+test('ספרייה: טיוטה – אפשר לצפות בה ולמחוק אותה לזבל (באישור)', async ({ page }) => {      // בקשה 17.12
+  const hits = await admin(page, { items: [item(2, { title: 'מחמאה בטיוטה', kind: 'image', storage_path: 'cards/a.jpg' })] });
+  await page.goto('#/admin/library');
+  await page.getByRole('button', { name: /^נחמית, 1/ }).click();               // התיקייה של הפינה
+  await page.getByRole('button', { name: /מחמאה בטיוטה/ }).click();             // אפשרויות
+  const box = page.getByRole('dialog');
+  await box.getByRole('button', { name: '👁️ לצפות' }).click();
+  await expect(box.locator('.see')).toBeVisible();                             // הקובץ מוצג
+  await box.getByRole('button', { name: '🗑️ למחוק (לזבל)' }).click();
+  expect(hits.filter((h) => h.path === 'items')).toEqual([]);                  // קודם שואלים
+  await box.getByRole('button', { name: 'כן, לזבל' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'הועבר לזבל' })).toBeVisible();
+  expect(hits.find((h) => h.path === 'items')?.body).toMatchObject({ status: 'archived' });
+});

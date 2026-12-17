@@ -4,7 +4,8 @@ import { lazy, Suspense, useRef, useState } from 'react';          // כלים �
 import { publishItem, unpublishItem, updateItem } from '../lib/admin'; // הפעולות במסד
 import { SaveToPhone } from './SaveToPhone';                     // שמירה בטלפון
 import { ShareStatus } from './ShareStatus';                     // שיתוף לסטטוס
-import { Coupon } from './Coupon';                               // קופון: הקוד, לחנות, לשתף – כמו שהקהל רואה
+import { Coupon } from './Coupon';
+import { MediaView } from './MediaView';                         // לצפות בקובץ עצמו                               // קופון: הקוד, לחנות, לשתף – כמו שהקהל רואה
 import { dropItem } from '../lib/cache';                         // להעלים מהרשימות שבטלפון
 import { drop } from '../lib/memory';                            // לרענן את הספרייה ואת "היום שלי"
 import { ilLocal, ilToIso, when } from '../lib/schedule';        // שעון ישראל
@@ -25,6 +26,8 @@ export function ItemActions({ item, onChange, onEdit, start = null }: { item: It
   const [plan, setPlan] = useState(false);                       // שדה התזמון פתוח
   const [at, setAt] = useState(item.publish_at ? ilLocal(item.publish_at) : ''); // מתי יעלה לבד
   const [busy, setBusy] = useState(false);                       // עובד עכשיו
+  const [see, setSee] = useState(false);                         // הקובץ פתוח לצפייה
+  const [askDel, setAskDel] = useState(false);                   // "למחוק?" (טיוטה)
   const [msg, setMsg] = useState<Msg>(start);                    // מה יצא
   const live = item.status === 'published';                      // הקהל רואה את זה?
   const canPlan = !live && (!!item.storage_path || !item.drive_file_id); // קובץ ישן בדרייב לא עולה לבד
@@ -43,6 +46,7 @@ export function ItemActions({ item, onChange, onEdit, start = null }: { item: It
     const p = { pinned: !item.pinned }; await updateItem(item.id, p);                   // הפינה נטענת מחדש בכניסה הבאה
     return { p, text: p.pinned ? (live ? 'נעוץ ✓ מופיע ראשון בפינה' : 'נעוץ ✓ יופיע ראשון בפינה כשיעלה לקהילה') : 'הנעיצה בוטלה ✓' };
   });
+  const trash = () => run(async () => { await updateItem(item.id, { status: 'archived' }); return { p: { status: 'archived' }, text: 'הועבר לזבל ✓ (אפשר להחזיר מהספרייה, בלשונית "הוסר")' }; }); // טיוטה → זבל
   const down = () => run(async () => ({ warn: await unpublishItem(item), p: { status: 'archived' }, text: 'הוסר מהקהילה ✓ נשמר בספרייה' }));
   const schedule = (to: string) => run(async () => {              // לתזמן (ריק = לבטל)
     if (to && !item.corner_id) throw new Error('כדי לתזמן צריך לבחור פינה. לוחצים "לערוך"');
@@ -55,6 +59,8 @@ export function ItemActions({ item, onChange, onEdit, start = null }: { item: It
   return (
     <div className="acts">
       {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+      {(item.storage_path || item.drive_file_id) && (see ? <div className="see"><MediaView item={item} /><button className="btn ghost wide" onClick={() => setSee(false)}>לסגור את התצוגה</button></div>
+        : <button className="btn ghost wide" onClick={() => setSee(true)}>👁️ לצפות</button>)}
       {item.coupon_code && <Coupon item={item} />}                {/* קופון: לשתף, לחנות, להעתיק – ישר מכאן */}
       {!live && <button className="btn wide" disabled={busy} onClick={up}>{busy ? 'רגע…' : '⬆️ להעלות לקהילה'}</button>}
       {canPlan && !plan && <button className="btn ghost wide" disabled={busy} onClick={() => setPlan(true)}>{item.publish_at ? `🗓️ יעלה לבד ב${when(item.publish_at)} · לשנות` : '🗓️ לתזמן ליום ושעה'}</button>}
@@ -72,6 +78,10 @@ export function ItemActions({ item, onChange, onEdit, start = null }: { item: It
         <p className="note small">להסיר מהקהילה? הקהל יפסיק לראות את זה מיד.</p>
         <div className="two"><button className="btn" onClick={down}>כן, להסיר</button><button className="btn ghost" onClick={() => setAsk(false)}>לא</button></div>
       </div> : <button className="btn ghost wide" disabled={busy} onClick={() => setAsk(true)}>{busy ? 'רגע…' : '✖️ להסיר מהקהילה'}</button>)}
+      {!live && item.status !== 'archived' && (askDel ? <div>
+        <p className="note small">להעביר לזבל? אפשר להחזיר אחר כך מהספרייה, בלשונית "הוסר".</p>
+        <div className="two"><button className="btn" onClick={trash}>כן, לזבל</button><button className="btn ghost" onClick={() => setAskDel(false)}>לא</button></div>
+      </div> : <button className="btn ghost wide" disabled={busy} onClick={() => setAskDel(true)}>🗑️ למחוק (לזבל)</button>)}
     </div>
   );
 }

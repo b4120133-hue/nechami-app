@@ -8,6 +8,7 @@ import { getCorners } from '../../lib/api';
 import { aiRecipe } from '../../lib/ai';                                  // ה-AI שמסדר
 import { recipeCards, type Recipe } from '../../lib/cards';               // הציור בתבנית
 import { download, saveCards } from '../../lib/cards-save';
+import { CardPreview } from '../../components/CardPreview';            // לחיצה → בגודל מלא
 
 export default function RecipeNew() { return <StaffOnly><Inner /></StaffOnly>; }
 
@@ -78,7 +79,7 @@ function Inner() {
           {!photo && <p className="err" role="alert">חסרה תמונה של המנה</p>}
           {!!cards.length && <>
             {!fit && <p className="err" role="alert">המתכון ארוך מדי לשני סטטוסים. מקצרים קצת את הניסוח</p>}
-            <div className="card-prev">{cards.map((c, i) => <img key={i} src={c.toDataURL('image/jpeg', 0.7)} alt={`התצוגה המקדימה ${i + 1}`} />)}</div>
+            <CardPreview cards={cards} />
             <label className="field">לאיזו פינה?
               <select value={corner} onChange={(e) => setCorner(e.target.value)}>
                 <option value="">בוחרים פינה…</option>

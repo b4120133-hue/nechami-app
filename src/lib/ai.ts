@@ -26,7 +26,9 @@ export async function aiRecipe(text: string, files: File[]): Promise<Recipe> { /
     steps: (r.steps ?? []).map((x) => x.trim()).filter(Boolean), tip: r.tip?.trim() ?? '', meta: r.meta?.trim() ?? '' };
 }
 
-export async function aiCompliments(files: File[]): Promise<string[]> {   // צילומי וואטסאפ → טקסט ההודעות (בלי שמות וטלפונים)
-  const r = await ask<{ messages?: string[] }>('compliment', '', files);
-  return (r.messages ?? []).map((x) => x.trim()).filter(Boolean);
+export type Box = [number, number, number, number];                       // [ymin, xmin, ymax, xmax] בסקלה 0–1000
+export async function aiCompliments(files: File[]): Promise<{ messages: string[]; crops: (Box | null)[] }> { // צילומי וואטסאפ → טקסט ההודעות + חיתוך לכל צילום
+  const r = await ask<{ messages?: string[]; crops?: { image: number; box: number[] }[] }>('compliment', '', files);
+  const crops = files.map((_, i) => { const b = r.crops?.find((c) => c.image === i)?.box; return b && b.length === 4 && b[2] > b[0] && b[3] > b[1] ? (b.map((n) => Math.max(0, Math.min(1000, n))) as Box) : null; }); // חיתוך תקין בלבד
+  return { messages: (r.messages ?? []).map((x) => x.trim()).filter(Boolean), crops };
 }
