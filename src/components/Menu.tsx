@@ -54,6 +54,8 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <L onClose={onClose} to="/admin/today" ico="☀️">היום שלי</L>
             <L onClose={onClose} to="/admin/review" ico="✅" n={counts.pending}>מחכה לאישור</L>
             <L onClose={onClose} to="/admin/upload" ico="⬆️">להעלות</L>
+            <L onClose={onClose} to="/admin/recipe-new" ico="🍲">מתכון חדש (בתבנית)</L>
+            <L onClose={onClose} to="/admin/compliment-new" ico="💌">מחמאה חדשה</L>
             <L onClose={onClose} to="/admin/library" ico="📚">ספרייה</L>
             <L onClose={onClose} to="/admin/sort" ico="📥" n={counts.sort ?? 0}>למיון</L> {/* הסרטונים שיודי העלה */}
             <L onClose={onClose} to="/admin/requests" ico="📨" n={counts.requests}>בקשות מהקהל</L>

@@ -1,0 +1,86 @@
+// ai-format: ה-AI מסדר תוכן לתבנית (בקשת 17.12 – שנחמי תעשה לבד, בלי המחשב של סביון).
+// recipe     – מתכון (טקסט מודבק ו/או צילומי מתכון) → שם, מצרכים, שלבים, טיפ… בלי להמציא כלום.
+// compliment – צילומי מסך של הודעות וואטסאפ → רק הטקסט של ההודעות, בלי שמות ובלי מספרי טלפון.
+// המפתח הוא של יודי (סוד GEMINI_API_KEY בשרת, לא יוצא החוצה). רק צוות מחובר.
+import { createClient } from 'npm:@supabase/supabase-js@2';                     // הספרייה של Supabase
+
+const MODELS = ['gemini-3.5-flash', 'gemini-3-flash', 'gemini-2.5-flash'];      // מנסים לפי הסדר: מה שקיים אצל גוגל
+const MAX_B64 = 12 * 1048576;                                                   // עד 12MB תמונות בבקשה אחת
+const cors = {                                                                  // מותר לקרוא מהאפליקציה בדפדפן
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const out = (body: unknown, status = 200) =>                                     // תשובה בפורמט קבוע
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+async function isStaff(req: Request): Promise<boolean> {                        // רק נחמי והעורכים
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!token) return false;
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const { data: u } = await admin.auth.getUser(token);                         // מי זה
+  if (!u?.user) return false;
+  const { data } = await admin.from('staff').select('role').eq('user_id', u.user.id).maybeSingle(); // יש לו תפקיד?
+  return !!data;
+}
+
+const RECIPE = `את/ה עוזר/ת לנחמי לסדר מתכון בתבנית קבועה. קיבלת מתכון (טקסט ו/או צילומים).
+חוקים מחייבים:
+- לא ממציאים שום דבר. כל מצרך, כמות ושלב רק מהמקור. מה שלא כתוב – נשאר ריק.
+- שומרים על הניסוח של נחמי. מותר רק לקצר מעט, לתקן שגיאות כתיב ולחלק לשלבים.
+- title: שם המנה, קצר (עד 22 תווים אם אפשר).
+- subtitle: שורה קצרה אחת מהמקור (למשל למי זה מתאים). אם אין – ריק.
+- ingredients: שורה לכל מצרך עם הכמות. אם יש קבוצות (לבצק / למלית) – שורת כותרת שמתחילה ב-#, למשל "#לבצק".
+- steps: שלבי ההכנה, משפט או שניים לכל שלב, בלי מספרים.
+- tip: טיפ אחד אם כתוב במקור, אחרת ריק.
+- meta: זמן · קושי · כמות – רק מה שכתוב במקור, מופרד ב" · ". אם אין – ריק.
+- שברים כותבים 1/2, 1/4, 3/4. קיצורים: ג', דק', כף, כפית.`;
+
+const COMPLIMENT = `קיבלת צילומי מסך של שיחות וואטסאפ. אלה הודעות שאנשים שלחו לנחמי (מחמאות ותודות).
+החזר/י רק את ההודעות של האנשים שכתבו לה (לא את התשובות של נחמי עצמה, שמופיעות בצד הירוק/ימני).
+חוקים מחייבים:
+- את הטקסט מעתיקים בדיוק כמו שהוא, כולל אימוג'ים. מותר רק לתקן שגיאת כתיב ברורה.
+- מוחקים: שמות של אנשים פרטיים, מספרי טלפון, כתובות, שעות ותאריכים של ההודעה.
+- כמה בועות רצופות מאותו אדם = הודעה אחת (מחברים עם רווח או ירידת שורה).
+- כל אדם אחר = הודעה נפרדת. לא ממציאים ולא מוסיפים כלום.`;
+
+const SCHEMA: Record<string, unknown> = {                                       // מבנה התשובה שגוגל חייב להחזיר
+  recipe: { type: 'OBJECT', properties: {
+    title: { type: 'STRING' }, subtitle: { type: 'STRING' },
+    ingredients: { type: 'ARRAY', items: { type: 'STRING' } }, steps: { type: 'ARRAY', items: { type: 'STRING' } },
+    tip: { type: 'STRING' }, meta: { type: 'STRING' } }, required: ['title', 'ingredients', 'steps'] },
+  compliment: { type: 'OBJECT', properties: { messages: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['messages'] },
+};
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST') return out({ error: 'POST only' }, 405);
+  const key = Deno.env.get('GEMINI_API_KEY') ?? '';                              // המפתח של יודי
+  let b: { action?: string; text?: string; images?: { mime: string; data: string }[] };
+  try { b = await req.json(); } catch { return out({ error: 'bad json' }, 400); }
+  if (!(await isStaff(req))) return out({ error: 'staff only' }, 401);          // לא צוות → לא
+  if (b.action === 'ping') return out({ ready: key.length > 20 });
+  const kind = b.action === 'recipe' ? 'recipe' : b.action === 'compliment' ? 'compliment' : null;
+  if (!kind) return out({ error: 'unknown action' }, 400);
+  if (!key) return out({ error: 'no key' }, 503);
+  const imgs = (Array.isArray(b.images) ? b.images : []).slice(0, 6);          // עד 6 תמונות
+  if (imgs.reduce((n, i) => n + (i?.data?.length ?? 0), 0) > MAX_B64) return out({ error: 'too big' }, 413);
+  if (imgs.some((i) => !/^image\/(jpeg|png|webp)$/.test(i?.mime ?? '') || !/^[A-Za-z0-9+/=]+$/.test((i?.data ?? '').slice(0, 200)))) return out({ error: 'bad image' }, 400);
+  const text = typeof b.text === 'string' ? b.text.slice(0, 8000) : '';          // הטקסט (עד 8000 תווים)
+  if (!text.trim() && !imgs.length) return out({ error: 'empty' }, 400);
+  const parts = [{ text: kind === 'recipe' ? RECIPE : COMPLIMENT }, ...(text.trim() ? [{ text: 'המקור:\n' + text }] : []),
+    ...imgs.map((i) => ({ inlineData: { mimeType: i.mime, data: i.data } }))];
+  const body = JSON.stringify({ contents: [{ role: 'user', parts }],
+    generationConfig: { temperature: 0.1, responseMimeType: 'application/json', responseSchema: SCHEMA[kind] } });
+  let last = '';
+  for (const m of MODELS) {                                                      // המודל הראשון שעובד
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body });
+    const j = await r.json().catch(() => ({})) as { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    if (r.status === 404) { last = j.error?.message ?? 'not found'; continue; }  // אין מודל כזה – הבא
+    if (!r.ok) return out({ error: j.error?.message ?? `HTTP ${r.status}` }, r.status === 429 ? 429 : 502); // בלי המפתח
+    const raw = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+    try { return out({ model: m, data: JSON.parse(raw) }); } catch { return out({ error: 'bad answer' }, 502); }
+  }
+  return out({ error: last || 'no model' }, 502);
+});

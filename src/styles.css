@@ -342,3 +342,7 @@ p.since { margin: 0 0 12px; }
 .sort-up b { overflow-wrap: anywhere; font-weight: 600; }               /* שם קובץ ארוך נשבר */
 .sort-up .ok { color: #8fe0a8; font-weight: 700; }                     /* עלה */
 .sort-up .err { color: #ffb4b4; }                                      /* לא עלה */
+/* תצוגה מקדימה של כרטיסי סטטוס (מתכון / מחמאה) */
+.card-prev { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+.card-prev img { width: 100%; aspect-ratio: 9 / 16; border-radius: 12px; box-shadow: 0 4px 14px #0006; }
+.note-edit { border-top: 1px solid #ffffff26; padding-top: 12px; margin-top: 12px; } /* כל הודעה בנפרד */

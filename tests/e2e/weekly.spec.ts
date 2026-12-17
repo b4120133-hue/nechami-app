@@ -51,7 +51,7 @@ test.describe('סיכום שבועי', () => {
     await expect(k.nth(1)).toHaveText('2');                                    // פריטים חדשים
     await expect(k.nth(2)).toHaveText('4');                                    // בקשות
     await expect(page.getByText('70 כניסות יותר מהשבוע שעבר')).toBeVisible();   // 100 מול 30
-    await expect(page.getByText('מתכון חדש')).toBeVisible();                    // רשימת החדשים
+    await expect(page.locator('main').getByText('מתכון חדש')).toBeVisible();                    // רשימת החדשים
     const top = page.locator('ol.top li');
     await expect(top).toHaveCount(2);
     await expect(top.first()).toContainText('סרטון א');                         // הכי נצפה (12)

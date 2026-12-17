@@ -1,0 +1,97 @@
+// "מתכון חדש" (נחמי, 17.12): תמונת מנה + המתכון (הדבקה או צילום) → ה-AI מסדר → בתבנית "המתכונים של נחמי" → לפינה ולסטטוס.
+import { useEffect, useMemo, useState } from 'react';                      // כלים של React
+import { TopBar } from '../../components/TopBar';
+import { StaffOnly } from '../../components/StaffOnly';
+import { useAuth } from '../../lib/auth';
+import { useCached } from '../../lib/cache';
+import { getCorners } from '../../lib/api';
+import { aiRecipe } from '../../lib/ai';                                  // ה-AI שמסדר
+import { recipeCards, type Recipe } from '../../lib/cards';               // הציור בתבנית
+import { download, saveCards } from '../../lib/cards-save';
+
+export default function RecipeNew() { return <StaffOnly><Inner /></StaffOnly>; }
+
+const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean); // שורה = פריט
+const asText = (r: Recipe) => [r.subtitle, 'מצרכים:', ...r.ingredients.map((x) => x.startsWith('#') ? x.slice(1).trim() + ':' : '• ' + x), '', 'הכנה:', ...r.steps.map((s, i) => `${i + 1}. ${s}`), r.tip ? '\nטיפ: ' + r.tip : '', r.meta ?? ''].filter((x) => x !== undefined).join('\n').trim(); // המתכון גם כטקסט (לחיפוש ולהעתקה)
+
+function Inner() {
+  const { role } = useAuth();
+  const corners = useCached('corners', getCorners);
+  const recipeCorners = useMemo(() => { const all = corners.data ?? []; const root = all.find((c) => !c.parent_id && c.title.includes('מתכונ')); return all.filter((c) => c.id === root?.id || c.parent_id === root?.id); }, [corners.data]);
+  const [photo, setPhoto] = useState<File | null>(null);                  // תמונת המנה
+  const [src, setSrc] = useState('');                                      // המתכון כפי שהודבק
+  const [shots, setShots] = useState<File[]>([]);                          // צילומי מתכון (לא חובה)
+  const [r, setR] = useState<Recipe | null>(null);                         // אחרי הסידור (אפשר לתקן)
+  const [ing, setIng] = useState(''), [steps, setSteps] = useState('');    // המצרכים והשלבים כטקסט לעריכה
+  const [corner, setCorner] = useState('');
+  const [cards, setCards] = useState<HTMLCanvasElement[]>([]), [fit, setFit] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null), [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : ''), [photo]);
+
+  async function sort() {                                                  // ✨ ה-AI מסדר
+    if (!src.trim() && !shots.length) { setMsg({ ok: false, t: 'מדביקים את המתכון או מצלמים אותו' }); return; }
+    setBusy('ה-AI מסדר את המתכון…'); setMsg(null);
+    try { const x = await aiRecipe(src, shots); setR(x); setIng(x.ingredients.join('\n')); setSteps(x.steps.join('\n')); }
+    catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+    setBusy(null);
+  }
+  const full = useMemo<Recipe | null>(() => (r ? { ...r, ingredients: lines(ing), steps: lines(steps) } : null), [r, ing, steps]); // מה שבאמת יצויר
+
+  useEffect(() => {                                                        // תצוגה מקדימה – מתעדכנת אחרי כל תיקון
+    if (!full || !photoUrl || !full.title) { setCards([]); return; }
+    let alive = true; const t = setTimeout(() => { recipeCards(photoUrl, full).then((x) => { if (alive) { setCards(x.cards); setFit(x.ok); } }).catch((e) => alive && setMsg({ ok: false, t: (e as Error).message })); }, 350);
+    return () => { alive = false; clearTimeout(t); };
+  }, [full, photoUrl]);
+
+  async function save(publish: boolean) {
+    if (!full || !cards.length || !corner) { setMsg({ ok: false, t: 'צריך תמונה, מתכון מסודר ופינה' }); return; }
+    setBusy('שומר…'); setMsg(null);
+    try { const t = await saveCards(cards, { title: full.title, corner, body: asText(full), publish, admin: role === 'admin' }); setMsg({ ok: true, t }); }
+    catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+    setBusy(null);
+  }
+  const set = (k: keyof Recipe) => (e: { target: { value: string } }) => setR((x) => (x ? { ...x, [k]: e.target.value } : x)); // תיקון שדה
+
+  return (
+    <>
+      <TopBar title="🍲 מתכון חדש" />
+      <main className="page">
+        <p className="note">מעלים תמונה של המנה ומדביקים את המתכון (או מצלמים אותו). ה-AI מסדר אותו בתבנית של המתכונים, ואפשר לתקן כל מילה לפני שמפרסמים.</p>
+        <label className="btn wide">{photo ? '📷 להחליף את תמונת המנה' : '📷 תמונת המנה'}
+          <input className="sr-only" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>
+        {photo && <p className="note small">✓ {photo.name}</p>}
+        <label className="field" style={{ marginTop: 14 }}>המתכון (להדביק כאן)<textarea value={src} onChange={(e) => setSrc(e.target.value)} placeholder="מצרכים, אופן הכנה, טיפ…" /></label>
+        <label className="btn ghost wide">{shots.length ? `📄 ${shots.length} צילומי מתכון ✓` : '📄 או: צילום של המתכון'}
+          <input className="sr-only" type="file" accept="image/*" multiple onChange={(e) => setShots([...(e.target.files ?? [])].slice(0, 6))} /></label>
+        <button className="btn wide" style={{ marginTop: 12 }} disabled={!!busy} onClick={sort}>✨ לסדר בתבנית</button>
+        {busy && <p className="note" role="status">{busy}</p>}
+        {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</p>}
+
+        {r && <>
+          <h2 style={{ marginTop: 20 }}>בודקים ומתקנים</h2>
+          <label className="field">שם המנה<input value={r.title} onChange={set('title')} maxLength={40} /></label>
+          <label className="field">שורה מתחת לשם (לא חובה)<input value={r.subtitle ?? ''} onChange={set('subtitle')} maxLength={60} /></label>
+          <label className="field">מצרכים – שורה לכל מצרך (כותרת קבוצה מתחילה ב-#)<textarea value={ing} onChange={(e) => setIng(e.target.value)} /></label>
+          <label className="field">אופן ההכנה – שורה לכל שלב<textarea value={steps} onChange={(e) => setSteps(e.target.value)} /></label>
+          <label className="field">טיפ (לא חובה)<input value={r.tip ?? ''} onChange={set('tip')} /></label>
+          <label className="field">זמן · קושי · כמות (לא חובה)<input value={r.meta ?? ''} onChange={set('meta')} placeholder="30 דק' · קל · 6 מנות" /></label>
+          {!photo && <p className="err" role="alert">חסרה תמונה של המנה</p>}
+          {!!cards.length && <>
+            {!fit && <p className="err" role="alert">המתכון ארוך מדי לשני סטטוסים. מקצרים קצת את הניסוח</p>}
+            <div className="card-prev">{cards.map((c, i) => <img key={i} src={c.toDataURL('image/jpeg', 0.7)} alt={`התצוגה המקדימה ${i + 1}`} />)}</div>
+            <label className="field">לאיזו פינה?
+              <select value={corner} onChange={(e) => setCorner(e.target.value)}>
+                <option value="">בוחרים פינה…</option>
+                {recipeCorners.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.icon ?? ''} {c.title}</option>)}
+              </select></label>
+            <div className="two">
+              <button className="btn" disabled={!!busy || !corner} onClick={() => save(true)}>{role === 'admin' ? '⬆️ לפרסם בקהילה' : '📨 לשלוח לנחמי'}</button>
+              {role === 'admin' && <button className="btn ghost" disabled={!!busy || !corner} onClick={() => save(false)}>📚 לשמור בספרייה</button>}
+            </div>
+            <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => cards.forEach((c, i) => download(c, `${full?.title ?? 'מתכון'}${cards.length > 1 ? `-${i + 1}` : ''}.jpg`))}>⬇️ להוריד לטלפון (לסטטוס)</button>
+          </>}
+        </>}
+      </main>
+    </>
+  );
+}

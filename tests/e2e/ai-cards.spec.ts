@@ -1,0 +1,50 @@
+// מתכון בתבנית ומחמאה במסגרת – נחמי לבד, ה-AI מסדר (בקשה 17.12). ה-AI והמסד מדומים בדפדפן.
+import { test, expect, REST, TINY_PNG } from './fixtures';
+import type { Page } from '@playwright/test';
+
+const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
+const CORNERS = [{ id: id(1), title: 'מתכונים', icon: '🍲', sort: 1, parent_id: null, is_public: true, keywords: [] }, { id: id(2), title: 'מתכונים של נחמי', icon: '💜', sort: 2, parent_id: id(1), is_public: true, keywords: [] },
+  { id: id(3), title: 'מחמאות מהקהילה', icon: '💌', sort: 3, parent_id: null, is_public: true, keywords: [] }];
+
+async function asStaff(page: Page, ai: object) {                           // מחוברים כצוות; ה-AI עונה תשובה קבועה
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url'), uid = id(99);
+  const s = { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: uid, exp: 4102444800, role: 'authenticated' })}.x`, refresh_token: 'x', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800,
+    user: { id: uid, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} } };
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${new URL(REST).hostname.split('.')[0]}-auth-token`, JSON.stringify(s)]);
+  await page.route('**/rest/v1/**', (r) => r.fulfill({ json: [] }));
+  await page.route('**/rest/v1/staff**', (r) => r.fulfill({ json: (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object') ? { role: 'admin', display_name: 'בדיקה' } : [{ role: 'admin', display_name: 'בדיקה' }] }));
+  await page.route('**/rest/v1/corners**', (r) => r.fulfill({ json: CORNERS }));
+  const sent: Record<string, unknown>[] = [];
+  await page.route('**/functions/v1/ai-format', (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    sent.push(r.request().postDataJSON()); return r.fulfill({ json: { model: 'x', data: ai }, headers: { 'access-control-allow-origin': '*' } });
+  });
+  return sent;
+}
+
+test('מתכון חדש: מדביקים → ה-AI מסדר → אפשר לתקן → תצוגה בתבנית', async ({ page }) => {
+  const sent = await asStaff(page, { title: 'עוגת שמרים', subtitle: '', ingredients: ['1 ק"ג קמח', '2 כפות שמרים'], steps: ['לשים בצק.', 'אופים 30 דק\'.'], tip: '', meta: '' });
+  await page.goto('./#/admin/recipe-new');
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'dish.png', mimeType: 'image/png', buffer: TINY_PNG });
+  await page.getByLabel('המתכון (להדביק כאן)').fill('עוגת שמרים: קילו קמח, 2 כפות שמרים. לשים ואופים חצי שעה');
+  await page.getByRole('button', { name: '✨ לסדר בתבנית' }).click();
+  await expect(page.getByLabel('שם המנה')).toHaveValue('עוגת שמרים');
+  expect(sent[0]).toMatchObject({ action: 'recipe' });
+  expect(String(sent[0].text)).toContain('קילו קמח');
+  await expect(page.locator('.card-prev img')).toHaveCount(1);          // כרטיס אחד בתבנית
+  await page.getByLabel('שם המנה').fill('עוגת שמרים של שישי');           // תיקון ידני
+  await expect(page.getByLabel('לאיזו פינה?').locator('option')).toHaveCount(3); // רק פינות המתכונים
+});
+
+test('מחמאה חדשה: צילום → ההודעות בבועות, אפשר להוריד אחת, והפינה נבחרת לבד', async ({ page }) => {
+  await asStaff(page, { messages: ['נחמי את מלאך 💛', 'תודה על הכול!'] });
+  await page.goto('./#/admin/compliment-new');
+  await page.locator('input[type=file]').setInputFiles({ name: 'shot.png', mimeType: 'image/png', buffer: TINY_PNG });
+  await page.getByRole('button', { name: '✨ להוציא את ההודעות' }).click();
+  await expect(page.getByLabel('הודעה 1')).toHaveValue('נחמי את מלאך 💛');
+  await expect(page.getByLabel('הודעה 2')).toHaveValue('תודה על הכול!');
+  await page.getByRole('button', { name: '🗑️ להוריד את ההודעה הזו' }).nth(1).click();
+  await expect(page.getByLabel('הודעה 2')).toHaveCount(0);
+  await expect(page.locator('.card-prev img')).toHaveCount(1);
+  await expect(page.getByLabel('לאיזו פינה?')).toHaveValue(id(3));       // פינת המחמאות
+});
