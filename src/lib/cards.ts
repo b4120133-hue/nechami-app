@@ -72,6 +72,7 @@ export interface Recipe { title: string; subtitle?: string; ingredients: string[
 type Part = 'single' | 'p1' | 'p2';
 const PAPER = '#faf6ef', INK = '#2a1e14', ACC = '#8a5a2a';                 // הטוקנים של התבנית
 const SIDE = 80, R = W - SIDE, LIMIT = 1920 - 230 - 60;                    // שוליים, הקצה הימני, תחתית התוכן
+const UNDER = 1520;                                                        // תחתית המצרכים: מתחתם "המתכונים של נחמי" והלוגו (התבנית שאושרה 12.12)
 const LEVELS = [{ hero: 1040, ing: 38, st: 40 }, { hero: 960, ing: 38, st: 40 }, { hero: 900, ing: 36, st: 38 }, { hero: 840, ing: 36, st: 36 }, { hero: 800, ing: 34, st: 34 }]; // קודם תמונה קטנה, אחר כך טקסט
 const F = { suez: (s: number) => `400 ${s}px NSuez`, frank: (w: number, s: number) => `${w} ${s}px NFrank`, as: (w: number, s: number) => `${w} ${s}px NAssist` };
 
@@ -124,8 +125,8 @@ function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number
   if (part === 'single') {                                                 // מצרכים מימין (380), הכנה משמאל
     h3('מצרכים', R - 29, colsTop); const ib = ingList(R - 29, 351, d.ingredients, colsTop + 56);
     h3('הכנה', R - 420, colsTop); const sb = stepList(R - 420, 500, colsTop + 56);
-    bottom = Math.max(ib, sb); const b = bottom;
-    ops.push((c) => { c.fillStyle = ACC; c.fillRect(R - 3, colsTop, 3, b - colsTop); }); // הקו של עמודת המצרכים
+    bottom = ib <= UNDER ? sb : LIMIT + 1;                                 // המצרכים נגמרים מעל הלוגו; ההכנה יכולה לרדת עד הסוף
+    ops.push((c) => { c.fillStyle = ACC; c.fillRect(R - 3, colsTop, 3, ib - colsTop); }); // הקו של עמודת המצרכים, רק לגובה הרשימה
   } else if (part === 'p1') {                                              // כרטיס 1/2: מצרכים ברוחב מלא (שתי עמודות מעל 7)
     h3('מצרכים', R, colsTop); const y0 = colsTop + 56, it = d.ingredients;
     if (it.length > 7) {
@@ -136,7 +137,8 @@ function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number
       bottom = Math.max(a, b); const bb = bottom; ops.push((c) => { c.fillStyle = ACC; c.fillRect(R - 461, y0, 3, bb - y0); }); // קו בין העמודות
     } else bottom = ingList(R, W - 2 * SIDE, it, y0);
     const n = bottom + 34; ops.push((c) => text(c, 'ההכנה בסטטוס הבא ←', R, n + 22, F.as(700, 34), ACC, 1)); bottom = n + 44;
-  } else { h3('הכנה', R, colsTop); bottom = stepList(R, W - 2 * SIDE, colsTop + 56); } // כרטיס 2/2: הכנה ברוחב מלא
+    bottom += LIMIT - UNDER;                                                 // ברוחב מלא – חייב להיגמר מעל הלוגו
+  } else { h3('הכנה', R, colsTop); bottom = stepList(R, W - 2 * SIDE, colsTop + 56) + LIMIT - UNDER; } // כרטיס 2/2: הכנה ברוחב מלא, מעל הלוגו
   return { ops, hero, top, bottom };
 }
 
@@ -147,11 +149,13 @@ function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, d: Recipe, pa
   const fade = Math.max(0.2, Math.min(0.7, (lay.top - 220) / h)), g = ctx.createLinearGradient(0, 0, 0, h); // הצללה למעלה, ונמוג לנייר למטה
   g.addColorStop(0, 'rgba(0,0,0,.32)'); g.addColorStop(Math.min(300 / h, fade * 0.9), 'rgba(0,0,0,.14)'); g.addColorStop(Math.min(420 / h, fade), 'rgba(0,0,0,0)');
   g.addColorStop(fade, 'rgba(250,246,239,0)'); g.addColorStop(1, PAPER); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h);
-  text(ctx, 'המתכונים של נחמי', R, 225, F.as(600, 30), '#fff', 8, true);   // כותרת עליונה
-  if (part !== 'single') text(ctx, part === 'p1' ? '1/2' : '2/2', R, 272, F.as(700, 30), '#fff', 4, true);
+  if (part !== 'single') text(ctx, part === 'p1' ? '1/2' : '2/2', R, 225, F.as(700, 30), '#fff', 4, true); // מספר הכרטיס למעלה
   for (const op of lay.ops) op(ctx);                                       // הגוף
-  if (d.meta?.trim()) text(ctx, d.meta.trim(), R, H - 230 - 20, F.as(600, 30), ACC, 4); // זמן · קושי · כמות
-  logoAt(ctx, logo);
+  ctx.save(); ctx.font = F.as(700, 34); ctx.fillStyle = ACC; ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; spacing(ctx, 4);
+  ctx.fillText('המתכונים של נחמי', 810, 1570); ctx.restore();             // התווית, ממורכזת מתחת לעמודת המצרכים
+  const bw = 230, bh = 245, s = Math.min(bw / logo.naturalWidth, bh / logo.naturalHeight), w = logo.naturalWidth * s, lh = logo.naturalHeight * s;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+  ctx.drawImage(logo, 695 + (bw - w) / 2, 1600 + (bh - lh) / 2, w, lh); ctx.restore(); // הלוגו המקורי, שלם, מתחת לתווית
   return c;
 }
 

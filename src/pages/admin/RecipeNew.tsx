@@ -75,7 +75,7 @@ function Inner() {
           <label className="field">מצרכים – שורה לכל מצרך (כותרת קבוצה מתחילה ב-#)<textarea value={ing} onChange={(e) => setIng(e.target.value)} /></label>
           <label className="field">אופן ההכנה – שורה לכל שלב<textarea value={steps} onChange={(e) => setSteps(e.target.value)} /></label>
           <label className="field">טיפ (לא חובה)<input value={r.tip ?? ''} onChange={set('tip')} /></label>
-          <label className="field">זמן · קושי · כמות (לא חובה)<input value={r.meta ?? ''} onChange={set('meta')} placeholder="30 דק' · קל · 6 מנות" /></label>
+          <label className="field">זמן · קושי · כמות (לא חובה, נשמר בטקסט בלבד)<input value={r.meta ?? ''} onChange={set('meta')} placeholder="30 דק' · קל · 6 מנות" /></label>
           {!photo && <p className="err" role="alert">חסרה תמונה של המנה</p>}
           {!!cards.length && <>
             {!fit && <p className="err" role="alert">המתכון ארוך מדי לשני סטטוסים. מקצרים קצת את הניסוח</p>}
