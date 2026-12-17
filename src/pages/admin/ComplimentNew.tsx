@@ -98,8 +98,8 @@ function Inner() {
               {(corners.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.icon ?? ''} {c.title}</option>)}
             </select></label>
           <div className="two">
-            <button className="btn" disabled={!!busy || !corner} onClick={() => save(true)}>{role === 'admin' ? '⬆️ לפרסם בקהילה' : '📨 לשלוח לנחמי'}</button>
-            {role === 'admin' && <button className="btn ghost" disabled={!!busy || !corner} onClick={() => save(false)}>📚 לשמור בספרייה</button>}
+            <button className="btn" disabled={!!busy} onClick={() => save(true)}>{role === 'admin' ? '⬆️ לפרסם בקהילה' : '📨 לשלוח לנחמי'}</button>
+            {role === 'admin' && <button className="btn ghost" disabled={!!busy} onClick={() => save(false)}>📚 לשמור בספרייה</button>}
           </div>
           <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => cards.forEach((c, i) => download(c, `מחמאות-${i + 1}.jpg`))}>⬇️ להוריד לטלפון (לסטטוס)</button>
         </>}

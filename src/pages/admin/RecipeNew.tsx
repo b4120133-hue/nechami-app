@@ -25,6 +25,7 @@ function Inner() {
   const [r, setR] = useState<Recipe | null>(null);                         // אחרי הסידור (אפשר לתקן)
   const [ing, setIng] = useState(''), [steps, setSteps] = useState('');    // המצרכים והשלבים כטקסט לעריכה
   const [corner, setCorner] = useState('');
+  useEffect(() => { if (!corner && recipeCorners.length) setCorner((recipeCorners.find((c) => c.title.trim() === 'מתכונים של נחמי') ?? recipeCorners[0]).id); }, [recipeCorners, corner]); // ברירת מחדל: מתכונים של נחמי (בלי פינה הכפתורים לא שומרים)
   const [cards, setCards] = useState<HTMLCanvasElement[]>([]), [fit, setFit] = useState(true);
   const [busy, setBusy] = useState<string | null>(null), [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : ''), [photo]);
@@ -86,8 +87,8 @@ function Inner() {
                 {recipeCorners.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.icon ?? ''} {c.title}</option>)}
               </select></label>
             <div className="two">
-              <button className="btn" disabled={!!busy || !corner} onClick={() => save(true)}>{role === 'admin' ? '⬆️ לפרסם בקהילה' : '📨 לשלוח לנחמי'}</button>
-              {role === 'admin' && <button className="btn ghost" disabled={!!busy || !corner} onClick={() => save(false)}>📚 לשמור בספרייה</button>}
+              <button className="btn" disabled={!!busy} onClick={() => save(true)}>{role === 'admin' ? '⬆️ לפרסם בקהילה' : '📨 לשלוח לנחמי'}</button>
+              {role === 'admin' && <button className="btn ghost" disabled={!!busy} onClick={() => save(false)}>📚 לשמור בספרייה</button>}
             </div>
             <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => cards.forEach((c, i) => download(c, `${full?.title ?? 'מתכון'}${cards.length > 1 ? `-${i + 1}` : ''}.jpg`))}>⬇️ להוריד לטלפון (לסטטוס)</button>
           </>}

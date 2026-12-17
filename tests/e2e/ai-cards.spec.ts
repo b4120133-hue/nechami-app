@@ -34,6 +34,8 @@ test('מתכון חדש: מדביקים → ה-AI מסדר → אפשר לתקן
   await expect(page.locator('.card-prev img')).toHaveCount(1);          // כרטיס אחד בתבנית
   await page.getByLabel('שם המנה').fill('עוגת שמרים של שישי');           // תיקון ידני
   await expect(page.getByLabel('לאיזו פינה?').locator('option')).toHaveCount(3); // רק פינות המתכונים
+  await expect(page.getByLabel('לאיזו פינה?')).toHaveValue(id(2));       // נבחרת לבד: מתכונים של נחמי (אחרת השמירה לא עבדה)
+  await expect(page.getByRole('button', { name: '📚 לשמור בספרייה' })).toBeEnabled(); // כפתור הטיוטה פעיל
 });
 
 test('מחמאה חדשה: צילום → ההודעות בבועות, אפשר להוריד אחת, והפינה נבחרת לבד', async ({ page }) => {
