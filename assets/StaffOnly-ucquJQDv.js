@@ -1,1 +1,0 @@
-import{F as e,H as t,I as n}from"./main-BlJZQNIT.js";var r=n();function i({admin:n=!1,children:i}){let{ready:a,role:o}=e();return a?o?n&&o!==`admin`?(0,r.jsx)(t,{to:`/`,replace:!0}):(0,r.jsx)(r.Fragment,{children:i}):(0,r.jsx)(t,{to:`/login`,replace:!0}):(0,r.jsx)(`p`,{className:`note`,children:`טוען…`})}export{i as t};
