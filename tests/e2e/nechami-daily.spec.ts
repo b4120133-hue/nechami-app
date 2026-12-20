@@ -4,6 +4,7 @@ import { test, expect, REST, TINY_PNG } from './fixtures';                     /
 import type { Page } from '@playwright/test';
 import { byMonth, dayOf, matches, monthOf } from '../../src/lib/months';       // החיפוש
 import { cleanUrl, safeUrl } from '../../src/lib/url';                         // הקישורים
+import { balance, todaysChapters } from '../../src/lib/tehillimDays';             // התהילים
 import type { Item } from '../../src/lib/types';
 
 const UID = '00000000-0000-4000-8000-000000000ad0';                           // מנהלת מדומה
@@ -157,4 +158,22 @@ test('תהילים בתוך "היום שלי": הפרק של היום לפי ה�
   await expect(row).toContainText('שותף היום');
   const w = hits.find((h) => h.path.startsWith('studio_tasks'))!;              // נרשם כמו בסטודיו
   expect((w.body as { data: { sent: string; start: number } }).data).toMatchObject({ sent: '2026-12-15', start: 99 });
+});
+
+test('תהילים: של שבת עולה ביום ראשון יחד עם של ראשון; שישי – רק שלו; קי״ט – דף "תעצרו רגע"; פרק ארוך – בלי דף של שני פסוקים', async ({ page }) => {
+  const T = { id: 't1', kind: 'chapter' as const, start: 99, offset: 0, startDate: '2026-12-06', days: [1, 1, 1, 1, 1, 1, 1] }; // ההגדרה שלה מ-20.12
+  expect(todaysChapters(T, new Date(2026, 11, 18, 9))).toEqual([111]);       // שישי – רק הפרק של שישי
+  expect(todaysChapters(T, new Date(2026, 11, 19, 9))).toEqual([]);          // שבת – כלום
+  expect(todaysChapters(T, new Date(2026, 11, 20, 9))).toEqual([112, 113]);  // ראשון – של שבת ושל ראשון
+  expect(todaysChapters(T, new Date(2026, 11, 21, 9))).toEqual([114]);       // שני – ממשיכים בלי לדלג
+  expect(todaysChapters(T, new Date(2026, 11, 27, 9))).toEqual([119, 120]);  // ראשון הבא
+  const pages = balance([...Array(10)].map(() => ({ h: 100 })), 800);        // 10 פסוקים, 8 בדף: פעם 8+2
+  expect(pages.map((p) => p.length)).toEqual([5, 5]);                        // עכשיו 5+5
+  await page.clock.setFixedTime(new Date('2026-12-27T09:00:00+02:00'));       // ראשון שבו יוצא קי״ט
+  await admin(page, { tasks: [{ id: 't1', data: { ...T, theme: 'lilac', font: 'heebo', themeSet: 1 }, gone: null }] });
+  await page.route('**/sefaria.org/**', (r) => r.fulfill({ headers: CORS, json: { he: Array.from({ length: 14 }, (_, i) => `פסוק קצר מספר ${i + 1} לבדיקה`) } }));
+  await page.goto('#/admin/today');
+  const box = page.getByRole('region', { name: 'מה מעלים' });
+  await box.getByRole('button', { name: /תהילים · פרק קי״ט \+ ק״כ/ }).click();
+  await expect(box.locator('.teh-pages img')).toHaveCount(2);                 // קי״ט = דף אחד, ק״כ (קצר) = דף אחד
 });

@@ -3,17 +3,10 @@
 import { supabase } from './supabase';                           // המשימות של הסטודיו במסד
 import { SUPABASE_URL } from '../config';                         // לקובץ העיצוב בתיקיית pool
 
-export interface Teh { id: string; kind: 'chapter'; start: number; startDate?: string | null; endDate?: string | null; days: number[]; offset?: number; theme?: string; font?: string;
-  nikud?: boolean; nums?: boolean; shem?: string; maxSize?: number; top?: number; bottom?: number; color?: string | null; footer?: string; title?: string; sent?: string; u?: number; [k: string]: unknown }
+import { gem, todayYmd, type Teh } from './tehillimDays';                    // החשבון (פרק היום, חלוקה לדפים)
+import { balance, split, STOP_119 } from './tehillimDays';            // החלוקה לדפים, וקי״ט
+export { gem, todayYmd, todaysChapters, type Teh } from './tehillimDays'; // כמו קודם, למי שמייבא מכאן
 
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; // תאריך בטלפון
-export const todayYmd = () => ymd(new Date());
-export function gem(n: number): string {                          // מספר → אותיות (קז, קח…)
-  const ones = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], tens = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'], hund = ['', 'ק', 'ר', 'ש', 'ת'];
-  let s = hund[Math.floor(n / 100)] || ''; const r = n % 100;
-  s += r === 15 ? 'טו' : r === 16 ? 'טז' : tens[Math.floor(r / 10)] + ones[r % 10];
-  return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳';
-}
 
 export async function loadTeh(): Promise<Teh | null> {            // משימת התהילים (אם הוגדרה בסטודיו)
   const { data, error } = await supabase.from('studio_tasks').select('id,data,gone').eq('data->>kind', 'chapter').is('gone', null).limit(5); // רק משימת התהילים (בלי להוריד את כל השאר)
@@ -27,23 +20,6 @@ export async function markTehSent(t: Teh): Promise<void> {        // "נשלח �
   if (error) throw new Error('לא נשמר שהפרק נשלח');
 }
 
-function count(t: Teh, d: Date): { cnt: number; today: boolean } | null { // מספר היום בסדרה (רק בימים שנבחרו)
-  const s = new Date((t.startDate || ymd(new Date())) + 'T00:00:00'), e = new Date(ymd(d) + 'T00:00:00');
-  if (e < s || (t.endDate && ymd(d) > t.endDate)) return null;
-  let cnt = 0; for (const x = new Date(s); x <= e; x.setDate(x.getDate() + 1)) if (t.days[x.getDay()]) cnt++;
-  return { cnt, today: !!t.days[e.getDay()] };
-}
-const chapterFor = (t: Teh, d: Date) => { const c = count(t, d); if (!c) return null; const k = c.today ? c.cnt - 1 : c.cnt; return { skip: !c.today, ch: ((t.start - 1 + k + (t.offset || 0)) % 150 + 150) % 150 + 1 }; };
-const inRange = (t: Teh, d: Date) => { const x = ymd(d); return (!t.startDate || x >= t.startDate) && (!t.endDate || x <= t.endDate); };
-
-export function todaysChapters(t: Teh, now = new Date()): number[] { // אילו פרקים היום (ביום שישי – גם של שבת)
-  if (now.getDay() === 6) return [];                              // בשבת לא מעלים
-  const a = chapterFor(t, now), tomorrow = new Date(now.getTime() + 864e5);
-  const shab = now.getDay() === 5 && !!t.days[6] && inRange(t, tomorrow);
-  const out = a && !a.skip ? [a.ch] : [];
-  if (shab) { const b = chapterFor(t, tomorrow); if (b) out.push(b.ch); }
-  return out;
-}
 
 function clean(t: Teh, s: string): string {                       // הטקסט מספריא → נקי, עם ה׳ במקום השם (כמו בסטודיו)
   s = String(s).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;|&thinsp;|&#160;/g, ' ').replace(/&[a-z]+;/g, ' ');
@@ -81,6 +57,20 @@ async function fontReady(F: [string, string, string]) {          // הגופן �
 function img(src: string): Promise<HTMLImageElement | null> { return new Promise((res) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
 const rr = (x: CanvasRenderingContext2D, a: number, b: number, w: number, h: number, r: number) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
 
+
+async function stopPage(t: Teh, n: number, th: Theme, F: [string, string, string], logo: HTMLImageElement | null): Promise<HTMLCanvasElement> { // קי״ט: דף "תעצרו רגע" במקום הפרק (כמו שנחמי תמיד כתבה)
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!; // דף אחד
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]); x.fillStyle = g; x.fillRect(0, 0, W, H); // הרקע של העיצוב שלה
+  x.strokeStyle = th.frame; x.lineWidth = 5; x.strokeRect(34, 34, W - 68, H - 68); x.lineWidth = 2; x.strokeRect(50, 50, W - 100, H - 100); // המסגרת
+  x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; // טקסט במרכז
+  x.fillStyle = th.acc; x.font = `700 76px "${F[0]}", serif`; x.fillText('תְּהִלִּים • פֶּרֶק ' + gem(n), W / 2, 420); // הכותרת
+  x.fillStyle = t.color || th.ink; x.font = `700 92px "${F[0]}", serif`; // המשפט עצמו, גדול
+  ['תעצרו רגע,', 'תפתחו ספר תהילים', 'ותגידו פרק ' + gem(n)].forEach((ln, i) => x.fillText(ln, W / 2, 800 + i * 150)); // שלוש שורות
+  if (logo?.width) { const lh = 120, lw = lh * logo.width / logo.height; x.drawImage(logo, W / 2 - lw / 2, H - 262, lw, lh); } // הלוגו המקורי, שלם
+  x.fillStyle = '#5a4a6a'; x.font = '600 32px "Heebo", sans-serif'; x.fillText(t.footer || 'הקהילה של נחמי • תהילים יומי', W / 2, H - 112); // השורה התחתונה
+  return c;
+}
+
 async function rowsPages(t: Teh, n: number, vs: string[], th: Theme, F: [string, string, string], logo: HTMLImageElement | null): Promise<HTMLCanvasElement[]> { // "פסוק בשורה"
   const TOP = 300, BOT = H - 300, XR = W - 96, XL = 96, BW = 92, GAP = 22, TX = XR - BW - GAP, TW = TX - XL, m = document.createElement('canvas').getContext('2d')!;
   const font = (sz: number) => `${F[1]} ${sz}px "${F[0]}", "Frank Ruhl Libre", serif`;
@@ -91,14 +81,13 @@ async function rowsPages(t: Teh, n: number, vs: string[], th: Theme, F: [string,
   for (; sz >= 40; sz -= 2) { R = measure(sz, 0); if (fits(R)) break; }       // כמו בסטודיו
   if (!fits(R)) {                                                  // לא נכנס → קודם צפוף יותר (פחות רווח), ורק אחר כך אות קטנה יותר – עד 34
     for (sz = 44; sz >= 34; sz -= 2) { R = measure(sz, 1); if (fits(R)) break; }
-    if (!fits(R)) {                                                // פרק ארוך באמת → כמה שפחות דפים (בקשת נחמי 16.12), באות הכי גדולה שעדיין נותנת את המספר הזה
-      const count = (X: { h: number }[]) => { let n2 = 1, hh = 0; X.forEach((r) => { if (hh && hh + r.h > BOT - TOP) { n2++; hh = 0; } hh += r.h; }); return n2; }; // כמה דפים יוצאים
-      const opts = [46, 44, 42, 40, 38, 36].map((z) => { const X = measure(z, 1); return { z, X, n: count(X) }; }); // מהגדול לקטן
+    if (!fits(R)) {                                                // פרק ארוך באמת → כמה שפחות דפים (בקשת נחמי 16.12 ו-20.12), באות הכי גדולה שעדיין נותנת את המספר הזה
+      const opts = [46, 44, 42, 40, 38, 36, 34].map((z) => { const X = measure(z, 1); return { z, X, n: split(X, BOT - TOP).length }; }); // מהגדול לקטן, עד 34
       const best = Math.min(...opts.map((o) => o.n)), pick = opts.find((o) => o.n === best)!; // הכי מעט דפים, ובהם – האות הגדולה ביותר
       sz = pick.z; R = pick.X;
     }
   }
-  const pages: number[][] = []; let cur: number[] = [], hh = 0; R.forEach((r, i) => { if (cur.length && hh + r.h > BOT - TOP) { pages.push(cur); cur = []; hh = 0; } cur.push(i); hh += r.h; }); if (cur.length) pages.push(cur);
+  const pages = balance(R, BOT - TOP);                             // הפסוקים מחולקים שווה בין הדפים – בלי דף אחרון עם שני פסוקים
   const nP = pages.length, num = (i: number) => gem(i + 1);
   return pages.map((idx, p) => {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!;
@@ -134,8 +123,12 @@ async function plainPages(t: Teh, n: number, vs: string[], th: Theme, F: [string
     if (cur.length) lines.push(cur); return { lines, lh, sz, sp }; };
   let L = layout(maxSize), fits = false;
   for (let sz = maxSize; sz >= 36; sz -= 2) { L = layout(sz); if (L.lines.length * L.lh <= bot - top) { fits = true; break; } } // פרק לא ארוך → דף אחד
-  if (!fits) L = layout(Math.max(46, Math.round(maxSize * 0.86)));
-  const per = Math.max(1, Math.floor((bot - top) / L.lh)), nP = Math.ceil(L.lines.length / per), out: HTMLCanvasElement[] = [];
+  if (!fits) {                                                     // פרק ארוך → כמה שפחות דפים, באות הכי גדולה שנותנת את המספר הזה (כמו בעיצוב השורות)
+    const nOf = (X: typeof L) => Math.ceil(X.lines.length / Math.max(1, Math.floor((bot - top) / X.lh))); // כמה דפים יוצאים
+    const opts = [Math.max(46, Math.round(maxSize * 0.86)), 44, 42, 40, 38, 36].map((z) => layout(z)); // מהגדול לקטן
+    const best = Math.min(...opts.map(nOf)); L = opts.find((o) => nOf(o) === best)!; // הכי מעט דפים, ובהם האות הגדולה
+  }
+  const nP = Math.ceil(L.lines.length / Math.max(1, Math.floor((bot - top) / L.lh))), per = Math.ceil(L.lines.length / nP), out: HTMLCanvasElement[] = []; // השורות מחולקות שווה בין הדפים
   for (let p = 0; p < nP; p++) {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!;
     if (bg) { const s = Math.max(W / bg.width, H / bg.height); x.drawImage(bg, (W - bg.width * s) / 2, (H - bg.height * s) / 2, bg.width * s, bg.height * s); }
@@ -167,6 +160,7 @@ export async function tehPages(t: Teh, n: number, logoUrl: string): Promise<HTML
   try { const r = await fetch(`${SUPABASE_URL}/storage/v1/object/public/pool/${t.id}/layout.json?v=${Math.floor(Date.now() / 60e3)}`, { cache: 'no-store' }); // עיצוב ש-Claude הכין לה (אם יש)
     if (r.ok) { const lj = await r.json(); if (lj.theme && THEMES[lj.theme] && (!t.themeSet || (lj.force && t.forcedTheme !== lj.theme))) theme = lj.theme; } } catch { /* בלי */ }
   const th = THEMES[theme] || THEMES.parch, F = FONTS[t.font || 'frank'] || FONTS.frank;
+  if (n === STOP_119) { const [logo0] = await Promise.all([img(logoUrl), fontReady(F)]); return [await stopPage(t, n, th, F, logo0)]; } // קי״ט – דף אחד "תעצרו רגע"
   const [vs, logo] = await Promise.all([verses(t, n), img(logoUrl), fontReady(F)]);
   if (th.rows) return rowsPages(t, n, vs, th, F, logo);
   const bg = await img(`${SUPABASE_URL}/storage/v1/object/public/pool/${t.id}/style.jpg`);
