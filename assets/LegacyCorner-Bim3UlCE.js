@@ -1,1 +1,0 @@
-import{E as e,G as t,J as n,L as r,z as i}from"./main-BVVbB4th.js";var a=i();function o(){let{n:i=``}=n(),{data:o,loading:s}=r(`corners`,e),c=o?.find(e=>!e.parent_id&&e.sort===Number(i));return c?(0,a.jsx)(t,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(t,{to:`/`,replace:!0})}export{o as default};
