@@ -96,3 +96,16 @@ test('גיבוי ישן משבוע → "לגבות עכשיו" פותח את מ�
   await expect(page).toHaveURL(/#\/admin\/backup/);
   await expect(page.getByRole('button', { name: /לגבות עכשיו/ })).toBeVisible();
 });
+
+test('יודי נכנס → "נא לשדרג" עם קישור לחיוב של Supabase; "שדרגתי" → לא חוזר', async ({ page }) => { // בקשת המפעיל 22.12
+  await staffAs(page, 'יודי', [{ at: new Date().toISOString() }]);              // גיבוי טרי – רק הודעת השדרוג
+  await page.goto('#/');
+  const d = page.getByRole('dialog', { name: /נא לשדרג/ });
+  await expect(d).toContainText('25$ לחודש');
+  await expect(d.getByRole('link', { name: /לשדרוג/ })).toHaveAttribute('href', /supabase\.com\/dashboard\/project\/.+\/billing/);
+  await d.getByRole('button', { name: /שדרגתי/ }).click();
+  await expect(d).toHaveCount(0);
+  await page.reload(); await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('dialog', { name: /נא לשדרג/ })).toHaveCount(0);
+});

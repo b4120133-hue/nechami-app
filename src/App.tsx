@@ -66,7 +66,8 @@ function WarmUp() {
 }
 
 const BackupNudge = lazy(() => import('./components/BackupNudge')); // נטען רק לצוות
-function Nudge() { const { role } = useAuth(); return role === 'admin' ? <Suspense fallback={null}><BackupNudge /></Suspense> : null; }
+const ProNudge = lazy(() => import('./components/ProNudge'));      // ליודי: "נא לשדרג ל-Pro"
+function Nudge() { const { role } = useAuth(); return role === 'admin' ? <Suspense fallback={null}><ProNudge /><BackupNudge /></Suspense> : null; }
 
 export default function App() {
   return (
