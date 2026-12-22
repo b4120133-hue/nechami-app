@@ -12,10 +12,11 @@ import { download, saveCards } from '../../lib/cards-save';
 import { CardPreview } from '../../components/CardPreview';            // לחיצה → בגודל מלא
 
 export default function ComplimentNew() { return <StaffOnly><Inner /></StaffOnly>; }
+export const ComplimentForm = ({ corners }: { corners: string[] }) => <Inner fixed={corners} />; // בתוך "להעלות"
 
 const today = () => new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }); // 17.12
 
-function Inner() {
+function Inner({ fixed }: { fixed?: string[] }) {                       // fixed = הפינות שנבחרו ב"להעלות"
   const { role } = useAuth();
   const corners = useCached('corners', getCorners);
   const [corner, setCorner] = useState('');
@@ -54,10 +55,11 @@ function Inner() {
   }, [mode, urls, notes, title, crops, noCut]);
 
   async function save(publish: boolean) {
-    if (!cards.length || !corner) { setMsg({ ok: false, t: 'צריך הודעה ופינה' }); return; }
+    const targets = fixed ?? (corner ? [corner] : []);                      // לאן שומרים
+    if (!cards.length || !targets.length) { setMsg({ ok: false, t: 'צריך הודעה ופינה' }); return; }
     setBusy('שומר…'); setMsg(null);
     try {
-      const t = await saveCards(cards, { title: `${title} · ${today()}`, corner, body: mode === 'text' ? notes.map((n) => n.text + (n.sign ? ` (${n.sign})` : '')).join('\n\n') : '', publish, admin: role === 'admin' });
+      let t = ''; for (const c of targets) t = await saveCards(cards, { title: `${title} · ${today()}`, corner: c, body: mode === 'text' ? notes.map((n) => n.text + (n.sign ? ` (${n.sign})` : '')).join('\n\n') : '', publish, admin: role === 'admin' });
       setMsg({ ok: true, t }); setShots([]); setNotes([]);
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     setBusy(null);
@@ -66,8 +68,8 @@ function Inner() {
 
   return (
     <>
-      <TopBar title="💌 מחמאה חדשה" />
-      <main className="page">
+      {!fixed && <TopBar title="💌 מחמאה חדשה" />}
+      <main className={fixed ? undefined : 'page'}>
         <p className="note">מעלים צילום מסך של הודעה שקיבלת. ה-AI חותך אותה (בלי השם והטלפון שלמעלה) ושם אותה במסגרת יפה. בודקים בתצוגה, ואז מפרסמים.</p>
         <label className="btn wide">{shots.length ? `📱 ${shots.length} צילומים ✓ (להחליף)` : '📱 לבחור צילומי מסך'}
           <input className="sr-only" type="file" accept="image/*" multiple onChange={(e) => { setShots([...(e.target.files ?? [])].slice(0, 6)); setNotes([]); setCrops([]); }} /></label>
@@ -92,11 +94,11 @@ function Inner() {
         {!!cards.length && <>
           <label className="field" style={{ marginTop: 16 }}>הכותרת בכרטיס<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={26} /></label>
           <CardPreview cards={cards} />
-          <label className="field">לאיזו פינה?
+          {!fixed && <label className="field">לאיזו פינה?
             <select value={corner} onChange={(e) => setCorner(e.target.value)}>
               <option value="">בוחרים פינה…</option>
               {(corners.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.icon ?? ''} {c.title}</option>)}
-            </select></label>
+            </select></label>}
           <div className="two">
             <button className="btn" disabled={!!busy} onClick={() => save(true)}>{role === 'admin' ? '⬆️ לפרסם בקהילה' : '📨 לשלוח לנחמי'}</button>
             {role === 'admin' && <button className="btn ghost" disabled={!!busy} onClick={() => save(false)}>📚 לשמור בספרייה</button>}

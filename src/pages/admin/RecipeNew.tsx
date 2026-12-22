@@ -11,11 +11,12 @@ import { download, saveCards } from '../../lib/cards-save';
 import { CardPreview } from '../../components/CardPreview';            // לחיצה → בגודל מלא
 
 export default function RecipeNew() { return <StaffOnly><Inner /></StaffOnly>; }
+export const RecipeForm = ({ corners }: { corners: string[] }) => <Inner fixed={corners} />; // בתוך "להעלות" (הפינות נבחרו שם)
 
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean); // שורה = פריט
 const asText = (r: Recipe) => [r.subtitle, 'מצרכים:', ...r.ingredients.map((x) => x.startsWith('#') ? x.slice(1).trim() + ':' : '• ' + x), '', 'הכנה:', ...r.steps.map((s, i) => `${i + 1}. ${s}`), r.tip ? '\nטיפ: ' + r.tip : '', r.meta ?? ''].filter((x) => x !== undefined).join('\n').trim(); // המתכון גם כטקסט (לחיפוש ולהעתקה)
 
-function Inner() {
+function Inner({ fixed }: { fixed?: string[] }) {                       // fixed = הפינות שנבחרו ב"להעלות"
   const { role } = useAuth();
   const corners = useCached('corners', getCorners);
   const recipeCorners = useMemo(() => { const all = corners.data ?? []; const root = all.find((c) => !c.parent_id && c.title.includes('מתכונ')); return all.filter((c) => c.id === root?.id || c.parent_id === root?.id); }, [corners.data]);
@@ -46,9 +47,10 @@ function Inner() {
   }, [full, photoUrl]);
 
   async function save(publish: boolean) {
-    if (!full || !cards.length || !corner) { setMsg({ ok: false, t: 'צריך תמונה, מתכון מסודר ופינה' }); return; }
+    const targets = fixed ?? (corner ? [corner] : []);                      // לאן שומרים
+    if (!full || !cards.length || !targets.length) { setMsg({ ok: false, t: 'צריך תמונה, מתכון מסודר ופינה' }); return; }
     setBusy('שומר…'); setMsg(null);
-    try { const t = await saveCards(cards, { title: full.title, corner, body: asText(full), publish, admin: role === 'admin' }); setMsg({ ok: true, t }); }
+    try { let t = ''; for (const c of targets) t = await saveCards(cards, { title: full.title, corner: c, body: asText(full), publish, admin: role === 'admin' }); setMsg({ ok: true, t }); } // לכל פינה
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     setBusy(null);
   }
@@ -56,8 +58,8 @@ function Inner() {
 
   return (
     <>
-      <TopBar title="🍲 מתכון חדש" />
-      <main className="page">
+      {!fixed && <TopBar title="🍲 מתכון חדש" />}
+      <main className={fixed ? undefined : 'page'}>
         <p className="note">מעלים תמונה של המנה ומדביקים את המתכון (או מצלמים אותו). ה-AI מסדר אותו בתבנית של המתכונים, ואפשר לתקן כל מילה לפני שמפרסמים.</p>
         <label className="btn wide">{photo ? '📷 להחליף את תמונת המנה' : '📷 תמונת המנה'}
           <input className="sr-only" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>
@@ -81,11 +83,11 @@ function Inner() {
           {!!cards.length && <>
             {!fit && <p className="err" role="alert">המתכון ארוך מדי לשני סטטוסים. מקצרים קצת את הניסוח</p>}
             <CardPreview cards={cards} />
-            <label className="field">לאיזו פינה?
+            {!fixed && <label className="field">לאיזו פינה?
               <select value={corner} onChange={(e) => setCorner(e.target.value)}>
                 <option value="">בוחרים פינה…</option>
                 {recipeCorners.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.icon ?? ''} {c.title}</option>)}
-              </select></label>
+              </select></label>}
             <div className="two">
               <button className="btn" disabled={!!busy} onClick={() => save(true)}>{role === 'admin' ? '⬆️ לפרסם בקהילה' : '📨 לשלוח לנחמי'}</button>
               {role === 'admin' && <button className="btn ghost" disabled={!!busy} onClick={() => save(false)}>📚 לשמור בספרייה</button>}

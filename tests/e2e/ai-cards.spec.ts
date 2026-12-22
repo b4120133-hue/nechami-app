@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
 const CORNERS = [{ id: id(1), title: 'מתכונים', icon: '🍲', sort: 1, parent_id: null, is_public: true, keywords: [] }, { id: id(2), title: 'מתכונים של נחמי', icon: '💜', sort: 2, parent_id: id(1), is_public: true, keywords: [] },
-  { id: id(3), title: 'מחמאות מהקהילה', icon: '💌', sort: 3, parent_id: null, is_public: true, keywords: [] }];
+  { id: id(3), title: 'מחמאות מהקהילה', icon: '💌', sort: 3, parent_id: null, is_public: true, keywords: [] }, { id: id(4), title: 'חידות', icon: '🧩', sort: 4, parent_id: null, is_public: true, keywords: [] }];
 
 async function asStaff(page: Page, ai: object) {                           // מחוברים כצוות; ה-AI עונה תשובה קבועה
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url'), uid = id(99);
@@ -63,4 +63,19 @@ test('מחמאה כמו בוואטסאפ: ה-AI חותך את הצילום, ול
   await expect(page.getByRole('dialog', { name: 'הכרטיס בגודל מלא' })).toBeVisible();
   await page.getByRole('button', { name: '✕ לסגור' }).click();
   await expect(page.getByRole('dialog', { name: 'הכרטיס בגודל מלא' })).toHaveCount(0);
+});
+
+test('להעלות: בוחרים פינה → נפתחת התבנית שלה (חידה, מתכון), ואין יותר פריטים נפרדים בתפריט', async ({ page }) => { // איחוד 22.12
+  await asStaff(page, {});
+  await page.goto('./#/admin/upload');
+  const corner = page.getByLabel('לאיזו פינה?');
+  await corner.selectOption({ label: '🧩 חידות' });                                   // פינה עם תבנית מאושרת
+  await expect(page.getByLabel('איך להעלות?')).toHaveValue('rid');                     // התבנית נבחרה לבד
+  await page.getByLabel(/נוסח החידה/).fill('מה עולה ולא יורד?');                       // ממלאים
+  await expect(page.locator('canvas, img').first()).toBeVisible({ timeout: 15000 });   // הכרטיס המוכן
+  await corner.selectOption({ label: '— 💜 מתכונים של נחמי' });                       // פינת מתכונים
+  await expect(page.getByLabel('איך להעלות?')).toHaveValue('recipe');
+  await expect(page.getByText('✨ לסדר בתבנית')).toBeVisible();                        // טופס המתכון בתוך "להעלות"
+  await page.getByLabel('איך להעלות?').selectOption('file');                           // ואפשר גם קובץ רגיל
+  await expect(page.getByText('לפרסם בקהילה')).toBeVisible();
 });
