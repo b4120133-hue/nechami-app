@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { safeUrl, viaNechami } from '../lib/url';
 import { isWhatsapp } from '../lib/coupon';                       // קישור לוואטסאפ של העסק
+import { MediaView } from './MediaView';                         // כרטיס קופון בתבנית – התמונה המלאה
 import { thumbUrl } from '../lib/media';                          // הלוגו                  // רק כתובות אינטרנט רגילות, ועם סימון "הגיעו מנחמי"
 import type { Item } from '../lib/types';
 
@@ -19,9 +20,11 @@ export function Coupon({ item, card = false }: { item: Item; card?: boolean }) {
     if (navigator.share) { try { await navigator.share({ text: msg }); } catch { /* ביטלה */ } return; }
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   }
-  const logo = thumbUrl(item), wa = isWhatsapp(item.url);           // לוגו; וואטסאפ או אתר
+  const full = card && item.kind === 'image' && !!item.storage_path;   // קופון שהוא כרטיס בתבנית (תמונה) – ברשימה מציגים את הכרטיס כולו
+  const logo = full ? null : thumbUrl(item), wa = isWhatsapp(item.url);           // לוגו; וואטסאפ או אתר
   return (
     <article className="coupon">
+      {full && <MediaView item={item} small />}                       {/* הכרטיס המלא (במסך הקופון עצמו הוא כבר מוצג למעלה) */}
       {logo && <img src={logo} alt={`הלוגו של ${store}`} className="coupon-logo" loading="lazy" />} {/* הלוגו של העסק */}
       {card ? <Link to={`/i/${item.id}`} className="coupon-title">{store}</Link> : <b className="coupon-title">{store}</b>}
       {item.coupon_deal && <p className="coupon-deal">{item.coupon_deal}</p>}

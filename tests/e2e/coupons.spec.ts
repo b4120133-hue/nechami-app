@@ -128,3 +128,16 @@ test('קופון עם וואטסאפ: כפתור לצ׳אט עם הודעה שה
   const href = await page.getByRole('link', { name: 'לוואטסאפ של עסק' }).getAttribute('href');
   expect(new URL(href!).searchParams.get('text')).toBe('היי, הגעתי דרך נחמי ברוינר (קוד: W5)');
 });
+
+test('קופון בתבנית (תמונה): בפינה רואים את הכרטיס המלא, ועדיין אפשר להעתיק את הקוד', async ({ page }) => { // בקשה 22.12
+  const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };   // הדפדפן מרשה
+  const card = item(81, 'חנות בכרטיס – 10% הנחה (תבנית)', 4, { kind: 'image', storage_path: 'u/card.jpg', thumb_path: 'card-th.jpg', coupon_code: 'CARD10', coupon_store: 'חנות בכרטיס', coupon_deal: '10% הנחה' }); // קופון עם כרטיס
+  await mock(page, [card, COUPON]);                                 // ועוד קופון רגיל, בלי תמונה
+  await page.route('**/storage/v1/object/sign/**', (r) => r.request().method() === 'POST'   // הקישור החתום לכרטיס
+    ? r.fulfill({ json: { signedURL: '/object/sign/media/u/card.jpg?token=t' }, headers: CORS }) : r.fulfill({ contentType: 'image/jpeg', headers: CORS, body: 'x' }));
+  await page.goto(`./#/c/${id(4)}`);
+  await expect(page.locator('.coupon', { hasText: 'CARD10' }).getByRole('img', { name: 'חנות בכרטיס – 10% הנחה (תבנית)' })).toBeAttached(); // הכרטיס המלא בתוך הקופון
+  await expect(page.getByRole('button', { name: 'להעתיק את הקוד CARD10' })).toBeVisible(); // והקוד עדיין להעתקה
+  await expect(page.getByRole('img', { name: 'הלוגו של חנות בכרטיס' })).toHaveCount(0); // בלי לוגו קטן כפול
+  await expect(page.getByRole('button', { name: 'להעתיק את הקוד NEHAMI10' })).toBeVisible(); // הקופון הרגיל – כמו קודם
+});
