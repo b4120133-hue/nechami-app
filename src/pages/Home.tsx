@@ -14,6 +14,7 @@ import { CornerIcon } from '../components/CornerIcon';           // אייקון
 import { VideoOfDay } from '../components/VideoOfDay';           // "🎬 סרטון היום"
 import { isNew } from '../lib/media';                            // האם פריט חדש (מאז הביקור הקודם)
 import { previousVisit } from '../lib/visits';                   // מתי היה הביקור הקודם
+import { PRAYER_LINK } from '../components/PrayerPopup';         // הקישור לטופס השמות
 
 import { groupCorners } from '../lib/groups';                    // איזו פינה ליד איזו
 
@@ -69,6 +70,11 @@ export default function Home() {
           <>
             {canCrm && name === 'נחמי' && !asPublic && <Suspense fallback={null}><MissingClients /></Suspense>} {/* העברת הלקוחות, פעם אחת: רק בחשבון של נחמי (השם במסך הצוות), לא אצל שאר הצוות ולא אצל הקהל */}
             {role === 'admin' && !asPublic && <Link to="/admin/today" className="btn wide" style={{ marginTop: 14 }}>☀️ היום שלי</Link>} {/* נחמי: מה מחכה לי */}
+            <Link to={PRAYER_LINK} className="prayer-card">        {/* שמות לתפילה – בולט, בראש הבית */}
+              <span className="prayer-card-ico" aria-hidden>🙏</span>
+              <span><b>שמות לתפילה</b><small>נחמי מתפללת בקברי צדיקים על השמות שלכן</small></span>
+              <span aria-hidden>←</span>
+            </Link>
             <InstallButton />                                     {/* התקנה כאפליקציה – לכל מי שנכנס */}
             <nav className="corners home" aria-label="פינות">
               {groupCorners(top).map((g, n) => (                  // קבוצה = כותרת קטנה ומתחתיה הפינות שקשורות זו לזו

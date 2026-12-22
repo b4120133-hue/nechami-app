@@ -20,10 +20,11 @@ const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];                                
 export const test = base.extend<{ guard: Guard }>({                                        // מרחיבים את test עם השומר
   guard: [async ({ page }, use) => {                                                       // רץ אוטומטית בכל בדיקה
     const g: Guard = { blocked: [], consoleErrors: [], failed: [], tracked: [] };          // רשימות ריקות בהתחלה
+    await page.addInitScript(() => { try { if (!localStorage.getItem('nm2:prayer-pop')) localStorage.setItem('nm2:prayer-pop', 'sent'); } catch { /* */ } }); // חלון "שמות לתפילה" כבוי (יש לו בדיקה משלו)
     await page.route(`${SUPABASE_URL}/**`, (route) => {                                    // כל בקשה ל-Supabase עוברת כאן
       const r = route.request();                                                           // הבקשה עצמה
       const url = r.url();                                                                 // הכתובת שלה
-      const sign = url.includes('/storage/v1/object/sign/');                               // בקשת קישור חתום לקובץ – קריאה בלבד, למרות שזה POST
+      const sign = url.includes('/storage/v1/object/sign/') || url.includes('/rpc/raffle_info'); // קישור חתום לקובץ / "יש הגרלה פתוחה?" – קריאה בלבד, למרות שזה POST
       const write = !READ_METHODS.includes(r.method()) && !sign;                           // האם היא כותבת?
       const risky = url.includes('/auth/v1/') || url.includes('/functions/v1/');           // כניסה / פונקציות שרת (staff-link)
       if (url.includes('/functions/v1/transcribe') && (r.method() === 'OPTIONS' || /"ping"/.test(r.postData() ?? ''))) // הסטודיו שואל "יש תמלול בענן?" – רק בדיקה

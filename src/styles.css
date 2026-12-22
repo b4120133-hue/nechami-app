@@ -266,7 +266,6 @@ label.choice input { width: 22px; height: 22px; }
 .load-failed { display: grid; gap: 10px; justify-items: center; text-align: center; margin: 24px 0; } /* "לא הצלחנו לטעון" + כפתור */
 .note small { display: block; margin-top: 4px; font-size: 14px; }           /* שורה שנייה במצב ריק */
 /* ----- פס "יש גרסה חדשה" (מופיע רק כשעלתה גרסה בזמן שהאפליקציה פתוחה) ----- */
-.update-bar { position: fixed; inset-inline: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 50; min-height: var(--tap); border: 0; border-radius: 999px; background: var(--gold); color: var(--deep); font: inherit; font-weight: 800; box-shadow: 0 6px 20px #0006; } /* כפתור רחב בתחתית */
 
 /* ----- ספרייה לפי תיקיות (פינות) ----- */
 .folders { margin-bottom: 14px; }                                 /* רווח לפני רשימת הפריטים */
@@ -351,3 +350,13 @@ p.since { margin: 0 0 12px; }
 .card-full img { max-width: 100%; max-height: calc(100dvh - 90px); object-fit: contain; align-self: center; border-radius: 10px; }
 .card-full-bar { display: flex; gap: 10px; padding: 10px 0 calc(6px + env(safe-area-inset-bottom)); }
 .see { display: grid; gap: 8px; } .see .viewer, .see img, .see video { max-height: 70dvh; width: 100%; object-fit: contain; } /* צפייה בתוך חלון האפשרויות */
+
+.prayer-card { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 16px; border-radius: 20px; background: linear-gradient(135deg, var(--gold), var(--gold-soft)); color: var(--deep); text-decoration: none; box-shadow: 0 6px 20px #0005; } /* שמות לתפילה – כרטיס זהב בולט בבית */
+.prayer-card b { display: block; font-size: 22px; } /* הכותרת */
+.prayer-card small { display: block; font-size: 15px; font-weight: 600; } /* שורת ההסבר */
+.prayer-card > span:last-child { margin-inline-start: auto; font-size: 22px; font-weight: 800; } /* החץ */
+.prayer-card-ico { font-size: 38px; } /* הידיים */
+.prayer-pop { text-align: center; } /* חלון השמות – ממורכז */
+.prayer-ico { font-size: 56px; margin: 0; } /* הידיים בגדול */
+.prayer-h { color: var(--gold-soft); font-size: 28px; margin: 4px 0 10px; } /* כותרת גדולה */
+.prayer-sub { font-size: 17px; line-height: 1.6; } /* ההסבר */

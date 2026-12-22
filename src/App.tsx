@@ -68,6 +68,8 @@ function WarmUp() {
 
 const BackupNudge = lazy(() => import('./components/BackupNudge')); // נטען רק לצוות
 const ProNudge = lazy(() => import('./components/ProNudge'));      // ליודי: "נא לשדרג ל-Pro"
+const PrayerPopup = lazy(() => import('./components/PrayerPopup')); // בכניסה: "שמות לתפילה בקברי צדיקים"
+const RafflePopup = lazy(() => import('./components/RafflePopup')); // לקהל: "יש הגרלה – תשתפי ותקבלי כרטיסים"
 function Nudge() { const { role } = useAuth(); return role === 'admin' ? <Suspense fallback={null}><ProNudge /><BackupNudge /></Suspense> : null; }
 
 export default function App() {
@@ -76,6 +78,8 @@ export default function App() {
       <HashRouter>
         <LinkNotice />
         <Nudge />                                                {/* ליודי: "צריך לגבות" */}
+        <Suspense fallback={null}><PrayerPopup /></Suspense>      {/* בכניסה: שמות לתפילה */}
+        <Suspense fallback={null}><RafflePopup /></Suspense>      {/* לקהל: חלון הגרלה בכניסה הראשונה */}
         <WarmUp />
         <LoadBoundary>                                            {/* אם טעינת מסך נכשלה – הודעה ברורה במקום מסך ריק */}
         <Suspense fallback={<p className="note">טוען…</p>}>       {/* מה מוצג בשבריר השנייה של הטעינה */}

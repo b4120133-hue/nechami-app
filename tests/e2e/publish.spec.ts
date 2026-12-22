@@ -29,7 +29,7 @@ test.describe('מסך "פרסום בקהילה"', () => {
     await openApp(page, '/publish');                                           // המסך
     for (const g of GROUPS) await expect(page.getByRole('heading', { name: g.title, level: 2 })).toBeVisible(); // כל קבוצה
     const all = GROUPS.flatMap((g) => g.items);                                // כל הטפסים
-    expect(all.map((i) => i.kind).sort()).toEqual(Object.keys(FORMS).sort());  // כל סוג טופס מופיע בדיוק פעם אחת
+    expect(all.map((i) => i.kind).sort()).toEqual(Object.keys(FORMS).filter((k) => k !== 'prayer_names').sort()); // כל סוג טופס מופיע בדיוק פעם אחת (שמות לתפילה – בבית, לא כאן)
     await expect(page.locator('a.choice')).toHaveCount(all.length);           // אותה כמות כפתורים
     for (const it of all) await expect(page.getByRole('link', { name: new RegExp(it.label) })).toHaveAttribute('href', `#/publish/${it.kind}`); // כל כפתור לטופס שלו
     await expect(page.getByRole('link', { name: '050-4120123' })).toHaveAttribute('href', 'tel:0504120123'); // טלפון לדחוף
@@ -210,4 +210,17 @@ test.describe('טפסים: שם וטלפון', () => {
     await expect(alertBox(page)).toBeVisible();                                // מופיעה הודעה
     expect(guard.blocked, 'לא אמור להיות ניסיון העלאה/שליחה').toEqual([]);    // הדפדפן היה צריך לעצור לפני הרשת
   });
+});
+
+test('שמות לתפילה: חלון קופץ בכניסה + כרטיס בולט בבית, ולא בתוך "פרסום"', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nm2:prayer-pop', '1'));   // כאילו נסגר לפני הרבה זמן → מגיע להציג
+  await page.goto('#/');
+  const pop = page.getByRole('dialog', { name: 'שמות לתפילה' });                  // החלון
+  await expect(pop).toContainText('קברי צדיקים');
+  await pop.getByRole('button', { name: 'לא עכשיו' }).click();
+  await expect(pop).toHaveCount(0);                                              // נסגר
+  await page.getByRole('link', { name: /שמות לתפילה/ }).first().click();        // הכרטיס בבית
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('שמות לתפילה');
+  await page.goto('#/publish');                                                  // מסך הפרסום
+  await expect(page.getByRole('link', { name: /שמות לתפילה/ })).toHaveCount(0);  // כבר לא שם
 });

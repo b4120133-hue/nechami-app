@@ -53,6 +53,23 @@ test('פינת "הגרלות": כניסה להגרלה כשהיא פתוחה, ו
   await expect(page.getByRole('button', { name: 'להירשם להגרלה' })).toBeVisible();
 });
 
+test('חלון הגרלה בכניסה הראשונה: מופיע פעם אחת, ומוביל להרשמה', async ({ page }) => {
+  await fake(page, INFO);                                         // הגרלה פתוחה
+  await page.goto('#/');
+  const pop = page.getByRole('dialog', { name: /הגרלה של הקהילה/ }); // החלון
+  await expect(pop).toContainText('עוד 10 כרטיסים');               // ההסבר על השיתוף
+  await pop.getByRole('button', { name: 'להשתתף בהגרלה ←' }).click();
+  await expect(page.getByRole('button', { name: 'להירשם להגרלה' })).toBeVisible(); // הגיעה להרשמה
+  await page.goto('#/'); await page.waitForTimeout(3000);         // חוזרת לבית
+  await expect(page.getByRole('dialog', { name: /הגרלה/ })).toHaveCount(0); // לא קופץ שוב
+});
+
+test('חלון הגרלה: לא מופיע כשההגרלה סגורה', async ({ page }) => {
+  await fake(page, { ...INFO, open: false });
+  await page.goto('#/'); await page.waitForTimeout(3000);
+  await expect(page.getByRole('dialog', { name: /הגרלה/ })).toHaveCount(0);
+});
+
 // ---------- תזכורת גיבוי ליודי ----------
 import { REST } from './fixtures';
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');

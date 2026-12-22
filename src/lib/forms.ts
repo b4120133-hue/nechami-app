@@ -150,7 +150,6 @@ export const GROUPS: { title: string; items: { kind: RequestKind; label: string;
     { kind: 'found', label: 'מצאתי משהו', hint: 'השבת אבידה' },
     { kind: 'shabbat_kit', label: 'ערכה לשבת', hint: 'מטבח החסד' },
     { kind: 'volunteer', label: 'התנדבות', hint: 'למטבח החסד' }] },
-  { title: 'תפילה', items: [{ kind: 'prayer_names', label: 'שמות לתפילה', hint: 'נחמי תתפלל על השמות במקומות קדושים' }] },
 ];
 
 export const KIND_LABEL: Record<RequestKind, string> =                       // שם קצר לכל סוג (לתיבת הבקשות)

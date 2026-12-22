@@ -26,14 +26,14 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {      // רק בגר�
   sw.addEventListener('controllerchange', () => {                // SW חדש השתלט (עלתה גרסה חדשה)
     if (!hadOld) return;                                         // התקנה ראשונה – אין מה לרענן
     const ch = new MessageChannel();                             // שואלים את ה-SW החדש עם איזה קובץ קוד הוא עובד
-    ch.port1.onmessage = (e) => { if (e.data && !mine.endsWith(e.data)) showUpdate(); }; // שונה מהדף – יש מה לרענן
+    ch.port1.onmessage = (e) => { if (e.data && !mine.endsWith(e.data)) autoUpdate(); }; // שונה מהדף – מתעדכנים לבד
     sw.controller?.postMessage('entry', [ch.port2]);             // השאלה
   });
   addEventListener('load', () => {                               // אחרי שהדף נטען (לא מתחרה בטעינה)
     sw.register(`${import.meta.env.BASE_URL}sw.js`).then((reg) => { // מפעיל עבודה מהירה/בלי רשת
       let last = Date.now();                                     // מתי בדקנו עדכון לאחרונה
       document.addEventListener('visibilitychange', () => {      // חזרו לאפליקציה שהייתה פתוחה ברקע (מסך הבית)
-        if (document.visibilityState === 'visible' && Date.now() - last > 30 * 60_000) { // ועברה חצי שעה
+        if (document.visibilityState === 'visible' && Date.now() - last > 5 * 60_000) { // ועברו 5 דקות
           last = Date.now(); reg.update().catch(() => {});       // בודקים בשקט אם יש גרסה חדשה
         }
       });
@@ -41,11 +41,17 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {      // רק בגר�
   });
 }
 
-function showUpdate() {                                          // פס עדין למטה: "יש גרסה חדשה" (לחיצה = רענון). בלי לחיצה – מתעדכן בפתיחה הבאה
-  if (document.getElementById('nm-update')) return;              // כבר מוצג
-  const b = document.createElement('button');                    // כפתור אחד
-  b.id = 'nm-update'; b.className = 'update-bar';                // העיצוב ב-styles.css
-  b.textContent = 'יש גרסה חדשה · לחצו לרענון';                  // הטקסט
-  b.onclick = () => location.reload();                           // רענון = הגרסה החדשה
-  document.body.appendChild(b);                                  // מציגים
+function busy(): boolean {                                       // באמצע משהו? (מקלידה בטופס / סרטון מתנגן)
+  const a = document.activeElement;                              // איפה הפוקוס
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true; // מקלידה – לא מרעננים לה מתחת לידיים
+  return [...document.querySelectorAll('video,audio')].some((m) => !(m as HTMLMediaElement).paused); // סרטון/שמע מתנגן
+}
+
+function autoUpdate() {                                          // יש גרסה חדשה → מתעדכנים לבד, בלי לבקש לחיצה
+  const now = () => { if (!busy()) { location.reload(); return true; } return false; }; // לא באמצע משהו → רענון שקט
+  if (document.visibilityState === 'visible' && now()) return;   // על המסך ופנויה → עכשיו
+  document.addEventListener('visibilitychange', () => {          // אחרת: כשהיא יוצאת לרגע וחוזרת
+    if (document.visibilityState === 'visible') now();           // רענון כשחוזרים (נראה כמו פתיחה רגילה)
+  });
+  const t = setInterval(() => { if (document.visibilityState === 'visible' && now()) clearInterval(t); }, 20_000); // או כשסיימה להקליד / הסרטון נגמר
 }

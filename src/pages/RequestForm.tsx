@@ -7,6 +7,7 @@ import { sendRequest } from '../lib/api';                                 // ש�
 import { shrinkImage } from '../lib/image';                               // הקטנת תמונה
 import { inApp, rememberAfterInstall } from '../lib/install';            // רק מתוך האפליקציה
 import { InstallButton } from '../components/InstallButton';             // כפתור ההורדה
+import { prayerSent } from '../components/PrayerPopup';                 // שלחה שמות → החלון לא קופץ יותר
 
 export default function RequestForm() {
   const { kind = '' } = useParams();                                      // איזה טופס
@@ -51,6 +52,7 @@ export default function RequestForm() {
       const data: Values = { ...v };                                      // שאר השדות
       if (price) data.total = price.total;                                // שומרים גם את המחיר שהוצג
       await sendRequest({ kind: def.kind, name: String(f.get('name') ?? ''), phone: String(f.get('phone') ?? ''), data, photo: photo?.blob });
+      if (def.kind === 'prayer_names') prayerSent();                      // שמות לתפילה נשלחו → בלי חלון קופץ
       setSent(true); scrollTo(0, 0);                                      // הצליח → הודעת תודה למעלה
     } catch (x) { setErr((x as Error).message); }
     finally { setBusy(false); }
