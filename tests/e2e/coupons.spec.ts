@@ -45,7 +45,7 @@ test('פינת הקופונים: כולם באותו סדר, מי שנגמר ק�
   await expect(first.getByRole('link', { name: 'לחנות: חנות לדוגמה' })).toHaveAttribute('href', 'https://example.com/?utm_source=nechami&utm_medium=community-app&utm_campaign=coupon&utm_content=NEHAMI10'); // החנות רואה שהגיעו מנחמי
 });
 
-test('נחמית: בפנים יש טיפים ומתכונים; ומתכונים מציגה גם את פינות-המשנה', async ({ page }) => {
+test('נחמית: בפנים יש טיפים ומתכונים; ומתכונים מציגה את פינות-המשנה בלי לשכפל את התוכן שלהן', async ({ page }) => {
   await mock(page);
   await page.goto(`./#/c/${id(3)}`);
   const tiles = page.getByRole('navigation', { name: 'פינות-משנה' });
@@ -54,7 +54,8 @@ test('נחמית: בפנים יש טיפים ומתכונים; ומתכונים 
   await expect(page.locator('a.card')).toHaveText(/מתכון לדוגמה/);
   await page.goto(`./#/c/${id(1)}`);                              // הפינה הראשית
   await expect(tiles.getByRole('link')).toHaveText([/מתכונים של נחמית/, /מתכונים של נחמי/]);
-  await expect(page.locator('a.card')).toHaveText(/מתכון לדוגמה/);
+  await expect(page.locator('a.card')).toHaveCount(0);            // מה שבתיקיות לא מוכפל בפינה הראשית
+  await expect(page.getByText('עוד אין כאן תכנים')).toHaveCount(0); // ואין הודעת 'ריק' כשיש תיקיות
 });
 
 test('העלאה: בפינת קופונים מופיע שדה קוד, והוא נשמר', async ({ page }) => {

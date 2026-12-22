@@ -50,7 +50,7 @@ export async function getCoupons(): Promise<Item[]> {                        // 
   return (data ?? []) as Item[];
 }
 
-export async function getCornerItems(cornerIds: string[], page = 0, size = 24): Promise<Item[]> { // פריטים של פינה (ופינות-המשנה שלה), בעמודים
+export async function getCornerItems(cornerIds: string[], page = 0, size = 24): Promise<Item[]> { // פריטים של הפינות שנשלחו, בעמודים
   const from = page * size;                                                // מאיזה פריט להתחיל
   if (anon()) return getJson<Item[]>(restUrl('items', {                    // קהל: קריאה ישירה
     select: ITEM_FIELDS, corner_id: `in.(${cornerIds.join(',')})`, status: 'eq.published', // הפינה הזו, רק מפורסמים (ובתוקף – לפי המסד)

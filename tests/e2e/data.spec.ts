@@ -32,9 +32,11 @@ test.describe('פריטים שפג תוקפם ופרטיות', () => {
     for (const c of corners) {                                                 // כל פינה (גם פינות-משנה)
       await openApp(page, `/c/${c.id}`);                                       // פותחים
       await expect(page.getByRole('heading', { level: 1 })).toContainText(c.title); // נטענה
-      const expectedHere = published.filter((p) => [c.id, ...corners.filter((x) => x.parent_id === c.id).map((x) => x.id)].includes(p.corner_id)).length; // כמה צפויים כאן
+      const expectedHere = published.filter((p) => p.corner_id === c.id).length; // כמה צפויים כאן (רק של הפינה עצמה)
+      const hasSubs = corners.some((x) => x.parent_id === c.id) || c.title === 'נחמית'; // יש בה תיקיות → אין הודעת 'ריק'
       const cards = page.locator('.grid a.card, a.coupon-title');                              // הכרטיסים
       if (expectedHere === 0) {                                                // פינה ריקה:
+        if (hasSubs) { await expect(page.getByRole('navigation', { name: 'פינות-משנה' })).toBeVisible(); await expect(cards).toHaveCount(0); continue; } // רק התיקיות
         await expect(/הגרל/.test(c.title) ? page.getByRole('region', { name: 'ההגרלה' }) : page.getByText('עוד אין כאן תכנים. בקרוב')).toBeVisible(); // הודעת "ריק" (בהגרלות: הכניסה להגרלה)
         continue;                                                              // לפינה הבאה
       }
