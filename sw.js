@@ -5,9 +5,9 @@
 //   כל בנייה כותבת כאן (vite.config.ts) את רשימת הקבצים שלה ו-VERSION חדש → הקובץ משתנה → הדפדפן מזהה גרסה חדשה בפתיחה הבאה,
 //   מוריד אותה ברקע למגירה חדשה, ובפתיחה שאחריה היא זו שנפתחת. אם האפליקציה פתוחה – מופיע פס עדין "יש גרסה חדשה".
 // למה אין מסך לבן: index.html והקבצים שהוא מפנה אליהם יושבים תמיד באותה מגירה (של אותה גרסה), ונבדק שהם מתאימים זה לזה.
-const VERSION = '29c604c9dfda';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
-const ENTRY = "assets/main-CJCg-qFL.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
-const PRECACHE = ["assets/main-CJCg-qFL.js","assets/main-D3W9Oz13.css","assets/rolldown-runtime-BLXQ4ufn.js","assets/supabase-CdrCNEIB.js","assets/config-B_1-W8so.js","assets/Advertise-Dtx0ArOL.js","assets/forms-D6bP_0Uh.js","assets/CornerPage-CCbJlYEi.js","assets/Coupon-LE1_idpp.js","assets/coupon-BVYJzP25.js","assets/MediaView-DW7NP086.js","assets/storage-o8WZe-4u.js","assets/ItemPage-CcRYmju7.js","assets/likes-BLZgAmy_.js","assets/LegacyCorner-BdQnCyXX.js","assets/Liked-BarpL54w.js","assets/New-D-A_-vZ5.js","assets/RequestForm-B-GxEimv.js","logo.png","icon-192.png","manifest.webmanifest"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
+const VERSION = 'a8cef3d5648c';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
+const ENTRY = "assets/main-DsASfhmW.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
+const PRECACHE = ["assets/main-DsASfhmW.js","assets/main-D3W9Oz13.css","assets/rolldown-runtime-BLXQ4ufn.js","assets/supabase-CdrCNEIB.js","assets/config-B_1-W8so.js","assets/Advertise-CL2AgtSV.js","assets/forms-D6bP_0Uh.js","assets/CornerPage-CTditcl_.js","assets/Coupon-DrFkabmM.js","assets/coupon-BVYJzP25.js","assets/MediaView-BCbRgEDL.js","assets/storage-o8WZe-4u.js","assets/ItemPage-BVQ9Msck.js","assets/likes-CmpwPkww.js","assets/LegacyCorner-DJA-uYZM.js","assets/Liked-F5zjNzU7.js","assets/New-DBR2ykV6.js","assets/RequestForm-Cgdi0kiD.js","logo.png","icon-192.png","manifest.webmanifest"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
 const SHELL = `shell-${VERSION}`;                             // המגירה של הגרסה הזו
 const THUMBS = 'thumbs-v1';                                   // מגירה לתמונות ממוזערות (משותפת לכל הגרסאות)
 const MAX_THUMBS = 150;                                       // כמה תמונות שומרים לכל היותר (שלא יתמלא הטלפון)
