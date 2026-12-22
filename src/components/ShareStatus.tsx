@@ -5,7 +5,8 @@ import { useState } from 'react';                                          // כ
 import { downloadFromDrive } from '../lib/drive';                          // הורדה מהדרייב (פריט ישן)
 import { downloadMedia } from '../lib/storage';                            // הורדה מהאחסון שלנו
 import { markShared } from '../lib/shared';                                 // "שותף היום"
-import type { Item } from '../lib/types';                                  // תיאור פריט
+import type { Item } from '../lib/types';                       // תיאור פריט
+import { shownTitle } from '../lib/media';                                // השם בלי הסימון הפנימי
 
 export function ShareStatus({ item, onShared }: { item: Item; onShared?: () => void }) {
   const [file, setFile] = useState<File | null>(null);                     // הקובץ המוכן לשיתוף
@@ -19,7 +20,7 @@ export function ShareStatus({ item, onShared }: { item: Item; onShared?: () => v
       const blob = item.storage_path ? await downloadMedia(item.storage_path, setPct) // מהאחסון שלנו, עם אחוזים
         : await downloadFromDrive(item.drive_file_id!, setPct);            // פריט ישן: מהדרייב
       const ext = item.kind === 'video' ? 'mp4' : (blob.type.split('/')[1] || 'jpg'); // סיומת לקובץ
-      setFile(new File([blob], `${item.title}.${ext}`.replace(/[\\/:*?"<>|]/g, ''), { type: blob.type })); // קובץ עם שם יפה
+      setFile(new File([blob], `${shownTitle(item.title)}.${ext}`.replace(/[\\/:*?"<>|]/g, ''), { type: blob.type })); // קובץ עם שם יפה
     } catch (e) { setErr((e as Error).message); }
     finally { setPct(null); }
   }

@@ -4,12 +4,12 @@ import { Link } from 'react-router-dom';
 import { safeUrl, viaNechami } from '../lib/url';
 import { isWhatsapp } from '../lib/coupon';                       // קישור לוואטסאפ של העסק
 import { MediaView } from './MediaView';                         // כרטיס קופון בתבנית – התמונה המלאה
-import { thumbUrl } from '../lib/media';                          // הלוגו                  // רק כתובות אינטרנט רגילות, ועם סימון "הגיעו מנחמי"
+import { shownTitle, thumbUrl } from '../lib/media';                          // הלוגו                  // רק כתובות אינטרנט רגילות, ועם סימון "הגיעו מנחמי"
 import type { Item } from '../lib/types';
 
 export function Coupon({ item, card = false }: { item: Item; card?: boolean }) { // card = ברשימה (השם פותח את מסך הקופון)
   const [state, setState] = useState<'ok' | 'no' | null>(null);
-  const shop = safeUrl(item.url) && viaNechami(item.url!, item.coupon_code), store = item.coupon_store || item.title; // אין חנות נפרדת → השם כולו
+  const shop = safeUrl(item.url) && viaNechami(item.url!, item.coupon_code), store = item.coupon_store || shownTitle(item.title); // אין חנות נפרדת → השם כולו
   async function copy() {                                          // העתקה; דפדפן שלא מרשה → מסבירים איך
     try { await navigator.clipboard.writeText(item.coupon_code!); setState('ok'); } catch { setState('no'); }
     setTimeout(() => setState(null), 4000);

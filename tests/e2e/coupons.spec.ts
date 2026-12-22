@@ -136,7 +136,7 @@ test('קופון בתבנית (תמונה): בפינה רואים את הכרט�
   await page.route('**/storage/v1/object/sign/**', (r) => r.request().method() === 'POST'   // הקישור החתום לכרטיס
     ? r.fulfill({ json: { signedURL: '/object/sign/media/u/card.jpg?token=t' }, headers: CORS }) : r.fulfill({ contentType: 'image/jpeg', headers: CORS, body: 'x' }));
   await page.goto(`./#/c/${id(4)}`);
-  await expect(page.locator('.coupon', { hasText: 'CARD10' }).getByRole('img', { name: 'חנות בכרטיס – 10% הנחה (תבנית)' })).toBeAttached(); // הכרטיס המלא בתוך הקופון
+  await expect(page.locator('.coupon', { hasText: 'CARD10' }).getByRole('img', { name: 'חנות בכרטיס – 10% הנחה' })).toBeAttached(); // הכרטיס המלא בתוך הקופון
   await expect(page.getByRole('button', { name: 'להעתיק את הקוד CARD10' })).toBeVisible(); // והקוד עדיין להעתקה
   await expect(page.getByRole('img', { name: 'הלוגו של חנות בכרטיס' })).toHaveCount(0); // בלי לוגו קטן כפול
   await expect(page.getByRole('button', { name: 'להעתיק את הקוד NEHAMI10' })).toBeVisible(); // הקופון הרגיל – כמו קודם

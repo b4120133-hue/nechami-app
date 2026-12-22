@@ -11,6 +11,7 @@ import { LikeButton } from '../components/LikeButton';         // ❤️ אהב�
 
 import { useAuth } from '../lib/auth';                          // נחמי?
 import type { Item } from '../lib/types';                       // תיאור פריט
+import { shownTitle } from '../lib/media';                     // השם בלי הסימון הפנימי
 
 const ItemAdmin = lazy(() => import('../components/ItemAdmin')); // כפתורי הניהול – הקהל לא מוריד אותם
 
@@ -31,15 +32,15 @@ export default function ItemPage() {
   const shareUrl = location.href;                               // הכתובת של המסך הזה
   const share = async () => {                                   // שיתוף
     if (navigator.share) {                                      // בטלפון: תפריט השיתוף של המכשיר
-      try { await navigator.share({ title: item.title, url: shareUrl }); } catch { /* ביטלו – בסדר */ }
+      try { await navigator.share({ title: shownTitle(item.title), url: shareUrl }); } catch { /* ביטלו – בסדר */ }
     } else {                                                    // במחשב: וואטסאפ ווב
-      open(`https://wa.me/?text=${encodeURIComponent(item.title + ' ' + shareUrl)}`, '_blank');
+      open(`https://wa.me/?text=${encodeURIComponent(shownTitle(item.title) + ' ' + shareUrl)}`, '_blank');
     }
   };
 
   return (
     <>
-      <TopBar title={item.title} />                             {/* כותרת הפריט */}
+      <TopBar title={shownTitle(item.title)} />                             {/* כותרת הפריט */}
       <main className="page" style={{ paddingTop: 14 }}>
         <MediaView item={item} />                                 {/* הקובץ עצמו: מהאחסון שלנו, או מהדרייב לפריט ישן */}
         {item.body && <div className="body-text" style={{ marginTop: 14 }}>{item.body}</div>} {/* טקסט / מתכון */}

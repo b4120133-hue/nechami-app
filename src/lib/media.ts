@@ -3,6 +3,8 @@ import type { Item } from './types';                                    // תי�
 import { SUPABASE_URL as SUPA } from '../config';                       // כתובת המסד
 import { previousVisit } from './visits';                                // מתי היה הביקור הקודם
 
+export const shownTitle = (title: string) => title.replace(/ \(תבנית\)$/, ''); // השם כמו שהקהל רואה: בלי הסימון הפנימי "(תבנית)"
+
 export function thumbUrl(item: Item): string | null {                    // התמונה הממוזערת של פריט
   if (item.thumb_path) return `${SUPA}/storage/v1/object/public/thumbs/${item.thumb_path}`; // שמורה אצלנו – הכי מהיר
   if (item.drive_file_id) return `https://lh3.googleusercontent.com/d/${item.drive_file_id}=w480-rw`; // גיבוי: ישר מהשרת של גוגל (בלי הפניה של דרייב). ‎-rw = בפורמט WebP, כשליש פחות משקל
