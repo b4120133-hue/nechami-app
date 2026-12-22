@@ -1,0 +1,1 @@
+import{I as e,R as t,T as n,W as r,q as i}from"./main-D7w5aTkc.js";var a=t();function o(){let{n:t=``}=i(),{data:o,loading:s}=e(`corners`,n),c=o?.find(e=>!e.parent_id&&e.sort===Number(t));return c?(0,a.jsx)(r,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(r,{to:`/`,replace:!0})}export{o as default};
