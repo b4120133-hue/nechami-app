@@ -2,7 +2,7 @@
 // התוכן, הכללים והמחירים הועתקו מהאפליקציה הקיימת של יודי, מילה במילה.
 
 export type RequestKind =                                                   // אותם סוגים כמו במסד
-  'business_ad' | 'yad2_paid' | 'yad2_free' | 'shidduch' | 'lost' | 'found' | 'shabbat_kit' | 'volunteer';
+  'business_ad' | 'yad2_paid' | 'yad2_free' | 'shidduch' | 'lost' | 'found' | 'shabbat_kit' | 'volunteer' | 'prayer_names';
 
 export type Values = Record<string, string | number | string[] | undefined>; // מה שהוקלד בטופס
 
@@ -125,6 +125,17 @@ export const FORMS: Record<RequestKind, FormDef> = {
     ],
     done: 'תודה רבה! נחזור אלייך בהקדם 💛',
   },
+  prayer_names: {                                                           // שמות לתפילה (כללי: קברי צדיקים, מקומות קדושים, עת רצון)
+    kind: 'prayer_names', title: 'שמות לתפילה', nameLabel: 'השם שלך',
+    rules: ['נחמי תתפלל על השמות במקומות קדושים ובקברי צדיקים', 'כל שם בשורה נפרדת: שם ושם האם. למשל: שרה בת רחל',
+      'לעילוי נשמה: שם ושם האב', 'השמות נשמרים בדיסקרטיות ולא מתפרסמים'],
+    fields: [
+      { type: 'choice', key: 'purpose', label: 'לאיזו ישועה?', required: true,
+        options: ['רפואה שלמה', 'זיווג הגון', 'זרע של קיימא', 'פרנסה טובה', 'ישועה והצלחה', 'עילוי נשמה'].map((x) => ({ value: x, label: x })) },
+      { type: 'textarea', key: 'names', label: 'השמות לתפילה', required: true, placeholder: 'שרה בת רחל\nמשה בן לאה', hint: 'כל שם בשורה נפרדת' },
+    ],
+    done: 'השמות התקבלו 🙏 נחמי תזכיר אותם בתפילה',
+  },
 };
 
 export const GROUPS: { title: string; items: { kind: RequestKind; label: string; hint: string }[] }[] = [ // מסך "פרסום בקהילה"
@@ -138,6 +149,7 @@ export const GROUPS: { title: string; items: { kind: RequestKind; label: string;
     { kind: 'found', label: 'מצאתי משהו', hint: 'השבת אבידה' },
     { kind: 'shabbat_kit', label: 'ערכה לשבת', hint: 'מטבח החסד' },
     { kind: 'volunteer', label: 'התנדבות', hint: 'למטבח החסד' }] },
+  { title: 'תפילה', items: [{ kind: 'prayer_names', label: 'שמות לתפילה', hint: 'נחמי תתפלל על השמות במקומות קדושים' }] },
 ];
 
 export const KIND_LABEL: Record<RequestKind, string> =                       // שם קצר לכל סוג (לתיבת הבקשות)

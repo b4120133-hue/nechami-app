@@ -19,7 +19,7 @@ const EMPTY = {                                                            // מ
 const FIELD_LABEL: Record<string, string> = {                              // שמות שדות בעברית (לתצוגה)
   months: 'חודשים', photo_shoot: 'צילום סושיאל', coverage: 'הגעה לסיקור', extras: 'תוספות', graphics: 'גרפיקה', text: 'פרטים',
   for: 'עבור', relation: 'קרבה', relation_other: 'קרבה (אחר)', people: 'נפשות', age_min: 'מגיל', age_max: 'עד גיל',
-  reason: 'סיבה', referred_by: 'הופנו ע״י', days: 'ימים', hours: 'שעות', hours_exact: 'שעות מדויקות', skills: 'יודעת', wish: 'רוצה', total: 'סה״כ',
+  reason: 'סיבה', referred_by: 'הופנו ע״י', days: 'ימים', hours: 'שעות', hours_exact: 'שעות מדויקות', skills: 'יודעת', wish: 'רוצה', total: 'סה״כ', purpose: 'לישועה', names: 'שמות',
 };
 
 export default function Requests() {
@@ -45,6 +45,7 @@ function RequestsInner() {
           {([['new', 'חדשות'], ['handled', 'טופלו'], ['spam', 'ספאם']] as const).map(([k, l]) =>
             <button key={k} className={'tab' + (k === status ? ' on' : '')} aria-pressed={k === status} onClick={() => { if (k !== status) { setStatus(k); setList(recall<PublicRequest[]>('req:' + k) ?? null); setFailed(false); } }}>{l}</button>)} {/* לשונית חדשה → "טוען…"; הנבחרת מוכרזת */}
         </div>
+        {list && <PrayerList list={list} />}                              {/* שמות לתפילה – רשימה אחת להעתקה */}
         {failed ? <LoadFailed what="את הבקשות" onRetry={() => { setFailed(false); setTick((t) => t + 1); }} /> // לא הצלחנו לטעון
           : !list ? <p className="note">טוען…</p> : !list.length ? <p className="note">{EMPTY[status]}</p> :
           list.map((r) => <Card key={r.id} r={r} onChange={() => {                             // סומן → יורד מהרשימה מיד
@@ -53,6 +54,31 @@ function RequestsInner() {
           }} />)}
       </main>
     </>
+  );
+}
+
+export function prayerText(list: PublicRequest[]): string {              // כל השמות לתפילה, מקובצים לפי ישועה
+  const by = new Map<string, string[]>();                                  // ישועה → שמות
+  for (const r of list) {
+    if (r.kind !== 'prayer_names') continue;                               // רק טופס השמות
+    const p = String(r.data.purpose ?? 'תפילה');                           // לאיזו ישועה
+    const names = String(r.data.names ?? '').split(/\n+/).map((x) => x.trim()).filter(Boolean); // שם בכל שורה
+    by.set(p, [...(by.get(p) ?? []), ...names]);                           // מצרפים לקבוצה
+  }
+  return [...by].map(([p, n]) => `${p}:\n${[...new Set(n)].join('\n')}`).join('\n\n'); // בלי כפילויות
+}
+
+function PrayerList({ list }: { list: PublicRequest[] }) {                 // כפתור "להעתיק את כל השמות"
+  const [done, setDone] = useState(false);                                 // הועתק?
+  const text = prayerText(list);                                           // הרשימה
+  if (!text) return null;                                                  // אין שמות בלשונית – לא מציגים
+  const count = text.split('\n').filter((l) => l && !l.endsWith(':')).length; // כמה שמות
+  return (
+    <div className="req">
+      <p><b>🙏 שמות לתפילה: {count}</b></p>
+      <button className="btn small" onClick={() => navigator.clipboard.writeText(text).then(() => setDone(true), () => setDone(false))}>📋 להעתיק את כל השמות</button>
+      {done && <p className="note ok small" role="status">הועתק ✓ אפשר להדביק בוואטסאפ או בפתקים</p>}
+    </div>
   );
 }
 
