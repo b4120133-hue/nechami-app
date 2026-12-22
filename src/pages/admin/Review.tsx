@@ -8,6 +8,7 @@ import { MediaView } from '../../components/MediaView';                    // ה
 import { drop, fresh, keep, recall } from '../../lib/memory';              // מה שכבר נטען – מיד
 import { useCached } from '../../lib/cache';                               // שמות הפינות
 import { getCorners } from '../../lib/api';
+import { toTrash } from '../../lib/sort';                                 // לזבל (אפשר להחזיר)
 import type { Item } from '../../lib/types';
 import { ShareStatus } from '../../components/ShareStatus';            // שיתוף לסטטוס
 import { LoadFailed } from '../../components/LoadFailed';               // "לא הצלחנו לטעון"
@@ -96,6 +97,10 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
     setBusy(true); setErr(null);
     try { await review(item, d, note, to); onDone(); } catch (e) { setErr((e as Error).message); setBusy(false); }
   }
+  async function quiet(run: () => Promise<unknown>) {                       // שמירה אצלה / לזבל – בלי פרסום לקהל
+    setBusy(true); setErr(null);                                           // נועל כפתורים
+    try { await run(); onDone(); } catch (e) { setErr((e as Error).message); setBusy(false); } // הצליח → נסגר; נכשל → הודעה
+  }
 
   return (
     <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -118,6 +123,11 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
               <button className="btn" disabled={busy || !to.length} onClick={() => act('approved')}>✓ מאשרת</button>
               <button className="btn ghost" disabled={busy} onClick={() => setMode('fix')}>להחזיר לתיקון</button>
             </div>
+            <div className="two">                                          {/* בלי לפרסם לקהל */}
+              <button className="btn ghost" disabled={busy} onClick={() => quiet(() => review(item, 'approved', '', to.filter((x) => x !== 'community')))}>🔒 לשמור רק אצלי</button>
+              <button className="btn ghost" disabled={busy} onClick={() => quiet(() => toTrash(item))}>🗑️ לזבל</button>
+            </div>
+            <p className="note small">"לשמור רק אצלי" – לא עולה לקהל ולא נשלחת התראה. נמצא בספרייה, בלשונית "עוד לא בקהילה". "לזבל" – אפשר להחזיר מהספרייה, בלשונית "הוסר".</p>
           </>
         ) : (
           <>

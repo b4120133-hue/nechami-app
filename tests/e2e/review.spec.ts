@@ -69,6 +69,23 @@ test.describe('אישור / החזרה לתיקון = פעולה אחת', () => 
     expect(writes.map((w) => w.path)).toEqual(['rpc/review_item']);            // לא נשלחה הערה בנפרד
   });
 
+  test('לשמור רק אצלי: אישור בלי "הקהילה", ובלי התראה לטלפונים', async ({ page }) => {
+    const writes = await setup(page, (r) => ok(r, 'draft'));                  // המסד: נשמר בספרייה
+    await page.getByRole('button', { name: '🔒 לשמור רק אצלי' }).click();      // שומרת אצלה
+    await expect(page.getByRole('dialog')).toBeHidden();                       // נסגר
+    expect(writes[0].body).toMatchObject({ p_decision: 'approved', p_publish_to: [] }); // לא לקהל
+    await page.waitForTimeout(500);
+    expect(writes.map((w) => w.path), 'אין התראה').toEqual(['rpc/review_item']); // לא נשלחה התראה
+  });
+
+  test('לזבל: הפריט עובר ל"הוסר" (אפשר להחזיר), בלי פרסום', async ({ page }) => {
+    const writes = await setup(page, (r) => ok(r, 'x'));                      // לא אמור להיקרא
+    await page.getByRole('button', { name: '🗑️ לזבל' }).click();              // לזבל
+    await expect(page.getByRole('dialog')).toBeHidden();                       // נסגר
+    expect(writes.map((w) => w.path)).toEqual(['items']);                      // רק עדכון הפריט
+    expect(writes[0].body).toMatchObject({ status: 'archived' });              // הוסר (לא נמחק)
+  });
+
   test('כבר טופל (מישהו אישר במקביל): ההודעה מהמסד מוצגת', async ({ page }) => {
     const writes = await setup(page, (r) => ok(r, { code: 'P0002', message: 'הפריט הזה כבר טופל או לא נמצא. מרעננים את המסך' }, 400)); // המסד: כבר טופל
     await page.getByRole('button', { name: '✓ מאשרת' }).click();
