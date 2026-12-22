@@ -3,6 +3,8 @@ import { useEffect, useState, type FormEvent } from 'react';     // כלים ש�
 import { TopBar } from '../components/TopBar';                   // הפס העליון
 import { joinRaffle, myCode, myTickets, raffleInfo, shareLink, type RaffleInfo } from '../lib/raffle';
 import { useAuth } from '../lib/auth';                           // צוות רואה גם כשסגור
+import { inApp, rememberAfterInstall } from '../lib/install';     // הרשמה רק מתוך האפליקציה המותקנת
+import { InstallButton } from '../components/InstallButton';     // הורדה / הסבר לאייפון ולאנדרואיד
 
 export default function Raffle() {
   const { role } = useAuth();
@@ -44,6 +46,18 @@ export default function Raffle() {
               <p className="raffle-link" dir="ltr">{link}</p>
               <a className="btn wide" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener">📲 לשתף בוואטסאפ</a>
               <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={copy}>{copied ? 'הועתק ✓' : '📋 להעתיק את הקישור'}</button>
+            </section>
+          ) : info.open && !inApp() && !role ? (                  // ----- בדפדפן: קודם מורידים את האפליקציה -----
+            <section aria-label="הרשמה מהאפליקציה">
+              {(rememberAfterInstall('/raffle'), null)}             {/* בפתיחה הראשונה מהאפליקציה – ישר להגרלה */}
+              <p className="lead">🎁 נרשמים להגרלה רק מתוך האפליקציה של הקהילה</p>
+              <ol className="rules">
+                <li>מורידים את האפליקציה לטלפון (הכפתור למטה, חצי דקה)</li>
+                <li>פותחים אותה מהמסך של הטלפון</li>
+                <li>נרשמים להגרלה עם שם וטלפון</li>
+              </ol>
+              <InstallButton />                                     {/* הורדה / הסבר */}
+              <p className="note small">מהמחשב אי אפשר. פותחים את הקישור בטלפון.</p>
             </section>
           ) : info.open ? (                                       // ----- הרשמה -----
             <form onSubmit={submit} noValidate>

@@ -53,9 +53,9 @@ test.describe('תפריט', () => {
   test('מעבר לפינה ולפריט, וחזרה אחורה', async ({ page, request, guard }) => {
     const corners = await getCornersAnon(request);                             // כל הפינות
     const published = await getPublishedAnon(request);                         // כל הפריטים לקהל
-    const withItems = corners.find((c) => !c.parent_id && published.some((p) => [c.id, ...corners.filter((x) => x.parent_id === c.id).map((x) => x.id)].includes(p.corner_id))) as CornerRow; // פינה ראשית שיש בה פריטים
+    const withItems = corners.find((c) => !c.parent_id && published.some((p) => p.corner_id === c.id)) as CornerRow; // פינה ראשית שיש בה פריטים משלה
     expect(withItems, 'יש פינה ראשית עם פריטים').toBeTruthy();                 // אחרת אין מה לבדוק
-    const inCorner = published.filter((p) => [withItems.id, ...corners.filter((x) => x.parent_id === withItems.id).map((x) => x.id)].includes(p.corner_id));   // הפריטים שלה
+    const inCorner = published.filter((p) => p.corner_id === withItems.id);    // רק הפריטים שלה עצמה – מה שבתיקיות לא מוכפל בה
 
     await openApp(page);                                                       // הבית
     await waitHomeReady(page);                                                 // טעון

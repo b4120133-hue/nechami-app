@@ -39,7 +39,7 @@ function Corner({ id }: { id: string }) {
   const main = corner && !corner.parent_id ? corner.title : '';
   const links = main === 'נחמית' ? (corners.data ?? []).filter((c) => c.title === 'טיפים לבית' || c.title === 'מתכונים של נחמית') : []; // בתוך נחמית: גם הטיפים והמתכונים שלה
   const LABEL: Record<string, string> = { 'טיפים לבית': 'טיפים לניקיון וסדר', 'מתכונים של נחמית': 'מתכונים קלים' };
-  const ids = async () => { const all = corners.data ?? await getCorners(); return [id, ...all.filter((c) => c.parent_id === id).map((c) => c.id)]; }; // הפינה וכל מה שבתוכה
+  const ids = async () => [id];                                    // רק מה שבפינה עצמה – מה שמסודר בתיקיות נשאר בתיקיות (בלי כפילות, לבקשת יודי)
 
   const first = useCached(`c:${id}`, async () => getCornerItems(await ids(), 0, PAGE)); // עמוד ראשון (מיידי מהזיכרון)
   const [more, setMore] = useState<Item[]>([]);                  // עמודים נוספים שנטענו
@@ -93,7 +93,7 @@ function Corner({ id }: { id: string }) {
           <div className="grid" style={{ marginTop: 14 }}>{Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}</div>
         ) : rest.length ? (
           <div className="grid" style={{ marginTop: 14 }}>{rest.map((it) => admin ? <div key={it.id}><ItemCard item={it} /><Suspense fallback={null}><CardTools item={it} /></Suspense></div> : <ItemCard key={it.id} item={it} />)}</div> // הגלריה
-        ) : !coupons.length && !isRaffle && (
+        ) : !coupons.length && !isRaffle && !subs.length && !links.length && ( // יש תיקיות – לא כותבים 'אין תכנים'
           <p className="note">עוד אין כאן תכנים. בקרוב 💛</p>     // פינה ריקה
         )}
 

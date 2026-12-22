@@ -12,6 +12,7 @@ async function fake(page: Page, info: object, calls: { fn: string; body: unknown
     return r.fulfill({ json: out[fn] ?? null, headers: CORS });
   });
 }
+const asApp = (page: Page) => page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true })); // כאילו נפתח מהאפליקציה המותקנת
 
 test('הגרלה סגורה: הקהל רואה "עוד לא פתוחה" ואין טופס', async ({ page }) => {
   await fake(page, { ...INFO, open: false });
@@ -22,7 +23,7 @@ test('הגרלה סגורה: הקהל רואה "עוד לא פתוחה" ואין
 
 test('הגרלה פתוחה: נרשמים → מקבלים קישור אישי וכמה כרטיסים', async ({ page }) => {
   const calls: { fn: string; body: unknown }[] = [];
-  await fake(page, INFO, calls);
+  await fake(page, INFO, calls); await asApp(page);              // מהאפליקציה
   await page.goto('#/raffle');
   await expect(page.getByText('1,000 ₪')).toBeVisible();
   await page.getByLabel('שם').fill('שרה כהן');
@@ -37,6 +38,14 @@ test('הגרלה פתוחה: נרשמים → מקבלים קישור אישי �
   await expect(page.getByRole('region', { name: 'הקישור שלך' })).toContainText('?r=abc1234');
 });
 
+test('הגרלה פתוחה בדפדפן: אין טופס, רק הורדת האפליקציה', async ({ page }) => {
+  await fake(page, INFO);                                         // בלי asApp = דפדפן
+  await page.goto('#/raffle');
+  await expect(page.getByText('נרשמים להגרלה רק מתוך האפליקציה')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'להירשם להגרלה' })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('open-after-install'))).toBe('/raffle'); // בפתיחה מהאפליקציה – ישר להגרלה
+});
+
 test('נכנסים דרך קישור אישי: הכתובת מתנקה מיד', async ({ page }) => {
   await fake(page, INFO);
   await page.goto('/?r=abc1234#/');
@@ -47,14 +56,14 @@ test('פינת "הגרלות": כניסה להגרלה כשהיא פתוחה, ו
   const CORNER = { id: '00000000-0000-4000-8000-0000000000aa', title: 'הגרלות', icon: '🎉', sort: 1, parent_id: null, is_public: true, keywords: [], drive_folder_id: null };
   await page.route('**/rest/v1/corners**', (r) => r.fulfill({ json: [CORNER], headers: CORS }));
   await page.route('**/rest/v1/items**', (r) => r.fulfill({ json: [], headers: CORS }));
-  await fake(page, INFO);
+  await fake(page, INFO); await asApp(page);                      // מהאפליקציה
   await page.goto('#/c/' + CORNER.id);
   await page.getByRole('link', { name: 'להשתתף בהגרלה ←' }).click();
   await expect(page.getByRole('button', { name: 'להירשם להגרלה' })).toBeVisible();
 });
 
 test('חלון הגרלה בכניסה הראשונה: מופיע פעם אחת, ומוביל להרשמה', async ({ page }) => {
-  await fake(page, INFO);                                         // הגרלה פתוחה
+  await fake(page, INFO); await asApp(page);                      // הגרלה פתוחה, מהאפליקציה
   await page.goto('#/');
   const pop = page.getByRole('dialog', { name: /הגרלה של הקהילה/ }); // החלון
   await expect(pop).toContainText('עוד 10 כרטיסים');               // ההסבר על השיתוף
