@@ -1,0 +1,1 @@
+import{F as e,K as t,L as n,U as r,w as i}from"./main-BktPLVDq.js";var a=n();function o(){let{n=``}=t(),{data:o,loading:s}=e(`corners`,i),c=o?.find(e=>!e.parent_id&&e.sort===Number(n));return c?(0,a.jsx)(r,{to:`/c/${c.id}`,replace:!0}):s?(0,a.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,a.jsx)(r,{to:`/`,replace:!0})}export{o as default};
