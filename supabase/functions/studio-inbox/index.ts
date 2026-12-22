@@ -130,7 +130,8 @@ async function uploadStart(b: Record<string, unknown>) {                        
   const mime = String(b.mime ?? '').toLowerCase(), size = Number(b.size);        // סוג וגודל הקובץ
   if (!KINDS.test(mime)) return out({ error: 'only video/* or image/*' }, 400);   // 🛡️ רק מדיה
   if (!(size > 0 && size <= MAX_MEDIA)) return out({ error: 'size must be 1..52428800 bytes' }, 413); // 🛡️ תקרה
-  const { data: dup } = await admin.from('items').select('id,title,status').eq('size_bytes', size).neq('status', 'archived').limit(1); // אותו קובץ כבר באפליקציה?
+  const { data: dup, error: e0 } = await admin.rpc('inbox_dup', { p_size: size }); // אותו קובץ כבר באפליקציה? (פעולה מצומצמת – לשרת אין גישה ישירה לטבלה)
+  if (e0) return out({ error: 'check failed' }, 500);                           // לא בדקנו → לא מעלים
   if (dup?.length) return out({ duplicate: true, item: dup[0] });                // כבר קיים – לא מעלים שוב
   const ext = (String(b.name ?? '').match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? mime.split('/')[1]).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'bin'; // סיומת
   const path = `${YUDI}/${crypto.randomUUID()}.${ext}`;                          // שם אקראי בתיקייה של יודי
@@ -160,31 +161,26 @@ async function uploadDone(b: Record<string, unknown>) {                         
   const size = await exists(admin, 'media', path);                               // באמת עלה?
   if (!size) return out({ error: 'file not uploaded' }, 409);
   const thumbOk = thumb ? (await exists(admin, 'thumbs', thumb)) !== null : false; // התמונה עלתה?
-  const { data, error } = await admin.from('items').insert({                     // פריט חדש: טיוטה בלי פינה = "למיון"
-    title, kind: mime.startsWith('image/') ? 'image' : 'video', corner_id: null, status: 'draft', source: 'sort',
-    storage_path: path, thumb_path: thumbOk ? thumb : null, mime, size_bytes: size,
-    duration_s: dur > 0 && dur < 36000 ? Math.round(dur) : null, created_by: YUDI, published_to: [],
-  }).select('id').single();
+  const { data, error } = await admin.rpc('inbox_add_sort', {                   // פריט חדש: טיוטה בלי פינה = "למיון"
+    p_title: title, p_kind: mime.startsWith('image/') ? 'image' : 'video', p_path: path, p_thumb: thumbOk ? thumb : null,
+    p_mime: mime, p_size: size, p_dur: dur > 0 && dur < 36000 ? Math.round(dur) : null, p_by: YUDI,
+  });
   if (error) {
     await admin.storage.from('media').remove([path]);                            // לא נרשם → לא משאירים קובץ יתום
     if (thumbOk) await admin.storage.from('thumbs').remove([thumb!]);
     return out({ error: error.code === '23505' ? 'title already waiting in sort – change the title' : error.code === 'P0003' ? 'duplicate file' : 'save failed' }, 409);
   }
-  return out({ ok: true, id: data.id });                                         // עלה ומחכה לנחמי ב"למיון"
+  return out({ ok: true, id: data });                                         // עלה ומחכה לנחמי ב"למיון"
 }
 
 async function backup(b: Record<string, unknown>) {                               // רשימת גיבוי עם קישורי הורדה ליום
   const admin = db();
-  const since = /^\d{4}-\d{2}-\d{2}/.test(String(b.since ?? '')) ? String(b.since) : '2000-01-01'; // רק מה שהשתנה מאז (רשות)
-  const { data, error } = await admin.from('items')
-    .select('id,title,kind,status,mime,size_bytes,storage_path,created_at,updated_at,corners(title)')
-    .neq('status', 'archived').not('storage_path', 'is', null).gte('updated_at', since)
-    .order('created_at', { ascending: true }).limit(2000);
+  const since = /^\d{4}-\d{2}-\d{2}/.test(String(b.since ?? '')) ? String(b.since).slice(0, 10) : '2000-01-01'; // רק מה שהשתנה מאז (רשות)
+  const { data, error } = await admin.rpc('inbox_backup', { p_since: since });  // הרשימה (פעולה מצומצמת לשרת)
   if (error) return out({ error: 'read failed' }, 500);
-  const files = await Promise.all((data ?? []).map(async (r) => {
-    const { data: s } = await admin.storage.from('media').createSignedUrl(r.storage_path as string, DAY / 1000); // קישור ליום
-    const corner = (r.corners as { title?: string } | null)?.title ?? 'למיון';
-    return { id: r.id, title: r.title, corner, status: r.status, mime: r.mime, size: r.size_bytes,
+  const files = await Promise.all(((data ?? []) as Record<string, string>[]).map(async (r) => {
+    const { data: s } = await admin.storage.from('media').createSignedUrl(r.storage_path, DAY / 1000); // קישור ליום
+    return { id: r.id, title: r.title, corner: r.corner, status: r.status, mime: r.mime, size: r.size_bytes,
       ext: String(r.storage_path).split('.').pop(), created_at: r.created_at, updated_at: r.updated_at, url: s?.signedUrl ?? null };
   }));
   return out({ files });                                                         // שומרים לפי פינה/שם; מדלגים על מה שכבר יש באותו גודל
