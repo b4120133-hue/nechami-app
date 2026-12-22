@@ -12,14 +12,19 @@ const myId = async () => (await supabase.auth.getSession()).data.session?.user.i
 export const IN_LIBRARY: ItemStatus[] = ['draft', 'pending_review', 'changes_requested', 'published']; // "הכול" בספרייה – בלי מה שהוסר (הוא בלשונית "הוסר")
 
 export async function listItems(o: { status?: ItemStatus[]; mine?: string; q?: string; limit?: number } = {}): Promise<Item[]> { // רשימת פריטים לספרייה
-  let r = supabase.from('items').select(F).order('updated_at', { ascending: false }).limit(o.limit ?? 200); // החדשים קודם
-  if (o.status?.length) r = r.in('status', o.status);                     // סינון לפי שלב
-  if (o.mine) r = r.eq('created_by', o.mine);                             // רק מה שאני שלחתי
   const q = o.q && o.q.trim().length >= 2 ? o.q : null;                   // חיפוש בשם: כל המילים, בכל סדר, עם או בלי גרש
-  if (q) for (const w of words(q)) r = r.ilike('title', likeWord(w));      // במסד – רחב
-  const { data, error } = await r;
-  if (error) throw error;
-  const rows = (data ?? []) as Item[];
+  const max = o.limit ?? 5000, step = 1000;                                // הכול (לא רק 200 האחרונים), בחבילות של 1000
+  const rows: Item[] = [];
+  for (let from = 0; from < max; from += step) {                           // חבילה אחרי חבילה
+    let r = supabase.from('items').select(F).order('updated_at', { ascending: false }).order('id').range(from, Math.min(from + step, max) - 1); // החדשים קודם
+    if (o.status?.length) r = r.in('status', o.status);                   // סינון לפי שלב
+    if (o.mine) r = r.eq('created_by', o.mine);                           // רק מה שאני שלחתי
+    if (q) for (const w of words(q)) r = r.ilike('title', likeWord(w));    // במסד – רחב
+    const { data, error } = await r;
+    if (error) throw error;
+    rows.push(...((data ?? []) as Item[]));                                // מוסיפים
+    if ((data ?? []).length < Math.min(step, max - from)) break;           // חבילה לא מלאה = נגמר
+  }
   return q ? rows.filter((i) => matches(i.title, q)) : rows;               // וכאן – מדויק
 }
 
