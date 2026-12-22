@@ -31,6 +31,7 @@ const RequestForm = page(() => import('./pages/RequestForm'));  // טופס אח
 const Liked = page(() => import('./pages/Liked'));              // השמורים שלי (לבבות)
 const ShareIn = page(() => import('./pages/ShareIn'));          // שיתוף לאפליקציה מהגלריה
 const LegacyCorner = page(() => import('./pages/LegacyCorner')); // קישורים ישנים מהאפליקציה הקודמת
+const Install = page(() => import('./pages/Install'));          // "להוריד את האפליקציה" – הקישור לסטטוס
 const Go = page(() => import('./pages/Go'));                    // מעבר לוואטסאפ מקישור בסטטוס (ציבורי)
 const Login = page(() => import('./pages/Login'));              // כניסת צוות
 const Today = page(() => import('./pages/admin/Today'));        // היום שלי (נחמי)
@@ -89,6 +90,7 @@ export default function App() {
             <Route path="/publish/:kind" element={<RequestForm />} /> {/* טופס */}
             <Route path="/advertise" element={<Navigate to="/publish" replace />} /> {/* כתובת ישנה */}
             <Route path="/legacy/:n" element={<LegacyCorner />} /> {/* קישור ישן "1.1.N" → הפינה החדשה */}
+            <Route path="/install" element={<Install />} />        {/* להוריד את האפליקציה */}
             <Route path="/go" element={<Go />} />                  {/* קישור סטטוס → וואטסאפ (סופר לחיצה) */}
             <Route path="/login" element={<Login />} />            {/* כניסת צוות */}
             <Route path="/admin/today" element={<Today />} />      {/* היום שלי */}

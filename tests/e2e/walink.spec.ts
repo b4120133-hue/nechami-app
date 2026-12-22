@@ -47,6 +47,16 @@ test.describe('קישור לסטטוס – יצירה', () => {
   });
 });
 
+test('קישור להורדת האפליקציה: מוצג ומועתק (#/install)', async ({ page }) => {
+  await staff(page);
+  await page.goto('#/admin/wa-link');
+  await expect(page.locator('.install-link')).toContainText('#/install');      // הקישור מוכן מיד
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: /להעתיק את קישור ההורדה/ }).click();
+  await expect(page.getByText('קישור ההורדה הועתק ✓')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/#\/install$/); // בדיוק הקישור
+});
+
 test.describe('מסך מעבר #/go', () => {
   test('יעד וואטסאפ בטוח → מעביר לשם', async ({ page }) => {
     await page.route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'WA' })); // "וואטסאפ" מדומה

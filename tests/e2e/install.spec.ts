@@ -20,3 +20,28 @@ test('אייפון: לחיצה מציגה הסבר קצר', async ({ page }) => 
   await page.getByRole('button', { name: NAME }).click();
   await expect(page.getByText('גוללים ובוחרים')).toBeVisible();   // ההסבר
 });
+
+test.describe('מסך "להוריד את האפליקציה" (#/install) – הקישור לסטטוס', () => {
+  test('מתוך וואטסאפ באנדרואיד: כפתור "לפתוח בכרום" (משם אי אפשר להתקין)', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 WhatsApp/2.24' }));
+    await openApp(page, '/install');
+    const a = page.getByRole('link', { name: 'לפתוח בכרום' });
+    await expect(a).toBeVisible();
+    expect(await a.getAttribute('href')).toMatch(/^intent:\/\/.*package=com\.android\.chrome/); // פותח את אותו דף בכרום
+  });
+  test('מתוך וואטסאפ באייפון: הסבר לפתוח ב-Safari', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148 WhatsApp/2.24' }));
+    await openApp(page, '/install');
+    await expect(page.getByText('פתיחה ב-Safari')).toBeVisible();
+  });
+  test('אייפון בספארי: ההסבר פתוח מיד, בלי ללחוץ', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1' }));
+    await openApp(page, '/install');
+    await expect(page.getByText('גוללים ובוחרים')).toBeVisible();
+  });
+  test('כבר מותקן: "כבר מותקנת" וכפתור לאפליקציה', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+    await openApp(page, '/install');
+    await expect(page.getByText('האפליקציה כבר מותקנת אצלך')).toBeVisible();
+  });
+});

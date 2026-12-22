@@ -2,9 +2,9 @@
 import { useState, useSyncExternalStore } from 'react';           // כלים של React
 import { install, installState, onInstallChange } from '../lib/install'; // ההתקנה
 
-export function InstallButton() {
+export function InstallButton({ startOpen = false }: { startOpen?: boolean }) { // startOpen: במסך ההתקנה – ההסבר פתוח מיד
   const st = useSyncExternalStore(onInstallChange, installState); // מה אפשר בטלפון הזה
-  const [open, setOpen] = useState(false);                        // ההסבר פתוח?
+  const [open, setOpen] = useState(startOpen);                    // ההסבר פתוח?
   if (st === 'hidden') return null;                               // מותקן / מחשב בלי תמיכה
   return (
     <section style={{ margin: '14px 0 4px' }} aria-label="התקנה">

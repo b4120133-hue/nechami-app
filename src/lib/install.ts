@@ -27,6 +27,15 @@ export function installState(): InstallState {
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios'; // אפל לא מאפשרת כפתור
   return /Android/.test(navigator.userAgent) ? 'android' : 'hidden'; // אנדרואיד בלי תמיכה בכפתור → הסבר. מחשב → כלום
 }
+export function insideChatApp(): 'android' | 'ios' | null {     // נפתח מתוך וואטסאפ / פייסבוק / אינסטגרם? משם אי אפשר להתקין
+  const ua = navigator.userAgent;
+  if (!/WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)/.test(ua)) return null; // דפדפן רגיל
+  return /iPhone|iPad|iPod/.test(ua) ? 'ios' : 'android';         // איזה טלפון – ההסבר שונה
+}
+export function chromeIntent(): string {                          // אנדרואיד: קישור שפותח את אותו דף בכרום
+  return `intent://${location.host}${location.pathname}${location.hash}#Intent;scheme=https;package=com.android.chrome;end`;
+}
+export const installLink = () => `${location.origin}${location.pathname}#/install`; // הקישור לסטטוס: "להוריד את האפליקציה"
 export function onInstallChange(f: () => void) { subs.add(f); return () => { subs.delete(f); }; } // הרשמה לשינויים
 export async function install() {                                 // פותח את חלון ההתקנה של הטלפון
   const e = saved; if (!e) return;

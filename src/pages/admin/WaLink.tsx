@@ -4,6 +4,7 @@ import { TopBar } from '../../components/TopBar';
 import { StaffOnly } from '../../components/StaffOnly';
 import { listItems } from '../../lib/admin';
 import { statusLink, toWhatsapp } from '../../lib/walink';
+import { installLink } from '../../lib/install';                         // הקישור להורדת האפליקציה
 import type { Item } from '../../lib/types';
 
 export default function WaLinkPage() {
@@ -19,12 +20,20 @@ function Inner() {
 
   const wa = toWhatsapp(raw);                                              // הקישור התקין (או null)
   const link = wa ? statusLink(wa, item || undefined) : '';               // קישור-המעקב להדבקה
+  const copyInstall = () => navigator.clipboard.writeText(installLink()).then(() => setMsg('קישור ההורדה הועתק ✓ אפשר להדביק בסטטוס'), () => setMsg('לא הצלחנו להעתיק')); // קישור ההתקנה
   const copy = () => navigator.clipboard.writeText(link).then(() => setMsg('הקישור הועתק ✓ אפשר להדביק בסטטוס'), () => setMsg('לא הצלחנו להעתיק'));
 
   return (
     <>
       <TopBar title="קישור לסטטוס" />
       <main className="page">
+        <h2 className="section-title">📲 קישור להורדת האפליקציה</h2>
+        <p className="note small">מי שלוחץ מקבל הסבר מדויק לטלפון שלו – גם מתוך וואטסאפ.</p>
+        <p className="install-link" dir="ltr" style={{ wordBreak: 'break-all', fontSize: 14 }}>{installLink()}</p>
+        <button className="btn wide" onClick={copyInstall}>📋 להעתיק את קישור ההורדה</button>
+        {msg && !link && <p className="note small" role="status">{msg}</p>}
+
+        <h2 className="section-title">💬 קישור לצ'אט בוואטסאפ</h2>
         <p className="note small" style={{ padding: '4px 0' }}>מדביקים בסטטוס וואטסאפ קישור שמעביר אנשים ישר לצ'אט – וכל לחיצה נספרת ב"כמה נכנסו".</p>
 
         <label className="field">
