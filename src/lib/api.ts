@@ -15,15 +15,18 @@ export async function getCorners(): Promise<Corner[]> {                    // כ
 
 const live = () => `expires_at.is.null,expires_at.gt."${new Date().toISOString()}"`; // בלי פרסומים שתאריך הסיום שלהם עבר (גם במצב "כמו הקהל")
 
-export async function getNewItems(limit = NEW_LIMIT): Promise<Item[]> {            // "חדש השבוע" – הכי חדשים
-  if (anon()) return getJson<Item[]>(limit === NEW_LIMIT ? HOME_URLS.fresh          // קהל: המסד כבר מסתיר מה שפג תוקפו (RLS)
-    : restUrl('items', { select: ITEM_FIELDS, status: 'eq.published', order: 'published_at.desc', limit: String(limit) }));
+export const NEW_HOURS = 24;                                               // כמה זמן פריט נשאר ב"חדש" (אחר כך – רק בפינה שלו)
+const recent = (list: Item[]) => list.filter((it) => !it.published_at || Date.now() - Date.parse(it.published_at) < NEW_HOURS * 3_600_000); // רק מה שעלה ביממה האחרונה
+
+export async function getNewItems(limit = NEW_LIMIT): Promise<Item[]> {            // "חדש" – מה שעלה ב-24 השעות האחרונות
+  if (anon()) return recent(await getJson<Item[]>(limit === NEW_LIMIT ? HOME_URLS.fresh // קהל: המסד כבר מסתיר מה שפג תוקפו (RLS)
+    : restUrl('items', { select: ITEM_FIELDS, status: 'eq.published', off_new: 'is.false', order: 'published_at.desc', limit: String(limit) })));
   const { data, error } = await supabase.from('items').select(ITEM_FIELDS)
-    .eq('status', 'published').or(live())                                  // רק מפורסמים ובתוקף
+    .eq('status', 'published').eq('off_new', false).or(live())            // רק מפורסמים ובתוקף, בלי מה שהורד מ"חדש"
     .order('published_at', { ascending: false })                           // החדש קודם
     .limit(limit);                                                         // כמות מוגבלת = מהיר
   if (error) throw error;
-  return (data ?? []) as Item[];
+  return recent((data ?? []) as Item[]);                                   // רק היממה האחרונה
 }
 
 export async function getVideos(limit = 40): Promise<Item[]> {             // הסרטונים האחרונים – מהם בוחרים את "סרטון היום"

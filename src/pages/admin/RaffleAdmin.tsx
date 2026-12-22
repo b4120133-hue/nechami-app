@@ -70,7 +70,7 @@ function Inner() {
           <label className="field">עד מתי (לא חובה)<input type="datetime-local" value={s.ends_at ? ilLocal(s.ends_at) : ''} onChange={(e) => set({ ends_at: e.target.value ? ilToIso(e.target.value) : null })} /></label>
           <div className="two">
             <label className="field">כרטיסים על הרשמה<input type="number" min={0} max={1000} value={s.per_signup} onChange={(e) => set({ per_signup: Number(e.target.value) })} /></label>
-            <label className="field">על כל מי שנכנסת דרך הקישור<input type="number" min={0} max={1000} value={s.per_friend} onChange={(e) => set({ per_friend: Number(e.target.value) })} /></label>
+            <label className="field">על כל מי שנרשם דרך הקישור (עם טלפון)<input type="number" min={0} max={1000} value={s.per_friend} onChange={(e) => set({ per_friend: Number(e.target.value) })} /></label>
           </div>
           <label className="field">תקנון<textarea value={s.rules} onChange={(e) => set({ rules: e.target.value })} placeholder="מי רשאית להשתתף, מתי ההגרלה, איך מודיעים לזוכה…" /></label>
           <button className="btn wide" disabled={busy} onClick={save}>{busy ? 'רגע…' : saved ? 'נשמר ✓' : 'לשמור'}</button>

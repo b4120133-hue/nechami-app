@@ -16,7 +16,7 @@ export default function New() {
         {previousVisit() !== null && unseen > 0 && <p className="since">{unseen === 1 ? 'אחד חדש' : `${unseen}${unseen >= 40 ? '+' : ''} חדשים`} מאז הביקור הקודם</p>}
         {data?.length ? <div className="grid">{data.map((it) => <ItemCard key={it.id} item={it} />)}</div>
           : loading ? <div className="grid">{Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}</div>
-          : <p className="note">{error ? 'אין חיבור כרגע. נסו שוב בעוד רגע' : 'עוד אין כאן תכנים. בקרוב 💛'}</p>}
+          : <p className="note">{error ? 'אין חיבור כרגע. נסו שוב בעוד רגע' : 'אין חדש מהיממה האחרונה. כל התכנים מחכים בפינות 💛'}</p>}
       </main>
     </>
   );

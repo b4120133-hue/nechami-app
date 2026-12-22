@@ -44,6 +44,7 @@ export interface Item {             // פריט (סרטון/תמונה/מתכו�
   coupon_store?: string | null;     // שם החנות
   coupon_deal?: string | null;      // מה ההנחה
   pinned?: boolean;                 // נעוץ בראש הפינה (כללים / תבנית)
+  off_new?: boolean;                // לא מופיע ב"חדש" (פריט ישן שסודר לפינה)
   allow_download?: boolean;         // מותר לקהל לשמור לטלפון (ברירת מחדל: לא; נחמי קובעת)
 }
 

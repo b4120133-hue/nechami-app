@@ -39,15 +39,15 @@ export default function Raffle() {
           {!info.open && <p className="note" role="status">ההגרלה עוד לא פתוחה{role ? ' (צוות: זו תצוגה מקדימה)' : ''}</p>}
           {code ? (                                               // ----- כבר רשומה -----
             <section className="missing" aria-label="הקישור שלך">
-              <p><b>✓ את בהגרלה!</b><br />שתפי את הקישור שלך. על כל מי שנכנסת דרכו בפעם הראשונה מקבלים עוד {info.per_friend} כרטיסים.</p>
-              {mine && <div className="kpis two"><div><b>{mine.tickets}</b><span>כרטיסים שלך</span></div><div><b>{mine.friends}</b><span>נכנסו דרכך</span></div></div>}
+              <p><b>✓ נרשמת להגרלה!</b><br />משתפים את הקישור האישי. על כל מי שנכנס דרכו ונרשם להגרלה בעצמו – עוד {info.per_friend} כרטיסים.</p>
+              {mine && <div className="kpis two"><div><b>{mine.tickets}</b><span>כרטיסים שלך</span></div><div><b>{mine.friends}</b><span>נרשמו דרכך</span></div></div>}
               <p className="raffle-link" dir="ltr">{link}</p>
               <a className="btn wide" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener">📲 לשתף בוואטסאפ</a>
               <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={copy}>{copied ? 'הועתק ✓' : '📋 להעתיק את הקישור'}</button>
             </section>
           ) : info.open ? (                                       // ----- הרשמה -----
             <form onSubmit={submit} noValidate>
-              <p className="note small">נרשמים פעם אחת ומקבלים {info.per_signup} {info.per_signup === 1 ? 'כרטיס' : 'כרטיסים'}. אחר כך מקבלים קישור אישי: על כל מי שנכנסת דרכו – עוד {info.per_friend}.</p>
+              <p className="note small">נרשמים פעם אחת ומקבלים {info.per_signup} {info.per_signup === 1 ? 'כרטיס' : 'כרטיסים'}. אחר כך מקבלים קישור אישי: על כל מי שנרשם דרכו – עוד {info.per_friend}.</p>
               <label className="field">שם<input name="name" autoComplete="name" required minLength={2} maxLength={60} /></label>
               <label className="field">טלפון (לעדכון אם זכית)<input name="phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" required placeholder="05X-XXXXXXX" /></label>
               <input name="website" tabIndex={-1} autoComplete="off" className="trap" aria-hidden />

@@ -12,7 +12,7 @@ const CORNERS = [                                                               
 const item = (id: string, h: number, corner: string, kind = 'image') => ({        // פריט מדומה
   id, title: `פריט ${id}`, kind, corner_id: corner, status: 'published', published_at: ago(h), thumb_path: `${id}.webp`, body: null, drive_file_id: null,
 });
-const FRESH = [item('a', 2, 'c1a'), item('b', 30, 'c2'), item('c', 24 * 10, 'c2')]; // לפני שעתיים, לפני יום, לפני 10 ימים
+const FRESH = [item('a', 2, 'c1a'), item('b', 20, 'c2'), item('c', 30, 'c2')]; // לפני שעתיים, לפני 20 שעות, לפני 30 שעות (כבר לא ב"חדש")
 const VIDEOS = [item('v3', 5, 'c2', 'video'), item('v1', 50, 'c2', 'video'), item('v2', 90, 'c2', 'video')]; // סרטונים
 
 async function openHome(page: Page, lastVisitHoursAgo?: number, videos = VIDEOS) {                // פותח את הבית עם נתונים מדומים
@@ -28,7 +28,7 @@ async function openHome(page: Page, lastVisitHoursAgo?: number, videos = VIDEOS)
 }
 async function openNew(page: Page) {                                                // מהבית ל"חדש"
   await page.locator('nav[aria-label="פינות"] a').first().click();
-  await expect(page.locator('.grid a.card')).toHaveCount(3);
+  await expect(page.locator('.grid a.card')).toHaveCount(2);                  // רק מה שעלה ב-24 השעות האחרונות
 }
 
 const badges = (page: Page) => page.locator('.grid a.card').evaluateAll((els) => els.map((e) => !!e.querySelector('.badge'))); // לכל כרטיס: יש "חדש"?
@@ -38,7 +38,8 @@ test.describe('חדש מאז הביקור הקודם', () => {
     await openHome(page);
     await expect(page.locator('.corner .count')).toHaveCount(0);                     // פעם ראשונה – בלי מספר
     await openNew(page);
-    expect(await badges(page)).toEqual([true, true, false]);                       // 10 ימים – כבר לא חדש
+    expect(await badges(page)).toEqual([true, true]);                              // שניהם מהיממה האחרונה
+    await expect(page.getByRole('link', { name: /פריט c/ })).toHaveCount(0);       // לפני 30 שעות – לא ב"חדש"
     await expect(page.locator('.since')).toHaveCount(0);                            // אין "מאז הביקור הקודם"
   });
 
@@ -50,7 +51,7 @@ test.describe('חדש מאז הביקור הקודם', () => {
     await expect(nav.getByRole('link', { name: /טיפים/ }).locator('.dot')).toHaveCount(0); // בטיפים אין חדש
     await page.reload();                                                            // רענון באמצע הביקור – אותו "קודם"
     await openNew(page);
-    expect(await badges(page)).toEqual([true, false, false]);                      // רק מה שעלה לפני שעתיים
+    expect(await badges(page)).toEqual([true, false]);                             // רק מה שעלה לפני שעתיים
     await expect(page.locator('.since')).toHaveText('אחד חדש מאז הביקור הקודם');
   });
 
@@ -58,7 +59,7 @@ test.describe('חדש מאז הביקור הקודם', () => {
     await openHome(page, 1);                                                        // הייתה כאן לפני שעה
     await expect(page.locator('.corner .dot, .corner .count')).toHaveCount(0);
     await openNew(page);
-    expect(await badges(page)).toEqual([false, false, false]);
+    expect(await badges(page)).toEqual([false, false]);
     await expect(page.locator('.since')).toHaveCount(0);
   });
 });

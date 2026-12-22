@@ -28,13 +28,14 @@ test.describe('מסך הבית', () => {
     expect(guard.failed, 'אין בקשות שנכשלו').toEqual([]);                  // רשת נקייה
   });
 
-  test('"חדש": כל מה שפורסם, החדש ביותר ראשון', async ({ page, request }) => {
-    const published = await getPublishedAnon(request);                     // מה שהקהל רשאי לראות
+  test('"חדש": מה שפורסם ב-24 השעות האחרונות, החדש ביותר ראשון', async ({ page, request }) => {
+    const top = await anon<{ published_at: string; off_new: boolean }>(request, 'items?select=published_at,off_new&status=eq.published&order=published_at.desc&limit=40'); // מה שהבית מביא
+    const day = top.filter((i) => !i.off_new && Date.now() - Date.parse(i.published_at) < 24 * 3600e3); // רק היממה האחרונה
     await openApp(page);
     await page.locator('nav[aria-label="פינות"] a').first().click();       // "חדש"
     await expect(page.getByRole('heading', { level: 1 })).toContainText('חדש');
     const cards = page.locator('.grid a.card');
-    await expect(cards).toHaveCount(Math.min(40, published.length));
+    await expect(cards).toHaveCount(day.length);                           // בדיוק מה שעלה ביממה האחרונה
     const ids = hrefIds(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href'))), '#/i/');
     const at = new Map((await anon<{ id: string; published_at: string }>(request, 'items?select=id,published_at&status=eq.published')).map((i) => [i.id, i.published_at]));
     const times = ids.map((id) => Date.parse(at.get(id)!));                // מותר להציג, ולפי הסדר

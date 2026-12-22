@@ -64,7 +64,7 @@ export default function RequestForm() {
       <TopBar title={def.title} />
       <main className="page">
         <div className="done">✅<p>{def.done ?? 'הפרטים התקבלו! נחזור אליכם בהקדם'}</p>
-          <p className="note small">מענה תוך 24 שעות בימי עבודה. דחוף: <a href="tel:0504120123">050-4120123</a></p></div>
+          {!def.anon && <p className="note small">מענה תוך 24 שעות בימי עבודה. דחוף: <a href="tel:0504120123">050-4120123</a></p>}</div> {/* טופס אנונימי – אין "נחזור אליכם" */}
       </main>
     </>
   );

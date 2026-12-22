@@ -186,14 +186,14 @@ test.describe('טפסים: חישובי מחיר', () => {
   });
 });
 
-test.describe('שמות לתפילה: רק מתוך האפליקציה', () => {
+test.describe('שמות לתפילה: רק מתוך האפליקציה, אנונימי', () => {
   test('מהדפדפן: אין טופס, יש הסבר איך להוריד', async ({ page }) => {
     await openApp(page, '/publish/prayer_names');                              // דפדפן רגיל
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('שמות לתפילה'); // הכותרת
     await expect(page.getByText(/רק מתוך האפליקציה/)).toBeVisible();          // ההסבר
-    await expect(page.getByLabel('טלפון', { exact: true })).toHaveCount(0);    // אין טופס
+    await expect(page.getByLabel('השמות והבקשה')).toHaveCount(0);              // אין טופס
   });
-  test('מהאפליקציה: הטופס נפתח', async ({ page }) => {
+  test('מהאפליקציה: שדה חופשי אחד, בלי שם וטלפון', async ({ page }) => {
     await asApp(page);                                                         // כאילו מהאפליקציה
     await openApp(page, '/publish/prayer_names');
     await expect(page.getByLabel('השמות והבקשה')).toBeVisible();               // שדה אחד חופשי
