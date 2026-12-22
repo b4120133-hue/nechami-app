@@ -58,8 +58,8 @@ test.describe('טפסים: שדות חובה (בלי שליחה)', () => {
       await openApp(page, `/publish/${kind}`);                                 // פותחים
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(def.title); // כותרת
       await expect(page.locator('ul.rules li')).toHaveCount(def.rules?.length ?? 0); // כל הכללים מוצגים
-      await expect(page.getByLabel(def.nameLabel ?? 'שם', { exact: true })).toBeVisible(); // שדה שם
-      await expect(page.getByLabel('טלפון', { exact: true })).toBeVisible();   // שדה טלפון
+      await expect(page.getByLabel(def.nameLabel ?? 'שם', { exact: true })).toHaveCount(def.anon ? 0 : 1); // שדה שם (בטופס אנונימי – אין)
+      await expect(page.getByLabel('טלפון', { exact: true })).toHaveCount(def.anon ? 0 : 1); // שדה טלפון (בטופס אנונימי – אין)
       const trap = page.locator('input[name=website]');                        // מלכודת הרובוטים
       await expect(trap).toHaveAttribute('aria-hidden', 'true');               // מוסתרת מקוראי מסך
       await expect(trap).toHaveAttribute('tabindex', '-1');                    // לא מגיעים אליה במקלדת
@@ -196,7 +196,9 @@ test.describe('שמות לתפילה: רק מתוך האפליקציה', () => {
   test('מהאפליקציה: הטופס נפתח', async ({ page }) => {
     await asApp(page);                                                         // כאילו מהאפליקציה
     await openApp(page, '/publish/prayer_names');
-    await expect(page.getByLabel('השמות לתפילה')).toBeVisible();               // הטופס
+    await expect(page.getByLabel('השמות והבקשה')).toBeVisible();               // שדה אחד חופשי
+    await expect(page.getByLabel('טלפון', { exact: true })).toHaveCount(0);    // בלי טלפון
+    await expect(page.getByRole('button', { name: 'רפואה שלמה' })).toHaveCount(0); // בלי בחירת ישועה
   });
 });
 

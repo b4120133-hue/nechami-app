@@ -23,6 +23,7 @@ export interface FormDef {
   price?: (v: Values) => { lines: [string, number][]; total: number };      // חישוב מחיר (אם בתשלום)
   done?: string;                                                            // מה כתוב אחרי השליחה
   appOnly?: boolean;                                                        // רק מתוך האפליקציה המותקנת (כדי שישמרו אותה)
+  anon?: boolean;                                                           // בלי שם וטלפון (אנונימי)
 }
 
 const n = (v: unknown) => Number(v) || 0;                                   // הופך ערך למספר (ריק = 0)
@@ -126,14 +127,11 @@ export const FORMS: Record<RequestKind, FormDef> = {
     ],
     done: 'תודה רבה! נחזור אלייך בהקדם 💛',
   },
-  prayer_names: {                                                           // שמות לתפילה (כללי: קברי צדיקים, מקומות קדושים, עת רצון)
-    kind: 'prayer_names', title: 'שמות לתפילה', nameLabel: 'השם שלך', appOnly: true,
-    rules: ['נחמי תתפלל על השמות במקומות קדושים ובקברי צדיקים', 'כל שם בשורה נפרדת: שם ושם האם. למשל: שרה בת רחל',
-      'לעילוי נשמה: שם ושם האב', 'השמות נשמרים בדיסקרטיות ולא מתפרסמים'],
+  prayer_names: {                                                           // שמות לתפילה: כתיבה חופשית, בלי שם וטלפון
+    kind: 'prayer_names', title: 'שמות לתפילה', appOnly: true, anon: true,
+    rules: ['נחמי תתפלל על השמות במקומות קדושים ובקברי צדיקים', 'כותבים בחופשיות: שמות, ועל מה להתפלל', 'לא צריך שם או טלפון. השמות נשמרים בדיסקרטיות'],
     fields: [
-      { type: 'choice', key: 'purpose', label: 'לאיזו ישועה?', required: true,
-        options: ['רפואה שלמה', 'זיווג הגון', 'זרע של קיימא', 'פרנסה טובה', 'ישועה והצלחה', 'עילוי נשמה'].map((x) => ({ value: x, label: x })) },
-      { type: 'textarea', key: 'names', label: 'השמות לתפילה', required: true, placeholder: 'שרה בת רחל\nמשה בן לאה', hint: 'כל שם בשורה נפרדת' },
+      { type: 'textarea', key: 'names', label: 'השמות והבקשה', required: true, placeholder: 'כתבו כאן מה שתרצו…' },
     ],
     done: 'השמות התקבלו 🙏 נחמי תזכיר אותם בתפילה',
   },

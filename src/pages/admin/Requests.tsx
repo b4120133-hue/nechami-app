@@ -61,7 +61,7 @@ export function prayerText(list: PublicRequest[]): string {              // כל
   const by = new Map<string, string[]>();                                  // ישועה → שמות
   for (const r of list) {
     if (r.kind !== 'prayer_names') continue;                               // רק טופס השמות
-    const p = String(r.data.purpose ?? 'תפילה');                           // לאיזו ישועה
+    const p = String(r.data.purpose ?? 'שמות לתפילה');                     // לאיזו ישועה (בטופס החופשי – בלי חלוקה)
     const names = String(r.data.names ?? '').split(/\n+/).map((x) => x.trim()).filter(Boolean); // שם בכל שורה
     by.set(p, [...(by.get(p) ?? []), ...names]);                           // מצרפים לקבוצה
   }

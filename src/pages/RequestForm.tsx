@@ -39,6 +39,7 @@ export default function RequestForm() {
     const name = String(f.get('name') ?? '').trim();                      // השם שהוקלד
     const phone = String(f.get('phone') ?? '').replace(/[^\d+]/g, '');   // הטלפון בספרות בלבד (כמו שנשמר במסד)
     const problem = missing ? { key: missing.key, text: `חסר: ${missing.label}` } // מה לא בסדר, לפי הסדר בטופס
+      : def.anon ? null                                                   // אנונימי – בלי שם וטלפון
       : name.length < 2 ? { key: 'name', text: `חסר: ${def.nameLabel ?? 'שם'}` }  // שם ריק
       : !/^[0-9+]{9,15}$/.test(phone) ? { key: 'phone', text: 'מספר הטלפון לא תקין' } : null; // טלפון קצר / ריק
     if (problem) {                                                        // מראים מה חסר – ומקפיצים אליו
@@ -78,7 +79,7 @@ export default function RequestForm() {
           <ol className="rules">
             <li>מורידים את האפליקציה לטלפון (הכפתור למטה, חצי דקה)</li>
             <li>פותחים אותה מהמסך של הטלפון</li>
-            <li>נכנסים ל„פרסום בקהילה” ← „{def.title}”</li>
+            <li>במסך הבית לוחצים על הכפתור הזהוב „{def.title}”</li>
           </ol>
           <InstallButton />                                               {/* הורדה / הסבר לאייפון ולאנדרואיד */}
           <p className="note small">מהמחשב אי אפשר. פותחים את הקישור בטלפון.</p>
@@ -97,9 +98,11 @@ export default function RequestForm() {
         )}
         <form onSubmit={submit} noValidate>
           {def.fields.map((fd) => <FieldView key={fd.key} f={fd} v={v} set={set} photo={photo?.url} pickPhoto={pickPhoto} bad={bad === fd.key} />)} {/* השדות */}
+          {!def.anon && <>                                                {/* טופס אנונימי – בלי פרטים */}
           <h2 className="section-title">הפרטים שלכם</h2>
           <label className="field">{def.nameLabel ?? 'שם'}<input name="name" id="f-name" required minLength={2} maxLength={80} autoComplete="name" {...invalid(bad === 'name')} /></label> {/* שם */}
           <label className="field">טלפון<input name="phone" id="f-phone" type="tel" required inputMode="tel" autoComplete="tel" pattern="[0-9+\- ]{9,15}" {...invalid(bad === 'phone')} /></label> {/* טלפון */}
+          </>}
           <input name="website" tabIndex={-1} autoComplete="off" className="trap" aria-hidden />        {/* מלכודת רובוטים */}
           {price && (                                                     // סיכום מחיר
             <div className="price">
