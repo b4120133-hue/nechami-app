@@ -1,0 +1,1 @@
+import{G as e,R as t,z as n}from"./main-BVVbB4th.js";var r=n();function i({admin:n=!1,children:i}){let{ready:a,role:o}=t();return a?o?n&&o!==`admin`?(0,r.jsx)(e,{to:`/`,replace:!0}):(0,r.jsx)(r.Fragment,{children:i}):(0,r.jsx)(e,{to:`/login`,replace:!0}):(0,r.jsx)(`p`,{className:`note`,children:`טוען…`})}export{i as t};
