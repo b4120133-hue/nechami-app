@@ -68,6 +68,28 @@ export function prayerText(list: PublicRequest[]): string {              // כל
   return [...by].map(([p, n]) => `${p}:\n${[...new Set(n)].join('\n')}`).join('\n\n'); // בלי כפילויות
 }
 
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!); // טקסט בטוח לדף
+
+export function printPage(text: string): string {                        // דף הדפסה נקי: כותרת לכל ישועה, שמות בשתי עמודות
+  const date = new Date().toLocaleDateString('he-IL');                    // תאריך היום
+  const parts = text.split('\n\n').map((block) => {                      // כל קבוצה
+    const [head, ...names] = block.split('\n');                           // כותרת + שמות
+    return `<h2>${esc(head.replace(/:$/, ''))}</h2><ol>${names.map((n) => `<li>${esc(n)}</li>`).join('')}</ol>`;
+  }).join('');
+  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>שמות לתפילה ${date}</title>
+<style>body{font-family:Arial,sans-serif;margin:24px;color:#222}h1{font-size:22px;margin:0 0 4px}small{color:#666}
+h2{font-size:17px;border-bottom:1px solid #999;padding-bottom:3px;margin:18px 0 6px;break-after:avoid}
+ol{columns:2;column-gap:32px;margin:0;padding-inline-start:22px}li{font-size:15px;line-height:1.7;break-inside:avoid}</style></head>
+<body><h1>🙏 שמות לתפילה</h1><small>${date}</small>${parts}</body></html>`;
+}
+
+function printNames(text: string) {                                      // פותח את הדף ומדפיס (משם: "שמירה כ-PDF")
+  const w = window.open('', '_blank');                                    // חלון חדש
+  if (!w) return;                                                         // נחסם – לא עושים כלום
+  w.document.write(printPage(text)); w.document.close();                  // הדף
+  w.focus(); setTimeout(() => w.print(), 300);                            // חלון ההדפסה
+}
+
 function PrayerList({ list }: { list: PublicRequest[] }) {                 // כפתור "להעתיק את כל השמות"
   const [done, setDone] = useState(false);                                 // הועתק?
   const text = prayerText(list);                                           // הרשימה
@@ -77,6 +99,7 @@ function PrayerList({ list }: { list: PublicRequest[] }) {                 // כ
     <div className="req">
       <p><b>🙏 שמות לתפילה: {count}</b></p>
       <button className="btn small" onClick={() => navigator.clipboard.writeText(text).then(() => setDone(true), () => setDone(false))}>📋 להעתיק את כל השמות</button>
+      <button className="btn ghost small" onClick={() => printNames(text)}>🖨️ להדפסה / PDF</button>
       {done && <p className="note ok small" role="status">הועתק ✓ אפשר להדביק בוואטסאפ או בפתקים</p>}
     </div>
   );

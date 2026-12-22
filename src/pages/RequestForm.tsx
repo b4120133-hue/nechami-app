@@ -5,6 +5,8 @@ import { TopBar } from '../components/TopBar';                            // ה�
 import { FORMS, ILS, shabbatFor, type Field, type RequestKind, type Values } from '../lib/forms'; // הגדרות הטפסים
 import { sendRequest } from '../lib/api';                                 // שליחה למסד
 import { shrinkImage } from '../lib/image';                               // הקטנת תמונה
+import { inApp, rememberAfterInstall } from '../lib/install';            // רק מתוך האפליקציה
+import { InstallButton } from '../components/InstallButton';             // כפתור ההורדה
 
 export default function RequestForm() {
   const { kind = '' } = useParams();                                      // איזה טופס
@@ -63,6 +65,25 @@ export default function RequestForm() {
       </main>
     </>
   );
+
+  if (def.appOnly && !inApp()) {                                          // ----- טופס שרק באפליקציה -----
+    rememberAfterInstall('/publish/' + def.kind);                         // בפתיחה מהאפליקציה – ישר לכאן
+    return (
+      <>
+        <TopBar title={def.title} />
+        <main className="page">
+          <p className="lead">🙏 שליחת {def.title} – רק מתוך האפליקציה של הקהילה</p>
+          <ol className="rules">
+            <li>מורידים את האפליקציה לטלפון (הכפתור למטה, חצי דקה)</li>
+            <li>פותחים אותה מהמסך של הטלפון</li>
+            <li>נכנסים ל„פרסום בקהילה” ← „{def.title}”</li>
+          </ol>
+          <InstallButton />                                               {/* הורדה / הסבר לאייפון ולאנדרואיד */}
+          <p className="note small">מהמחשב אי אפשר. פותחים את הקישור בטלפון.</p>
+        </main>
+      </>
+    );
+  }
 
   return (
     <>

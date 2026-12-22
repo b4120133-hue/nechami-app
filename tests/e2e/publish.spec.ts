@@ -4,6 +4,7 @@
 import { test, expect, openApp, TINY_PNG } from './fixtures';                  // כלים משותפים
 import { FORMS, GROUPS, type Field, type RequestKind } from '../../src/lib/forms'; // מבנה הטפסים (מקור האמת)
 import type { Page } from '@playwright/test';                                  // תיאור דף
+const asApp = (page: Page) => page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true })); // כאילו נפתח מהאפליקציה המותקנת
 
 const submit = (page: Page) => page.getByRole('button', { name: 'שליחה' });   // כפתור השליחה
 const alertBox = (page: Page) => page.getByRole('alert');                       // הודעת השגיאה
@@ -53,6 +54,7 @@ test.describe('טפסים: שדות חובה (בלי שליחה)', () => {
   for (const kind of Object.keys(FORMS) as RequestKind[]) {                    // לכל טופס
     const def = FORMS[kind];                                                   // ההגדרה שלו
     test(`${def.title}`, async ({ page, guard }) => {
+      if (def.appOnly) await asApp(page);                                      // טופס שרק באפליקציה – פותחים "מהאפליקציה"
       await openApp(page, `/publish/${kind}`);                                 // פותחים
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(def.title); // כותרת
       await expect(page.locator('ul.rules li')).toHaveCount(def.rules?.length ?? 0); // כל הכללים מוצגים
@@ -174,12 +176,27 @@ test.describe('טפסים: חישובי מחיר', () => {
   });
 
   test('טפסים חינמיים בלי סיכום מחיר', async ({ page }) => {
+    await asApp(page);                                                         // גם הטפסים שרק באפליקציה
     for (const kind of Object.keys(FORMS) as RequestKind[]) {                  // כל הטפסים
       if (FORMS[kind].price) continue;                                         // רק החינמיים
       await openApp(page, `/publish/${kind}`);                                 // פותחים
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(FORMS[kind].title); // נטען
       await expect(page.locator('.price')).toHaveCount(0);                     // אין מחיר
     }
+  });
+});
+
+test.describe('שמות לתפילה: רק מתוך האפליקציה', () => {
+  test('מהדפדפן: אין טופס, יש הסבר איך להוריד', async ({ page }) => {
+    await openApp(page, '/publish/prayer_names');                              // דפדפן רגיל
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('שמות לתפילה'); // הכותרת
+    await expect(page.getByText(/רק מתוך האפליקציה/)).toBeVisible();          // ההסבר
+    await expect(page.getByLabel('טלפון', { exact: true })).toHaveCount(0);    // אין טופס
+  });
+  test('מהאפליקציה: הטופס נפתח', async ({ page }) => {
+    await asApp(page);                                                         // כאילו מהאפליקציה
+    await openApp(page, '/publish/prayer_names');
+    await expect(page.getByLabel('השמות לתפילה')).toBeVisible();               // הטופס
   });
 });
 

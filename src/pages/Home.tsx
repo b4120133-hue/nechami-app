@@ -1,6 +1,7 @@
 // מסך הבית: חיפוש וכל הפינות, מחולקות לפי נושא. מה שחדש – בפינה אחת "חדש" (src/pages/New.tsx).
-import { Fragment, lazy, Suspense, useMemo, useState } from 'react';                       // כלים של React
-import { Link } from 'react-router-dom';                         // קישורים בין מסכים
+import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';                       // כלים של React
+import { Link, useNavigate } from 'react-router-dom';            // קישורים בין מסכים
+import { inApp, takeAfterInstall } from '../lib/install';          // פתיחה ראשונה מהאפליקציה
 import { TopBar } from '../components/TopBar';                   // הפס העליון
 import { ItemCard } from '../components/ItemCard';               // כרטיסי פריטים (בחיפוש)
 import { useCached } from '../lib/cache';                        // טעינה מהירה עם זיכרון
@@ -20,6 +21,11 @@ const MissingClients = lazy(() => import('../components/MissingClients')); // ה
 
 export default function Home() {
   const { role, name, canCrm, asPublic } = useAuth();                         // מורשה ללקוחות?
+  const go = useNavigate();                                       // מעבר מסך
+  useEffect(() => {                                               // הורידו את האפליקציה בשביל טופס → פותחים אותו ישר
+    if (!inApp()) return;                                         // רק מתוך האפליקציה
+    const p = takeAfterInstall(); if (p) go(p);                   // פעם אחת
+  }, [go]);
   const corners = useCached('corners', getCorners);              // הפינות (מוצגות מיד מהזיכרון)
   const fresh = useCached('new', () => getNewItems());            // הפריטים החדשים
   const [q, setQ] = useState('');                                 // מה שהוקלד בחיפוש

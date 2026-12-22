@@ -11,6 +11,15 @@ addEventListener('appinstalled', () => { saved = null; done = true; tell(); }); 
 
 export type InstallState = 'ready' | 'ios' | 'android' | 'hidden'; // התקנה בלחיצה / הסבר לאייפון / הסבר לאנדרואיד / לא מציגים
 
+export function inApp(): boolean {                                // פתוח מתוך האפליקציה המותקנת (ולא מהדפדפן)?
+  return matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+}
+const AFTER = 'open-after-install';                               // לאן לקפוץ בפתיחה הראשונה מהאפליקציה
+export const rememberAfterInstall = (path: string) => { try { localStorage.setItem(AFTER, path); } catch { /* אין אחסון – לא נורא */ } };
+export function takeAfterInstall(): string | null {              // פעם אחת: מחזיר ומוחק
+  try { const p = localStorage.getItem(AFTER); if (p) localStorage.removeItem(AFTER); return p; } catch { return null; }
+}
+
 export function installState(): InstallState {
   const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
   if (done || standalone) return 'hidden';                        // כבר באפליקציה

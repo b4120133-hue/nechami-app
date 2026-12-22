@@ -22,6 +22,7 @@ export interface FormDef {
   nameLabel?: string;                                                       // איך קוראים לשדה "שם"
   price?: (v: Values) => { lines: [string, number][]; total: number };      // חישוב מחיר (אם בתשלום)
   done?: string;                                                            // מה כתוב אחרי השליחה
+  appOnly?: boolean;                                                        // רק מתוך האפליקציה המותקנת (כדי שישמרו אותה)
 }
 
 const n = (v: unknown) => Number(v) || 0;                                   // הופך ערך למספר (ריק = 0)
@@ -126,7 +127,7 @@ export const FORMS: Record<RequestKind, FormDef> = {
     done: 'תודה רבה! נחזור אלייך בהקדם 💛',
   },
   prayer_names: {                                                           // שמות לתפילה (כללי: קברי צדיקים, מקומות קדושים, עת רצון)
-    kind: 'prayer_names', title: 'שמות לתפילה', nameLabel: 'השם שלך',
+    kind: 'prayer_names', title: 'שמות לתפילה', nameLabel: 'השם שלך', appOnly: true,
     rules: ['נחמי תתפלל על השמות במקומות קדושים ובקברי צדיקים', 'כל שם בשורה נפרדת: שם ושם האם. למשל: שרה בת רחל',
       'לעילוי נשמה: שם ושם האב', 'השמות נשמרים בדיסקרטיות ולא מתפרסמים'],
     fields: [

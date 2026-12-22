@@ -37,6 +37,7 @@ test.describe('נגישות בסיסית', () => {
   });
 
   test('פרסום בקהילה, כל הטפסים וכניסת צוות', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true })); // כאילו מהאפליקציה (יש טפסים שרק בה)
     await openApp(page, '/publish');                                           // רשימת הטפסים
     await checkPage(page, 'פרסום');                                            // בודקים
     for (const kind of Object.keys(FORMS)) {                                   // כל טופס
