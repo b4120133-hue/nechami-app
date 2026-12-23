@@ -36,7 +36,7 @@ export default function Home() {
   const results = useCached(`s:${term}`, () => searchItems(term)); // תוצאות החיפוש
 
   const top = useMemo(                                            // רק פינות ראשיות (בלי פינות-משנה)
-    () => (corners.data ?? []).filter((c) => !c.parent_id),
+    () => (corners.data ?? []).filter((c) => !c.parent_id && c.is_public !== false), // בדף הבית רק פינות גלויות לקהל; המוסתרות נשארות בתפריט ובספרייה
     [corners.data],
   );
   const searching = term.trim().length >= 2;                      // האם מציגים תוצאות חיפוש
