@@ -65,7 +65,7 @@ function text(ctx: Ctx, s: string, right: number, midY: number, font: string, co
   ctx.fillText(s, right, midY); ctx.restore();
 }
 
-export const toBlob = (c: HTMLCanvasElement) => new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('הציור נכשל'))), 'image/jpeg', 0.92)); // JPG איכותי (קטן מ-PNG)
+export const toBlob = (c: HTMLCanvasElement) => new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('הציור נכשל'))), 'image/jpeg', 0.95)); // JPG באיכות גבוהה (פחות טשטוש)
 
 // ===================== מתכון =====================
 // התבנית של המפעיל (23.12.26): רקע אחד לאחד מהתבנית שעיצב (public/recipe-bg.webp) – הקלף, הגל בזהב, הלב, הכותרות עם האייקונים, הקו האמצעי והבד עם קערת השומשום.
@@ -74,6 +74,7 @@ export interface Recipe { title: string; subtitle?: string; ingredients: string[
 type Part = 'single' | 'p1' | 'p2';
 export const RW = 1080, RH = 1627;                                         // גודל כרטיס המתכון (היחס של התבנית)
 const TW = 1168, TH = 1760, K = RW / TW;                                   // מציירים בקואורדינטות של התבנית המקורית, ומקטינים ל-1080
+const SHARP = 2;                                                           // נחמי 23.12: "לחדד" – הכרטיס נשמר בגודל כפול (2160×3254)
 const INK = '#2b1a2f', PLUM = '#3d1652', WINE = '#4c1734', GOLD_D = '#8d6220'; // צבעי הטקסט
 const SIDE = 80, R = W - SIDE;                                             // שוליים לכרטיס המחמאה (שם 1080×1920)
 const F = { suez: (s: number) => `400 ${s}px NSuez`, frank: (w: number, s: number) => `${w} ${s}px NFrank`, as: (w: number, s: number) => `${w} ${s}px NAssist` };
@@ -166,8 +167,9 @@ let tplP: Promise<HTMLImageElement[]> | null = null;                       // ק
 const tplFiles = () => (tplP ??= Promise.all(['recipe-bg.webp', 'recipe-bg-plain.webp', 'recipe-head-ing.png', 'recipe-head-steps.png'].map((f) => loadImg(BASE + f))).catch((e) => { tplP = null; throw e; }));
 
 function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, tpl: HTMLImageElement[], d: Recipe, part: Part, ops: Op[]): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = RW; c.height = RH; const ctx = c.getContext('2d')!;
-  ctx.scale(K, K);                                                         // מכאן הכול בקואורדינטות של התבנית
+  const c = document.createElement('canvas'); c.width = RW * SHARP; c.height = RH * SHARP; const ctx = c.getContext('2d')!; // פי 2 – טקסט, לוגו ותמונה חדים יותר
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';    // הגדלה/הקטנה של תמונות באיכות הכי טובה
+  ctx.scale(K * SHARP, K * SHARP);                                         // מכאן הכול בקואורדינטות של התבנית
   ctx.fillStyle = '#3a1552'; ctx.fillRect(0, 0, TW, PHOTO_H);              // סגול מתחת לתמונה (אם היא שקופה)
   cover(ctx, img, 0, 0, TW, PHOTO_H, d.focus);                             // תמונת המנה מעל הגל
   const sh = ctx.createLinearGradient(0, 0, 0, 420); sh.addColorStop(0, 'rgba(42,12,60,.45)'); sh.addColorStop(1, 'rgba(42,12,60,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, TW, 420); // הצללה רכה מאחורי הלוגו
