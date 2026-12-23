@@ -5,9 +5,9 @@
 //   כל בנייה כותבת כאן (vite.config.ts) את רשימת הקבצים שלה ו-VERSION חדש → הקובץ משתנה → הדפדפן מזהה גרסה חדשה בפתיחה הבאה,
 //   מוריד אותה ברקע למגירה חדשה, ובפתיחה שאחריה היא זו שנפתחת. אם האפליקציה פתוחה – היא מתרעננת לבד לגרסה החדשה (לא באמצע הקלדה או סרטון).
 // למה אין מסך לבן: index.html והקבצים שהוא מפנה אליהם יושבים תמיד באותה מגירה (של אותה גרסה), ונבדק שהם מתאימים זה לזה.
-const VERSION = '1d156fab4bcb';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
-const ENTRY = "assets/main-wtn_6XkH.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
-const PRECACHE = ["assets/main-wtn_6XkH.js","assets/main-Ca2urvi5.css","assets/rolldown-runtime-BLXQ4ufn.js","assets/supabase-CdrCNEIB.js","assets/config-B_1-W8so.js","assets/Advertise-iww-Zhvy.js","assets/forms-BnsHD53b.js","assets/CornerPage-D6w1s0sg.js","assets/Coupon-CS6DdVqq.js","assets/coupon-BVYJzP25.js","assets/MediaView-XHiicDJW.js","assets/storage-o8WZe-4u.js","assets/ItemPage-BVpY_7-A.js","assets/likes-B-Zvm0eY.js","assets/LegacyCorner-DTsdi_YJ.js","assets/Liked-KnmrVym6.js","assets/New-C2pfIRuq.js","assets/RequestForm-B1wsj3om.js","logo.png","brand-logo.png","icon-192.png","manifest.webmanifest","fonts/SecularOne.woff2","fonts/Heebo.woff2"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
+const VERSION = '4c148ab81348';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
+const ENTRY = "assets/main-DypbRXS-.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
+const PRECACHE = ["assets/main-DypbRXS-.js","assets/main-Ca2urvi5.css","assets/rolldown-runtime-BLXQ4ufn.js","assets/supabase-D9hau3Wd.js","assets/config-D1-BHo-m.js","assets/Advertise-CaL7036O.js","assets/forms-BnsHD53b.js","assets/CornerPage-B1z9C-Jj.js","assets/Coupon-CpnGoXmZ.js","assets/coupon-aeHxxHUV.js","assets/MediaView-ZZt9JtF9.js","assets/storage-BLRoCtiv.js","assets/ItemPage-ClPGa-KB.js","assets/likes-VePV2uts.js","assets/LegacyCorner-DI2Yw9oK.js","assets/Liked-GVJLjsrg.js","assets/New-eTHAmPRm.js","assets/RequestForm-uZPXE_U9.js","logo.png","brand-logo.png","icon-192.png","manifest.webmanifest","fonts/SecularOne.woff2","fonts/Heebo.woff2"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
 const SHELL = `shell-${VERSION}`;                             // המגירה של הגרסה הזו
 const THUMBS = 'thumbs-v1';                                   // מגירה לתמונות ממוזערות (משותפת לכל הגרסאות)
 const MAX_THUMBS = 150;                                       // כמה תמונות שומרים לכל היותר (שלא יתמלא הטלפון)
@@ -115,7 +115,8 @@ async function networkFirst(req) {                            // "מהרשת ק�
 
 function isThumb(url) {                                       // תמונה ממוזערת? (מהאחסון שלנו או מגוגל)
   return url.pathname.includes('/storage/v1/object/public/thumbs/') ||
-    (url.hostname === 'lh3.googleusercontent.com' && url.pathname.startsWith('/d/'));
+    (url.hostname === 'lh3.googleusercontent.com' && url.pathname.startsWith('/d/')) ||
+    url.pathname.startsWith('/_x/lh3/d/');                    // אותן תמונות מגוגל – דרך הכתובת שלנו (api.nechami-app.com)
 }
 
 async function thumb(req) {                                   // תמונות: מהזיכרון קודם, עם תקרת כמות
