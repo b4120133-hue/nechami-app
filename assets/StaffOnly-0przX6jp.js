@@ -1,1 +1,0 @@
-import{B as e,V as t,q as n}from"./main-CPghRj3W.js";var r=t();function i({admin:t=!1,children:i}){let{ready:a,role:o}=e();return a?o?t&&o!==`admin`?(0,r.jsx)(n,{to:`/`,replace:!0}):(0,r.jsx)(r.Fragment,{children:i}):(0,r.jsx)(n,{to:`/login`,replace:!0}):(0,r.jsx)(`p`,{className:`note`,children:`טוען…`})}export{i as t};
