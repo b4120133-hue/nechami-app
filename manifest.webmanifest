@@ -6,8 +6,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#2a1049",
-  "theme_color": "#2a1049",
+  "background_color": "#3d1c69",
+  "theme_color": "#3d1c69",
   "share_target": {
     "action": "./share",
     "method": "POST",
