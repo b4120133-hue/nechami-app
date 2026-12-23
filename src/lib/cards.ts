@@ -1,5 +1,5 @@
 // כרטיסי סטטוס שנחמי מכינה לבד באפליקציה (בקשת 17.12): מתכון בתבנית "המתכונים של נחמי", ומחמאה מהקהילה.
-// הציור נעשה בטלפון, בלי שרת ובלי עלות: המחמאה על קנבס 1080×1920, המתכון על התבנית של המפעיל (1080×1627).
+// הציור נעשה בטלפון, בלי שרת ובלי עלות: המחמאה על קנבס 1080×1920, המתכון על התבנית של המפעיל (1080×1920, תבנית הסכו"ם מ-24.12).
 export const W = 1080, H = 1920;                                           // גודל סטטוס בוואטסאפ
 const BASE = import.meta.env.BASE_URL;                                     // שורש האתר (/nechami-app/)
 type Ctx = CanvasRenderingContext2D;
@@ -68,21 +68,21 @@ function text(ctx: Ctx, s: string, right: number, midY: number, font: string, co
 export const toBlob = (c: HTMLCanvasElement) => new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('הציור נכשל'))), 'image/jpeg', 0.95)); // JPG באיכות גבוהה (פחות טשטוש)
 
 // ===================== מתכון =====================
-// התבנית של המפעיל (23.12.26): רקע אחד לאחד מהתבנית שעיצב (public/recipe-bg-x3.webp – גרסה חדה פי 3, 23.12) – הקלף, הגל בזהב, הלב, הכותרות עם האייקונים, הקו האמצעי והבד עם קערת השומשום.
-// מעל הגל: תמונת המנה והלוגו המקורי. העיגולים והנקודות מצוירים כאן ליד כל שורה (באורך שהמתכון צריך). המקור: design-system/templates/recipes-v1/operator-blank-template-2312.png
+// התבנית החדשה של המפעיל (24.12.26, 9:16): רקע אחד לאחד מהתבנית שעיצב (public/recipe-bg-cutlery-x3.webp – מוגדלת פי 3, חדה) – הקלף, הגל בזהב, הלב, הכותרות עם האייקונים, הקו האמצעי והבד הסגול עם המפית והסכו"ם.
+// מעל הגל: תמונת המנה. הלוגו המקורי קטן על הנייר מתחת לגל משמאל. העיגולים והנקודות מצוירים ליד כל שורה. המקור והקוד שהכין את השכבות: production/2026-12-23-recipe-template-upscale/operator-template-2412/
 export interface Recipe { title: string; subtitle?: string; ingredients: string[]; steps: string[]; tip?: string; meta?: string; focus?: string }
 type Part = 'single' | 'p1' | 'p2';
-export const RW = 1080, RH = 1627;                                         // גודל כרטיס המתכון (היחס של התבנית)
-const TW = 1168, TH = 1760, K = RW / TW;                                   // מציירים בקואורדינטות של התבנית המקורית, ומקטינים ל-1080
-const SHARP = 2;                                                           // נחמי 23.12: "לחדד" – הכרטיס נשמר בגודל כפול (2160×3254)
+export const RW = 1080, RH = 1920;                                         // גודל כרטיס המתכון: 9:16 כמו התבנית החדשה (24.12)
+const TW = 1080, TH = 1920, K = RW / TW;                                   // מציירים בקואורדינטות 1080×1920 (התבנית 756×1344 כפול 1.43), K=1
+const SHARP = 2;                                                           // נחמי 23.12: "לחדד" – הכרטיס נשמר בגודל כפול (2160×3840)
 const INK = '#2b1a2f', PLUM = '#3d1652', WINE = '#4c1734', GOLD_D = '#8d6220'; // צבעי הטקסט
 const SIDE = 80, R = W - SIDE;                                             // שוליים לכרטיס המחמאה (שם 1080×1920)
 const F = { suez: (s: number) => `400 ${s}px NSuez`, frank: (w: number, s: number) => `${w} ${s}px NFrank`, as: (w: number, s: number) => `${w} ${s}px NAssist` };
-const LOGO = { x: 40, y: 462, w: 150 };                                    // מקום הלוגו: בצד שמאל של הנייר, מתחת לגל ומעל שם המנה
-const PHOTO_H = 660;                                                     // תמונת המנה: מלמעלה עד מתחת לגל
-const TITLE_TOP = 600, TITLE_BOT = 858, HEART = 883;                       // אזור שם המנה (בין הגל ללב)
-const ING = { right: 1090, dot: 6 }, STEP = { cx: 618, r: 24 };            // מקום הנקודות והעיגולים בתבנית
-const C_TOP = 1012, LIM_ING = 1522, LIM_STEP = 1590;                         // מתחת לכותרות; עד הבד (מימין קערת השומשום, לכן נמוך יותר)
+const LOGO = { x: 44, y: 629, w: 137 };                                    // מקום הלוגו כמו בדוגמה של המפעיל: שמאל הנייר, מתחת לסיבוב הגל
+const PHOTO_H = 640;                                                       // תמונת המנה: מלמעלה עד מתחת לגל (הגל יורד עד 613 בצד ימין)
+const TITLE_TOP = 545, TITLE_BOT = 830, HEART = 849;                       // אזור שם המנה: מתחת לגל באמצע, מעל הלב
+const ING = { right: 1000, dot: 6 }, STEP = { cx: 612, r: 24 };            // נקודות המצרכים מימין (תחת הסל); עיגולי ההכנה משמאל לקו האמצעי (651)
+const C_TOP = 990, LIM_ING = 1530, LIM_STEP = 1640;                         // מתחת לכותרות; מימין עד מעל המפית והסכו"ם, משמאל עד הגל התחתון
 const LEVELS = [{ ing: 38, st: 36 }, { ing: 36, st: 34 }, { ing: 34, st: 32 }, { ing: 32, st: 30 }, { ing: 30, st: 28 }, { ing: 29, st: 27 }, { ing: 28, st: 26 }]; // מקטינים עד שנכנס
 
 function centered(ctx: Ctx, s: string, y: number, font: string, color: string) { // שורה ממורכזת
@@ -90,7 +90,7 @@ function centered(ctx: Ctx, s: string, y: number, font: string, color: string) {
 }
 
 function fitTitle(ctx: Ctx, t: string, part: Part): { size: number; lines: string[] } { // שורה אחת אם נכנס; אחרת שתי שורות מאוזנות
-  const max = part === 'p2' ? 80 : 104, min = part === 'p2' ? 64 : 84, two = part === 'p2' ? 68 : 88, w = TW - 2 * 110; // גדלים, ורוחב בתוך הקלף
+  const max = part === 'p2' ? 80 : 104, min = part === 'p2' ? 64 : 84, two = part === 'p2' ? 68 : 88, w = TW - 2 * 200; // גדלים; רוחב 680 באמצע – לא נוגע בלוגו משמאל
   for (let s = max; s >= min; s -= 4) { ctx.font = F.suez(s); if (ctx.measureText(t).width <= w) return { size: s, lines: [t] }; }
   ctx.font = F.suez(two); const ws = t.split(' '); let best = [t], bestW = Infinity;
   for (let i = 1; i < ws.length; i++) { const a = ws.slice(0, i).join(' '), b = ws.slice(i).join(' '), m = Math.max(ctx.measureText(a).width, ctx.measureText(b).width); if (m < bestW) { bestW = m; best = [a, b]; } } // החלוקה הכי מאוזנת
@@ -110,7 +110,7 @@ function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number
   const ops: Op[] = []; let ok = true;                                     // ok = הכול בתוך הקלף
   const tf = fitTitle(ctx, d.title, part), tlh = tf.size * 1.08;           // שם המנה
   const sub = part === 'p2' ? 'המשך · אופן ההכנה' : d.subtitle?.trim();     // שורה מתחת לשם
-  ctx.font = F.frank(600, 38); const subL = sub ? wrap(ctx, sub, TW - 220) : []; // שורות תת-הכותרת
+  ctx.font = F.frank(600, 38); const subL = sub ? wrap(ctx, sub, TW - 400) : []; // שורות תת-הכותרת, באותו רוחב כמו השם
   const blockH = tf.lines.length * tlh + subL.length * 48;                 // גובה כל הכותרת
   let y = Math.max(TITLE_TOP, (TITLE_TOP + TITLE_BOT - blockH) / 2);      // ממורכז באזור שבין הגל ללב
   tf.lines.forEach((l, i) => { const yy = y + tlh / 2; ops.push((c) => centered(c, l, yy, F.suez(tf.size), i ? WINE : PLUM)); y += tlh; }); // השם
@@ -144,11 +144,11 @@ function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number
 
   if (part === 'single' && !d.steps.length) {                             // רק מצרכים (בלי הכנה): בשתי עמודות על כל הרוחב
     const it = d.ingredients, cut = Math.ceil(it.length / 2);              // חצי-חצי
-    const b = it.length > 5 ? Math.max(ingList(ING.right, 470, it.slice(0, cut), C_TOP), ingList(560, 480, it.slice(cut), C_TOP)) : ingList(ING.right, ING.right - 90, it, C_TOP);
+    const b = it.length > 5 ? Math.max(ingList(ING.right, 430, it.slice(0, cut), C_TOP), ingList(530, 450, it.slice(cut), C_TOP)) : ingList(ING.right, ING.right - 90, it, C_TOP); // שתי עמודות: 1000→570 ו-530→80
     if (b > LIM_ING) ok = false;
   } else if (part === 'single') {                                          // כמו בתבנית: מצרכים מימין לקו, הכנה משמאל
-    const ib = ingList(ING.right, ING.right - 730, d.ingredients, C_TOP);    // עד הקו האמצעי
-    const sb = stepList(STEP.cx, STEP.cx - STEP.r - 14 - 48, C_TOP);         // עד השוליים השמאליים
+    const ib = ingList(ING.right, ING.right - 680, d.ingredients, C_TOP);    // עד הקו האמצעי (651)
+    const sb = stepList(STEP.cx, STEP.cx - STEP.r - 14 - 50, C_TOP);         // עד השוליים השמאליים (50)
     if (ib > LIM_ING || sb > LIM_STEP) ok = false;
   } else if (part === 'p1') {                                              // כרטיס 1/2: רק מצרכים (בשתי עמודות כשיש הרבה)
     const it = d.ingredients; let b: number;
@@ -156,7 +156,7 @@ function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number
       const groups = it.filter((x) => x.startsWith('#')).length;
       let cut = Math.ceil(it.length / 2);                                   // חצי-חצי
       if (groups === 2) cut = it.findIndex((x, i) => i > 0 && x.startsWith('#')); // שתי קבוצות: כל אחת בעמודה
-      b = Math.max(ingList(ING.right, 470, it.slice(0, cut), C_TOP), ingList(560, 480, it.slice(cut), C_TOP));
+      b = Math.max(ingList(ING.right, 430, it.slice(0, cut), C_TOP), ingList(530, 450, it.slice(cut), C_TOP)); // שתי עמודות בתבנית החדשה
     } else b = ingList(ING.right, ING.right - 90, it, C_TOP);
     const n = b + 20; ops.push((c) => text(c, 'אופן ההכנה בסטטוס הבא ←', ING.right, n + 20, F.as(700, 34), GOLD_D, 1)); // הפניה לכרטיס הבא
     if (n + 40 > LIM_ING) ok = false;
@@ -165,8 +165,7 @@ function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number
 }
 
 let tplP: Promise<HTMLImageElement[]> | null = null;                       // קובצי התבנית (נטענים פעם אחת)
-const TPL_X = 3;                                                          // קובצי התבנית החדים (23.12): פי 3 מהתבנית (3504×5280), הוגדלו בענן; הישנים נשארו בתיקייה
-const tplFiles = () => (tplP ??= Promise.all(['recipe-bg-x3.webp', 'recipe-bg-plain-x3.webp', 'recipe-head-ing-x3.png', 'recipe-head-steps-x3.png'].map((f) => loadImg(BASE + f))).catch((e) => { tplP = null; throw e; }));
+const tplFiles = () => (tplP ??= Promise.all(['recipe-bg-cutlery-x3.webp', 'recipe-bg-cutlery-plain-x3.webp', 'recipe-head-cutlery-ing-x3.png', 'recipe-head-cutlery-steps-x3.png'].map((f) => loadImg(BASE + f))).catch((e) => { tplP = null; throw e; })); // התבנית החדשה (24.12), פי 3 (2268×4032); הקבצים הישנים נשארו בתיקייה
 
 function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, tpl: HTMLImageElement[], d: Recipe, part: Part, ops: Op[]): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = RW * SHARP; c.height = RH * SHARP; const ctx = c.getContext('2d')!; // פי 2 – טקסט, לוגו ותמונה חדים יותר
@@ -178,8 +177,9 @@ function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, tpl: HTMLImag
   const [full, plain, hIng, hSteps] = tpl;
   const noSteps = part === 'single' && !d.steps.length;                    // מתכון בלי שלבי הכנה
   ctx.drawImage(part === 'single' && !noSteps ? full : plain, 0, 0, TW, TH); // התבנית; בכרטיס מפוצל או בלי הכנה – בלי הכותרות והקו
-  if (part === 'p1' || noSteps) ctx.drawImage(hIng, 815, 908, hIng.naturalWidth / TPL_X, hIng.naturalHeight / TPL_X); // הכותרת "המצרכים" במקומה (הקובץ פי 3 – מציירים בגודל המקורי)
-  if (part === 'p2') ctx.drawImage(hSteps, 1102 - hSteps.naturalWidth / TPL_X, 912, hSteps.naturalWidth / TPL_X, hSteps.naturalHeight / TPL_X); // "אופן ההכנה" מימין, באותו מקום ובאותו גודל כמו קודם
+  const hs = TW / full.naturalWidth;                                       // יחס קובצי התבנית (פי 3) לקואורדינטות הציור
+  if (part === 'p1' || noSteps) ctx.drawImage(hIng, 743, 894, hIng.naturalWidth * hs, hIng.naturalHeight * hs); // הכותרת "המצרכים" בדיוק במקומה בתבנית
+  if (part === 'p2') ctx.drawImage(hSteps, 1023 - hSteps.naturalWidth * hs, 894, hSteps.naturalWidth * hs, hSteps.naturalHeight * hs); // "אופן ההכנה" מימין, באותו גובה ובאותו גודל
   const lw = LOGO.w, lh = lw * logo.naturalHeight / logo.naturalWidth;     // בקשת נחמי (23.12): הלוגו המקורי, שלם, קטן – על הנייר מתחת לסיבוב של הגל, לא על התמונה (שלא יחתכו אותו)
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.22)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; ctx.drawImage(logo, LOGO.x, LOGO.y, lw, lh); ctx.restore(); // צל עדין על הנייר
   if (part !== 'single') text(ctx, part === 'p1' ? '1/2' : '2/2', TW - 50, 70, F.as(700, 36), '#fff', 4, true); // מספר הכרטיס
