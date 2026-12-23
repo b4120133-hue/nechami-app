@@ -134,3 +134,31 @@ test.describe('קישורים ישנים', () => {
     await waitHomeReady(page);                                                 // הבית מוצג
   });
 });
+
+test.describe('חזרה וסרגל תחתון', () => {
+  test('"חזרה" מחזיר מסך אחד אחורה – גם אחרי שהאפליקציה נטענה מחדש (עדכון)', async ({ page }) => {
+    await openApp(page);                                                       // הבית
+    await waitHomeReady(page);
+    await page.locator('nav[aria-label="פינות"] a').nth(1).click();           // פינה
+    await expect(page).toHaveURL(/#\/c\//);
+    const corner = page.url();                                                 // כתובת הפינה
+    await page.goto(page.url().replace(/#.*/, '#/new'));                       // מסך נוסף (כמו לחיצה)
+    await page.evaluate(() => history.back());                                 // חזרה לפינה בדרך הדפדפן
+    await expect(page).toHaveURL(corner);
+    await page.getByRole('link', { name: 'חדש', exact: true }).last().click(); // מהסרגל התחתון ל"חדש"
+    await expect(page).toHaveURL(/#\/new$/);
+    await page.reload();                                                       // כמו עדכון אוטומטי של האפליקציה
+    await page.getByRole('button', { name: 'חזרה' }).click();                 // חזרה אחת
+    await expect(page).toHaveURL(corner);                                      // לפינה – לא לבית
+  });
+
+  test('סרגל תחתון לקהל: דף הבית, חדש, השמורים שלי – המסך הנוכחי מודגש', async ({ page }) => {
+    await openApp(page);
+    const bar = page.getByRole('navigation', { name: 'קיצורים' });
+    await expect(bar.getByRole('link')).toHaveText(['דף הבית', 'חדש', 'השמורים שלי']);
+    await expect(bar.getByRole('link', { name: 'דף הבית' })).toHaveClass(/\bon\b/);
+    await bar.getByRole('link', { name: 'השמורים שלי' }).click();
+    await expect(page).toHaveURL(/#\/liked$/);
+    await expect(bar.getByRole('link', { name: 'השמורים שלי' })).toHaveClass(/\bon\b/);
+  });
+});

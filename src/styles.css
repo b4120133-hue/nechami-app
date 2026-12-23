@@ -580,3 +580,10 @@ main.look-paper { --fg: var(--ink); --muted: #5d4a75; --accent: #6a4600; --line:
 .look-paper .card .title { padding: 0 0 8px; font-size: 19px; }
 .look-paper .thumb { aspect-ratio: 1; }
 .look-paper .grid > :first-child .thumb { aspect-ratio: 4 / 3; }
+
+/* ===== הסרגל התחתון ===== */
+.bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: flex; justify-content: center; gap: 4px; padding: 6px max(8px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)); background: var(--ink); border-top: 1px solid var(--line-bg); } /* קבוע בתחתית, מתחת לתפריט ולחלונות */
+.bb-item { flex: 1; max-width: 160px; display: grid; place-items: center; min-height: 52px; padding: 4px 6px; border-radius: var(--radius); color: #fff; font-size: 16px; line-height: 1.2; text-align: center; } /* כפתור גדול לאצבע */
+.bb-item.on { background: var(--gold); color: var(--ink); }          /* המסך הנוכחי */
+.bb-item:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+.page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); } /* שהסרגל לא יסתיר את סוף המסך */

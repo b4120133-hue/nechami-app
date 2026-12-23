@@ -1,12 +1,12 @@
 // הפס העליון: "תפריט" מימין, הלוגו של נחמי, שם המסך, ו"חזרה" משמאל. בבית: הלוגו גדול באמצע.
 import { useState } from 'react';                                    // מצב פתוח/סגור של התפריט
-import { useLocation, useNavigate } from 'react-router-dom';         // ניווט אחורה + האם הגענו מתוך האפליקציה
+import { useNavigate } from 'react-router-dom';                       // ניווט אחורה
 import { Menu } from './Menu';                                       // התפריט עצמו
 import { useAuth } from '../lib/auth';                               // מי מחובר (לפס "כמו הקהל")
 
 export function TopBar({ title, back = true, item = false }: { title: string; back?: boolean; item?: boolean }) { // item = מסך פריט: פס כהה, לוגו באמצע, השם יורד לגל שמתחת לתמונה
   const nav = useNavigate();                                         // כלי הניווט
-  const inApp = useLocation().key !== 'default';                     // נכנסו מקישור ישיר (וואטסאפ)? אז "חזרה" = לבית, לא החוצה
+  const inApp = () => ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0; // יש מסך קודם באפליקציה? (נשמר גם אחרי עדכון ורענון). נכנסו מקישור ישיר – "חזרה" = לבית
   const [open, setOpen] = useState(false);                           // התפריט פתוח?
   const { role, asPublic, setAsPublic } = useAuth();                 // נחמי במצב "כמו הקהל"?
   return (
@@ -19,7 +19,7 @@ export function TopBar({ title, back = true, item = false }: { title: string; ba
         <img className="logo" src={`${import.meta.env.BASE_URL}brand-logo.png`} alt="הקהילה של נחמי" width={104} height={104} /> {/* הלוגו – הקובץ המקורי, בלי שינוי */}
         <h1 className={item ? 'sr-only' : undefined}>{title}</h1>     {/* במסך פריט – רק לקורא מסך (השם מוצג גדול למטה) */}                                              {/* שם המסך */}
         {back && (
-          <button className="icon-btn" onClick={() => (inApp ? nav(-1) : nav('/'))} aria-label="חזרה">חזרה</button> // חזרה (או לבית)
+          <button className="icon-btn" onClick={() => (inApp() ? nav(-1) : nav('/'))} aria-label="חזרה">חזרה</button> // חזרה (או לבית)
         )}
       </header>
       <Menu open={open} onClose={() => setOpen(false)} />

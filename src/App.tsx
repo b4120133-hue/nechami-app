@@ -1,4 +1,5 @@
 // מפת המסכים של האפליקציה: איזו כתובת פותחת איזה מסך.
+import { BottomBar } from './components/BottomBar';               // הסרגל התחתון
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'; // טעינת מסכים רק כשצריך (פתיחה מהירה)
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'; // ניתוב לפי # (עובד ב-GitHub Pages בלי הגדרות)
 import Home from './pages/Home';                                 // הבית נטען מיד – הוא המסך הראשון
@@ -119,6 +120,7 @@ export default function App() {
           </Routes>
         </Suspense>
         </LoadBoundary>
+        <BottomBar />                                             {/* הסרגל התחתון: דף הבית, השמורים ועוד */}
       </HashRouter>
     </AuthProvider>
   );
