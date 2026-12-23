@@ -28,10 +28,10 @@ export function LogoPicker({ store, current, file, onFile, onSaved }: {
     <div className="field logo-pick">
       <span>לוגו של העסק</span>
       <div className="logo-row">
-        {shown ? <img src={shown} alt="הלוגו של העסק" className="coupon-logo" /> : <span className="coupon-logo empty" aria-hidden="true">🏷️</span>}
+        {shown ? <img src={shown} alt="הלוגו של העסק" className="coupon-logo" /> : <span className="coupon-logo empty" aria-hidden="true"></span>}
         <span className="small">{note}</span>
       </div>
-      <label className="btn ghost wide">{shown ? '🔄 להחליף לוגו' : '⬆️ להעלות לוגו'}
+      <label className="btn ghost wide">{shown ? 'להחליף לוגו' : 'להעלות לוגו'}
         <input type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0] ?? null)} aria-label={shown ? 'להחליף לוגו' : 'להעלות לוגו'} /></label>
     </div>
   );

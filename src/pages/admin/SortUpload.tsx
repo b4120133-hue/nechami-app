@@ -6,7 +6,7 @@ import { StaffOnly } from '../../components/StaffOnly';                    // ר
 import { alreadyUp, upForSort } from '../../lib/sort';                     // העלאה למיון
 
 type Row = { name: string; state: 'wait' | 'up' | 'ok' | 'dup' | 'big' | 'err'; pct: number; err?: string }; // מצב כל קובץ
-const LABEL: Record<Row['state'], string> = { wait: 'מחכה', up: 'עולה…', ok: '✓ עלה. אפשר למחוק אצלך', dup: '↩️ כבר הועלה בעבר – דילגנו', big: '⚠️ גדול מ-50MB – לא עלה', err: '⚠️ לא עלה' };
+const LABEL: Record<Row['state'], string> = { wait: 'מחכה', up: 'עולה…', ok: 'עלה. אפשר למחוק אצלך', dup: 'כבר הועלה בעבר – דילגנו', big: 'גדול מ-50MB – לא עלה', err: 'לא עלה' };
 
 export default function SortUpload() { return <StaffOnly><Inner /></StaffOnly>; }
 
@@ -34,10 +34,10 @@ function Inner() {
   const done = rows.filter((r) => r.state === 'ok').length, dup = rows.filter((r) => r.state === 'dup').length; // סיכום
   return (
     <>
-      <TopBar title="📤 סרטונים למיון" />
+      <TopBar title="סרטונים למיון" />
       <main className="page">
         <p className="note">בוחרים כמה סרטונים שרוצים, בבת אחת. הם עולים לאפליקציה, ונחמי ממיינת אותם: לפינה או לזבל. סרטון שכבר עלה פעם – לא יעלה שוב.</p>
-        <label className={'btn wide' + (busy ? ' off' : '')}>{busy ? 'מעלה… לא לסגור את המסך' : '⬆️ לבחור סרטונים'}
+        <label className={'btn wide' + (busy ? ' off' : '')}>{busy ? 'מעלה… לא לסגור את המסך' : 'לבחור סרטונים'}
           <input className="sr-only" type="file" accept="video/*" multiple disabled={busy} onChange={(e) => { go(e.target.files); e.target.value = ''; }} /></label>
         {!!rows.length && !busy && <p className="pill ok" role="status">הסתיים ✓ עלו {done}{dup ? `, ${dup} כבר היו` : ''}. מה שעלה – אפשר למחוק אצלך מהמחשב או מהטלפון.</p>}
         <ul className="sort-up" aria-live="polite">

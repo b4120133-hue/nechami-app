@@ -21,8 +21,8 @@ export function LikeButton({ id }: { id: string }) {
   }
   return (
     <>
-      <button className={'btn ghost wide like' + (on ? ' on' : '')} style={{ marginTop: 16 }} aria-pressed={on} onClick={toggle}>
-        <span aria-hidden>{on ? '❤️' : '🤍'}</span> אהבתי{n > 0 && <b> {n.toLocaleString('he-IL')}</b>}
+      <button className={'btn ghost wide like' + (on ? ' on' : '')} aria-pressed={on} onClick={toggle}>
+        <svg className="heart" viewBox="0 0 24 24" width="22" height="22" aria-hidden><path d="M12 20.5 3.8 12.4a5.2 5.2 0 0 1 7.4-7.3l.8.8.8-.8a5.2 5.2 0 0 1 7.4 7.3z" /></svg> אהבתי{n > 0 && <b> {n.toLocaleString('he-IL')}</b>}
       </button>
       {err && <p className="err" role="alert">לא נשמר. בודקים שיש אינטרנט ולוחצים שוב</p>}
     </>

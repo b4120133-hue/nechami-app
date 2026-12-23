@@ -27,13 +27,13 @@ function Inner() {
     <>
       <TopBar title="קישור לסטטוס" />
       <main className="page">
-        <h2 className="section-title">📲 קישור להורדת האפליקציה</h2>
+        <h2 className="section-title">קישור להורדת האפליקציה</h2>
         <p className="note small">מי שלוחץ מקבל הסבר מדויק לטלפון שלו – גם מתוך וואטסאפ.</p>
         <p className="install-link" dir="ltr" style={{ wordBreak: 'break-all', fontSize: 14 }}>{installLink()}</p>
-        <button className="btn wide" onClick={copyInstall}>📋 להעתיק את קישור ההורדה</button>
+        <button className="btn wide" onClick={copyInstall}>להעתיק את קישור ההורדה</button>
         {msg && !link && <p className="note small" role="status">{msg}</p>}
 
-        <h2 className="section-title">💬 קישור לצ'אט בוואטסאפ</h2>
+        <h2 className="section-title">קישור לצ'אט בוואטסאפ</h2>
         <p className="note small" style={{ padding: '4px 0' }}>מדביקים בסטטוס וואטסאפ קישור שמעביר אנשים ישר לצ'אט – וכל לחיצה נספרת ב"כמה נכנסו".</p>
 
         <label className="field">
@@ -56,7 +56,7 @@ function Inner() {
           <>
             <h2 className="section-title">הקישור שלך</h2>
             <p className="body-text" dir="ltr" style={{ wordBreak: 'break-all', fontSize: 14 }}>{link}</p>
-            <button className="btn wide" onClick={copy}>📋 להעתיק את הקישור</button>
+            <button className="btn wide" onClick={copy}>להעתיק את הקישור</button>
             {msg && <p className="note small" role="status">{msg}</p>}
           </>
         )}

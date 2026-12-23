@@ -41,7 +41,7 @@ test('פינת הקופונים: כולם באותו סדר, מי שנגמר ק�
   await expect(page.locator('a.coupon-title')).toHaveText(['חנות לדוגמה', 'מאוחר', 'בלי תאריך']);
   await expect(page.locator('a.card')).toHaveCount(0);             // לא פעמיים
   const first = page.locator('.coupon').first();
-  await expect(first).toContainText(/חנות לדוגמה.*10% הנחה.*NEHAMI10.*לחנות.*בתוקף עד/s); // הסדר בתוך הקופון
+  await expect(first).toContainText(/חנות לדוגמה.*10% הנחה.*בתוקף עד.*לחנות.*NEHAMI10/s); // הסדר בתוך הקופון
   await expect(first.getByRole('link', { name: 'לחנות: חנות לדוגמה' })).toHaveAttribute('href', 'https://example.com/?utm_source=nechami&utm_medium=community-app&utm_campaign=coupon&utm_content=NEHAMI10'); // החנות רואה שהגיעו מנחמי
 });
 
@@ -108,7 +108,7 @@ test('קופון חדש: לוגו ששמור כבר לעסק נלקח לבד, ו
   });
   await page.goto('./#/admin/upload');
   await page.getByLabel('לאיזו פינה?').selectOption(id(4));
-  await expect(page.getByText('⬆️ לבחירת סרטון')).toHaveCount(0);   // בקופון אין קובץ – רק לוגו
+  await expect(page.getByText('לבחירת סרטון')).toHaveCount(0);   // בקופון אין קובץ – רק לוגו
   await page.getByLabel('שם החנות').fill('חנות חדשה');
   await expect(page.getByText('אין עדיין לוגו לעסק הזה')).toBeVisible(); // אין לוגו → מבקשים
   await page.getByLabel('שם החנות').fill('חנות ותיקה');

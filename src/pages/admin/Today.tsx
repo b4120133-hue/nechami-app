@@ -24,7 +24,7 @@ function Box<T>({ title, v, count, children }: { title: string; v: T | null | 'e
   return (
     <section className="req">
       <header><b>{title}</b>{!!n && <em className="count">{n}</em>}</header>
-      {v === null ? <p className="small">טוען…</p> : v === 'err' ? <p className="err" role="alert">לא נטען. בדקי שיש אינטרנט והיכנסי שוב</p> : children(v as T)}
+      {v === null ? <p className="small">טוען…</p> : v === 'err' ? <p className="err" role="alert">לא נטען. בודקים שיש אינטרנט ונכנסים שוב</p> : children(v as T)}
     </section>
   );
 }
@@ -42,11 +42,11 @@ function TodayInner() {
       <TopBar title="היום שלי" />
       <main className="page" style={{ paddingTop: 14 }}>
         <DayPlan />
-        <Box title="✅ מחכה לאישור שלך" v={review} count={(l) => l.length}>{(l) => !l.length ? <p>אין מה לאשר 🎉</p> : <>
+        <Box title="מחכה לאישור שלך" v={review} count={(l) => l.length}>{(l) => !l.length ? <p>אין מה לאשר</p> : <>
           <ul className="plain">{l.slice(0, 3).map((i) => <li key={i.id}>{i.title}</li>)}</ul><More to="/admin/review">לאישור</More></>}</Box>
-        <Box title="📨 בקשות חדשות" v={reqs} count={(l) => l.length}>{(l) => !l.length ? <p>אין בקשות חדשות 🌿</p> : <>
+        <Box title="בקשות חדשות" v={reqs} count={(l) => l.length}>{(l) => !l.length ? <p>אין בקשות חדשות</p> : <>
           <ul className="plain">{l.slice(0, 3).map((r) => <li key={r.id}>{KIND_LABEL[r.kind as RequestKind] ?? r.kind} · {r.name}</li>)}</ul><More to="/admin/requests">לבקשות</More></>}</Box>
-        <Box title="💰 נשאר לשלם" v={owe} count={(d) => d.list.length}>{(d) => !d.any ? <p>הלקוחות עוד לא הועברו לכאן</p> : !d.list.length ? <p>הכול שולם 🎉</p> : <>
+        <Box title="נשאר לשלם" v={owe} count={(d) => d.list.length}>{(d) => !d.any ? <p>הלקוחות עוד לא הועברו לכאן</p> : !d.list.length ? <p>הכול שולם</p> : <>
           <p>סה״כ <b>{ILS(d.list.reduce((t, x) => t + x.sum, 0))}</b></p>
           <ul className="plain">{d.list.slice(0, 5).map((x) => <li key={x.id}>{x.name} · <b>{ILS(x.sum)}</b></li>)}</ul>
           <a className="btn ghost wide" style={{ marginTop: 8 }} href={`${import.meta.env.BASE_URL}crm/`}>ללקוחות</a></>}</Box>

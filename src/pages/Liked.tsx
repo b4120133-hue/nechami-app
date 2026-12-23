@@ -13,7 +13,7 @@ export default function Liked() {
     <>
       <TopBar title="השמורים שלי" />
       <main className="page" style={{ paddingTop: 14 }}>
-        {!ids.length ? <p className="note">עוד אין כאן כלום 🤍<small>לוחצים "אהבתי" על סרטון או מתכון, והוא נשמר כאן</small></p>
+        {!ids.length ? <p className="note">עוד אין כאן כלום<small>לוחצים "אהבתי" על סרטון או מתכון, והוא נשמר כאן</small></p>
           : list.length ? <div className="grid">{list.map((i) => <ItemCard key={i.id} item={i} />)}</div>
           : loading ? <div className="grid"><CardSkeleton /><CardSkeleton /></div>
           : <p className="note">{error ? 'אין חיבור כרגע. נסו שוב בעוד רגע' : 'מה ששמרתם כבר לא מוצג בקהילה'}</p>}

@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "demo": "vite build -c vite.demo.config.ts && vite preview -c vite.demo.config.ts --open",
     "test:e2e": "playwright test"
   },
   "dependencies": {

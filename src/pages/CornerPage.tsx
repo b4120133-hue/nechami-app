@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';             // 
 import { TopBar } from '../components/TopBar';                  // הפס העליון
 import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסים
 import { useCached } from '../lib/cache';                       // טעינה מהירה
-import { CornerIcon } from '../components/CornerIcon';           // אייקון, או התמונה של נחמית
+import { lookOf } from '../lib/looks';                           // לכל פינה פריסה משלה
 import { Coupon } from '../components/Coupon';                  // קופון מסודר
 import { RaffleEntry } from '../components/RaffleEntry';         // פינת הגרלות → מסך ההגרלה
 import { useAuth } from '../lib/auth';                          // הנהלה?
@@ -67,24 +67,30 @@ function Corner({ id }: { id: string }) {
   const isRaffle = /הגרל/.test(corner?.title ?? '');            // פינת ההגרלות: הכניסה להגרלה למעלה
   const rest = isCoupons ? items.filter((i) => !i.coupon_code) : items; // מה שאין לו קוד (תמונה, סרטון) – בגלריה כרגיל
 
+  const parentTitle = corners.data?.find((c) => c.id === corner?.parent_id)?.title; // פינת-משנה נראית כמו הפינה שמעליה
+  const look = lookOf(corner?.title ?? '', parentTitle);         // הפריסה של הפינה הזו
+
   return (
     <>
-      <TopBar title={corner ? `${corner.icon ?? ''} ${corner.title}` : '…'} /> {/* שם הפינה */}
-      <main className="page">
+      <TopBar title={corner?.title ?? '…'} /> {/* שם הפינה */}
+      <main className={'page look-' + look}>
         {subs.length + links.length > 0 && (                                     // פינות-משנה, אם יש
           <nav className="corners" style={{ margin: '14px 0' }} aria-label="פינות-משנה">
             {[...links, ...subs].map((s) => (
               <Link key={s.id} to={`/c/${s.id}`} className="corner"> {/* כניסה לפינת-משנה */}
-                <CornerIcon c={s} />{links.length ? LABEL[s.title] ?? s.title : s.title}
+                {links.length ? LABEL[s.title] ?? s.title : s.title}
               </Link>
             ))}
           </nav>
         )}
 
         {admin && corner && (isCoupons                            /* הנהלה: להעלות ישר לפינה הזו */
-          ? <button className="btn wide" style={{ marginTop: 14 }} onClick={() => upload()}>⬆️ להוסיף קופון</button>
-          : <div className="add"><label className="btn wide">⬆️ להעלות לפינה הזו<input className="sr-only" type="file" accept="video/*,image/*,application/pdf" onChange={upload} /></label>
+          ? <button className="btn wide" style={{ marginTop: 14 }} onClick={() => upload()}>להוסיף קופון</button>
+          : <div className="add"><label className="btn wide">להעלות לפינה הזו<input className="sr-only" type="file" accept="video/*,image/*,application/pdf" onChange={upload} /></label>
               <button className="link" onClick={() => upload()}>או טקסט / קישור</button></div>)}
+
+        {look === 'lost' && (                                     // השבת אבידה: שני כפתורים גדולים לטפסים
+          <div className="big-two"><Link to="/publish/lost">איבדתי משהו</Link><Link to="/publish/found">מצאתי משהו</Link></div>)}
 
         {isRaffle && <RaffleEntry admin={admin} />}
         {coupons.map((c) => <div key={c.id}><Coupon item={c} card />{admin && <Suspense fallback={null}><CardTools item={c} /></Suspense>}</div>)}  {/* הקופונים */}
@@ -94,7 +100,7 @@ function Corner({ id }: { id: string }) {
         ) : rest.length ? (
           <div className="grid" style={{ marginTop: 14 }}>{rest.map((it) => admin ? <div key={it.id}><ItemCard item={it} /><Suspense fallback={null}><CardTools item={it} /></Suspense></div> : <ItemCard key={it.id} item={it} />)}</div> // הגלריה
         ) : !coupons.length && !isRaffle && !subs.length && !links.length && ( // יש תיקיות – לא כותבים 'אין תכנים'
-          <p className="note">עוד אין כאן תכנים. בקרוב 💛</p>     // פינה ריקה
+          <p className="note">עוד אין כאן תכנים. בקרוב</p>     // פינה ריקה
         )}
 
         {hasMore && (

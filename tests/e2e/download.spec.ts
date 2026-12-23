@@ -33,7 +33,7 @@ for (const [who, role, asPublic] of [['קהל', undefined, false], ['עורך', 
     await expect(player).toHaveAttribute('controlslist', 'nodownload');
     const blocked = await player.evaluate((v) => !v.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
     expect(blocked, 'תפריט "שמירה בשם" חסום').toBe(true);
-    await expect(page.getByRole('button', { name: /לשתף לחברה/ })).toBeVisible(); // שיתוף קישור נשאר
+    await expect(page.getByRole('button', { name: 'לשתף', exact: true })).toBeVisible(); // שיתוף קישור נשאר
     await page.waitForTimeout(800);
     await expect(page.getByRole('button', { name: /לשמור בטלפון|לשתף לסטטוס/ })).toHaveCount(0);
   });

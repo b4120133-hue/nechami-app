@@ -1,5 +1,5 @@
 // מסך הבית: חיפוש וכל הפינות, מחולקות לפי נושא. מה שחדש – בפינה אחת "חדש" (src/pages/New.tsx).
-import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';                       // כלים של React
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';                       // כלים של React
 import { Link, useNavigate } from 'react-router-dom';            // קישורים בין מסכים
 import { inApp, takeAfterInstall } from '../lib/install';          // פתיחה ראשונה מהאפליקציה
 import { TopBar } from '../components/TopBar';                   // הפס העליון
@@ -10,7 +10,6 @@ import { useAuth } from '../lib/auth';                           // מי מחו�
 import { useDebounced } from '../lib/useDebounced';              // מחכה שיסיימו להקליד
 import { InstallButton } from '../components/InstallButton';     // "📲 להוריד לטלפון"
 import { PushButton } from '../components/PushButton';           // "🔔 לקבל התראה"
-import { CornerIcon } from '../components/CornerIcon';           // אייקון של פינה
 import { VideoOfDay } from '../components/VideoOfDay';           // "🎬 סרטון היום"
 import { isNew } from '../lib/media';                            // האם פריט חדש (מאז הביקור הקודם)
 import { previousVisit } from '../lib/visits';                   // מתי היה הביקור הקודם
@@ -50,7 +49,7 @@ export default function Home() {
         <input
           className="search" type="search" value={q}              // שדה חיפוש
           onChange={(e) => setQ(e.target.value)}                  // מעדכן בכל הקלדה
-          placeholder="🔍 מה מחפשים? מתכון, קופון, שידוך…"        // רמז
+          placeholder="מה מחפשים? מתכון, קופון, שידוך…"        // רמז
           aria-label="חיפוש בכל האפליקציה"
           enterKeyHint="search"                                   // במקלדת של הטלפון: כפתור "חיפוש"
         />
@@ -64,35 +63,34 @@ export default function Home() {
             ) : (
               <p className="note">{results.loading ? 'מחפש…' : 'לא נמצא. נסו מילה אחרת'}</p>              // אין תוצאות
             )}
-            {role === 'admin' && !asPublic && <Link to={`/admin/library?q=${encodeURIComponent(term.trim())}`} className="btn ghost wide" style={{ marginTop: 14 }}>📚 לחפש גם במה שעוד לא בקהילה</Link>} {/* הנהלה */}
+            {role === 'admin' && !asPublic && <Link to={`/admin/library?q=${encodeURIComponent(term.trim())}`} className="btn ghost wide" style={{ marginTop: 14 }}>לחפש גם במה שעוד לא בקהילה</Link>} {/* הנהלה */}
           </section>
         ) : (                                                     // ----- מצב רגיל -----
           <>
             {canCrm && name === 'נחמי' && !asPublic && <Suspense fallback={null}><MissingClients /></Suspense>} {/* העברת הלקוחות, פעם אחת: רק בחשבון של נחמי (השם במסך הצוות), לא אצל שאר הצוות ולא אצל הקהל */}
-            {role === 'admin' && !asPublic && <Link to="/admin/today" className="btn wide" style={{ marginTop: 14 }}>☀️ היום שלי</Link>} {/* נחמי: מה מחכה לי */}
+            {role === 'admin' && !asPublic && <Link to="/admin/today" className="btn wide" style={{ marginTop: 14 }}>היום שלי</Link>} {/* נחמי: מה מחכה לי */}
             <Link to={PRAYER_LINK} className="prayer-card">        {/* שמות לתפילה – בולט, בראש הבית */}
-              <span className="prayer-card-ico" aria-hidden>🙏</span>
-              <span><b>שמות לתפילה</b><small>נחמי מתפללת בקברי צדיקים על השמות שלכן</small></span>
-              <span aria-hidden>←</span>
+              <b>שמות לתפילה</b><small>נחמי מתפללת בקברי צדיקים על השמות שלכם</small>
             </Link>
             <InstallButton />                                     {/* התקנה כאפליקציה – לכל מי שנכנס */}
-            <nav className="corners home" aria-label="פינות">
+            <nav aria-label="פינות">
               {groupCorners(top).map((g, n) => (                  // קבוצה = כותרת קטנה ומתחתיה הפינות שקשורות זו לזו
-                <Fragment key={g.name}>
+                <section key={g.name}>
                   <h2 className="section-title">{g.name}</h2>
+                  <div className="corners">                       {/* שני כפתורים בשורה */}
                   {n === 0 && (corners.data || corners.error) && ( // הפינה הראשונה: כל מה שחדש
-                    <Link to="/new" className="corner"><span className="ico" aria-hidden>✨</span>חדש
+                    <Link to="/new" className="corner">חדש
                       {since > 0 && <span className="count" aria-label={`${since} חדשים מאז הביקור הקודם`} role="img">{since >= 40 ? '40+' : since}</span>}</Link>
                   )}
                   {g.list.map((c) => (
                     <Link key={c.id} to={`/c/${c.id}`} className="corner"> {/* לחיצה → הפינה */}
-                      <CornerIcon c={c} /> {/* אייקון */}
                       {c.title}                                                 {/* שם הפינה */}
                       {newCorners.has(c.id) && <span className="dot" role="img" aria-label="יש חדש" />} {/* נקודה = יש כאן משהו חדש */}
                     </Link>
                   ))}
                   {n === 0 && !corners.data && corners.loading && Array.from({ length: 6 }, (_, i) => <div key={i} className="corner skeleton" />)} {/* טעינה ראשונה */}
-                </Fragment>
+                  </div>
+                </section>
               ))}
             </nav>
             {corners.error && !corners.data && <p className="note">אין חיבור כרגע. נסו שוב בעוד רגע</p>} {/* תקלה ואין גיבוי */}
@@ -102,7 +100,7 @@ export default function Home() {
             <PushButton />                                        {/* התראות לטלפון */}
 
             <h2 className="section-title">רוצים לפרסם?</h2>
-            <Link to="/publish" className="btn wide">📣 פרסום בקהילה</Link>  {/* כל הטפסים */}
+            <Link to="/publish" className="btn wide">פרסום בקהילה</Link>  {/* כל הטפסים */}
           </>
         )}
       </main>

@@ -53,17 +53,17 @@ export function TplForm({ tpl, corners }: { tpl: TplDef; corners: string[] }) {
             : <input value={vals[f.k] ?? ''} onChange={set(f.k)} placeholder={f.hint} maxLength={60} />}
         </label>
       ))}
-      <label className="btn ghost wide">{photo ? '📷 להחליף את התמונה' : '📷 תמונה משלך (לא חובה)'}
+      <label className="btn ghost wide">{photo ? 'להחליף את התמונה' : 'תמונה משלך (לא חובה)'}
         <input className="sr-only" type="file" accept="image/*" onChange={(e) => pickPhoto(e.target.files?.[0])} /></label>
       {photo && <button type="button" className="link" onClick={() => setPhoto(null)}>לחזור לתמונה של התבנית</button>}
       {card && <CardPreview cards={[card]} />}
       {busy && <p className="note" role="status">{busy}</p>}
       {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</p>}
       <div className="two">
-        <button className="btn" disabled={!!busy || !card} onClick={() => save(true)}>{role === 'admin' ? '⬆️ לפרסם בקהילה' : '📨 לשלוח לנחמי'}</button>
-        {role === 'admin' && <button className="btn ghost" disabled={!!busy || !card} onClick={() => save(false)}>📚 לשמור בספרייה</button>}
+        <button className="btn" disabled={!!busy || !card} onClick={() => save(true)}>{role === 'admin' ? 'לפרסם בקהילה' : 'לשלוח לנחמי'}</button>
+        {role === 'admin' && <button className="btn ghost" disabled={!!busy || !card} onClick={() => save(false)}>לשמור בספרייה</button>}
       </div>
-      {card && <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => download(card, `${tpl.name}.jpg`)}>⬇️ להוריד לטלפון (לסטטוס)</button>}
+      {card && <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => download(card, `${tpl.name}.jpg`)}>להוריד לטלפון (לסטטוס)</button>}
     </section>
   );
 }

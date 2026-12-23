@@ -72,7 +72,7 @@ function StatsInner() {
                 <li key={id}><span>{items.find((i) => i.id === id)?.title ?? 'פריט'}</span><b>{n.toLocaleString('he-IL')}</b></li>))}</ol>
             )}
             {!!loved.length && <>
-              <h2 className="section-title">❤️ הכי אהובים</h2>
+              <h2 className="section-title">הכי אהובים</h2>
               <ol className="top">{loved.map(([id, n]) => (
                 <li key={id}><span>{items.find((i) => i.id === id)?.title ?? 'פריט'}</span><b>{n.toLocaleString('he-IL')}</b></li>))}</ol>
             </>}

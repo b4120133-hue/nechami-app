@@ -63,7 +63,7 @@ export default function RequestForm() {
     <>
       <TopBar title={def.title} />
       <main className="page">
-        <div className="done">✅<p>{def.done ?? 'הפרטים התקבלו! נחזור אליכם בהקדם'}</p>
+        <div className="done"><p>{def.done ?? 'הפרטים התקבלו! נחזור אליכם בהקדם'}</p>
           {!def.anon && <p className="note small">מענה תוך 24 שעות בימי עבודה. דחוף: <a href="tel:0504120123">050-4120123</a></p>}</div> {/* טופס אנונימי – אין "נחזור אליכם" */}
       </main>
     </>
@@ -75,7 +75,7 @@ export default function RequestForm() {
       <>
         <TopBar title={def.title} />
         <main className="page">
-          <p className="lead">🙏 שליחת {def.title} – רק מתוך האפליקציה של הקהילה</p>
+          <p className="lead">שליחת {def.title} – רק מתוך האפליקציה של הקהילה</p>
           <ol className="rules">
             <li>מורידים את האפליקציה לטלפון (הכפתור למטה, חצי דקה)</li>
             <li>פותחים אותה מהמסך של הטלפון</li>
@@ -92,6 +92,7 @@ export default function RequestForm() {
     <>
       <TopBar title={def.title} />
       <main className="page">
+        <div className={'form-box form-' + def.kind}>              {/* שמות לתפילה: הכול על כרטיס זהב אחד */}
         {def.rules && <ul className="rules">{def.rules.map((r) => <li key={r}>{r}</li>)}</ul>}   {/* הכללים */}
         {def.kind === 'shabbat_kit' && (                                  // ערכת שבת: לאיזו שבת זה ייכנס
           <p className="pill">הבקשה תיכנס לשבת {shabbatFor().toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</p>
@@ -113,6 +114,7 @@ export default function RequestForm() {
           {err && <p className="err" role="alert" id="form-err">{err}</p>} {/* שגיאה (מחוברת לשדה שחסר) */}
           <button className="btn wide" disabled={busy}>{busy ? 'שולח…' : 'שליחה'}</button>
         </form>
+        </div>
       </main>
     </>
   );
@@ -163,7 +165,7 @@ function FieldView({ f, v, set, photo, pickPhoto, bad }: {               // שד
     }
     case 'photo': return (                                                // תמונה
       <label className="field photo">{f.label}{f.hint && <small>{f.hint}</small>}
-        {photo ? <img src={photo} alt="התמונה שנבחרה" /> : <span className="drop">📷 לבחירת תמונה</span>}
+        {photo ? <img src={photo} alt="התמונה שנבחרה" /> : <span className="drop">לבחירת תמונה</span>}
         <input id={id} type="file" accept="image/*" {...invalid(bad)} onChange={(e) => pickPhoto(e.target.files?.[0])} /></label>);
   }
 }

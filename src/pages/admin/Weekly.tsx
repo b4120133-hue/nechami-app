@@ -46,10 +46,10 @@ function Inner() {
         <div><b>{w.newItems.length}</b><span>פריטים חדשים</span></div>
         <div><b>{w.requests.toLocaleString('he-IL')}</b><span>בקשות חדשות</span></div>
       </div>
-      {!!w.people && <p className="note small">👩 {w.people.toLocaleString('he-IL')} אנשים שונים השבוע{w.avg !== null && ` · בממוצע ${howLong(w.avg)} בכל כניסה`}</p>}
+      {!!w.people && <p className="note small">{w.people.toLocaleString('he-IL')} אנשים שונים השבוע{w.avg !== null && ` · בממוצע ${howLong(w.avg)} בכל כניסה`}</p>}
       {!!w.opensPrev && (                                                  // השוואה לשבוע שעבר (רק אם היה מה למדוד)
         <p className="note small" role="status">
-          {diff === 0 ? 'אותו מספר כניסות כמו בשבוע שעבר' : diff > 0 ? `📈 ${diff.toLocaleString('he-IL')} כניסות יותר מהשבוע שעבר` : `📉 ${(-diff).toLocaleString('he-IL')} כניסות פחות מהשבוע שעבר`}
+          {diff === 0 ? 'אותו מספר כניסות כמו בשבוע שעבר' : diff > 0 ? `${diff.toLocaleString('he-IL')} כניסות יותר מהשבוע שעבר` : `${(-diff).toLocaleString('he-IL')} כניסות פחות מהשבוע שעבר`}
         </p>
       )}
 
@@ -70,7 +70,7 @@ function Inner() {
       {!w.opens && !w.newItems.length && !w.requests && <p className="note">שבוע שקט – עדיין אין מה לסכם. כשתהיה פעילות, היא תופיע כאן</p>}
 
       <h2 className="section-title">לשלוח את הסיכום</h2>
-      <p className="note small">אפשר להעתיק ולשלוח לעצמך או למי שתרצי (וואטסאפ, מייל…)</p>
+      <p className="note small">אפשר להעתיק ולשלוח לכל מי שרוצים (וואטסאפ, מייל…)</p>
       <CopyButton text={asText(w)} />                                     {/* הודעה מוכנה להעתקה */}
     </Shell>
   );
@@ -82,7 +82,7 @@ function CopyButton({ text }: { text: string }) {                         // "ל
     <>
       <button className="btn wide" onClick={() =>                           // מעתיק ללוח
         navigator.clipboard.writeText(text).then(() => setMsg('הסיכום הועתק ✓ אפשר להדביק בכל מקום'), () => setMsg('לא הצלחנו להעתיק'))}>
-        📋 להעתיק את הסיכום
+        להעתיק את הסיכום
       </button>
       {msg && <p className="note small" role="status">{msg}</p>}           {/* קורא מסך שומע */}
     </>

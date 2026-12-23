@@ -39,7 +39,7 @@ function ReviewInner() {
     }
     const left = (items ?? []).filter((i) => !done.includes(i.id));
     keep('review', left); drop('lib:'); drop('counts'); setItems(left); setPick(null); setBusy(null); setTick((t) => t + 1);
-    setSaid(bad.length ? { ok: false, text: `${done.length} אושרו. לא הצליח: ${bad.join(', ')}. נסי שוב` } : { ok: true, text: `${done.length} עלו לקהילה ✓` });
+    setSaid(bad.length ? { ok: false, text: `${done.length} אושרו. לא הצליח: ${bad.join(', ')}. אפשר לנסות שוב` } : { ok: true, text: `${done.length} עלו לקהילה ✓` });
   }
   const corners = useCached('corners', getCorners);                        // שמות הפינות
   const cname = (id: string | null) => corners.data?.find((c) => c.id === id)?.title ?? 'בלי פינה';
@@ -58,17 +58,17 @@ function ReviewInner() {
         {said && <p className={said.ok ? 'pill ok' : 'err'} role={said.ok ? 'status' : 'alert'}>{said.text}</p>}
         {items && items.length > 1 && (!pick ? <button className="btn ghost wide" style={{ margin: '12px 0' }} onClick={() => setPick([])}>לאשר כמה יחד</button> : (
           <div className="two" style={{ margin: '12px 0' }}>
-            <button className="btn" disabled={!pick.length || !!busy} onClick={approveAll}>{busy ?? (pick.length ? `✓ לאשר ולפרסם ${pick.length}` : 'סמני מה לאשר')}</button>
+            <button className="btn" disabled={!pick.length || !!busy} onClick={approveAll}>{busy ?? (pick.length ? `לאשר ולפרסם ${pick.length}` : 'מסמנים מה לאשר')}</button>
             <button className="btn ghost" disabled={!!busy} onClick={() => setPick(pick.length ? null : items.filter(can).map((i) => i.id))}>{pick.length ? 'ביטול' : 'לסמן הכול'}</button>
           </div>))}
-        {failed && !items ? <LoadFailed onRetry={() => setTick((t) => t + 1)} /> : !items ? <p className="note">טוען…</p> : !items.length ? <p className="note">אין כרגע מה לאשר 🎉</p> : (
+        {failed && !items ? <LoadFailed onRetry={() => setTick((t) => t + 1)} /> : !items ? <p className="note">טוען…</p> : !items.length ? <p className="note">אין כרגע מה לאשר</p> : (
           <div className="rows">
             {items.map((it) => (                                           // שורה לכל פריט
               <button key={it.id} className={'row' + (pick?.includes(it.id) ? ' picked' : '')} aria-pressed={pick ? pick.includes(it.id) : undefined} disabled={!!busy || (!!pick && !can(it))}
                 onClick={() => (pick ? setPick(pick.includes(it.id) ? pick.filter((x) => x !== it.id) : [...pick, it.id]) : setOpen(it))}>
                 <span className="r-thumb" style={{ backgroundImage: thumbUrl(it) ? `url("${thumbUrl(it)}")` : undefined }} />
                 <span className="r-text"><b>{it.title}</b><small>{cname(it.corner_id)}</small></span>
-                <span className="r-go" aria-hidden>{!pick ? 'לצפייה ←' : !can(it) ? 'רק לבד' : pick.includes(it.id) ? '☑️' : '⬜'}</span> {/* החץ לא מוקרא */}
+                <span className="r-go" aria-hidden>{!pick ? 'לצפייה' : !can(it) ? 'רק לבד' : pick.includes(it.id) ? 'מסומן' : 'לסמן'}</span> {/* החץ לא מוקרא */}
               </button>
             ))}
           </div>
@@ -93,7 +93,7 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
   useModal(true, box, onClose);                                            // פוקוס נכנס, Esc סוגר, חוזרים לשורה שנלחצה
 
   async function act(d: 'approved' | 'changes') {                          // מאשרת / מחזירה
-    if (d === 'changes' && !note.trim()) { setErr('כתבי מה לתקן'); return; }
+    if (d === 'changes' && !note.trim()) { setErr('כותבים מה לתקן'); return; }
     setBusy(true); setErr(null);
     try { await review(item, d, note, to); onDone(); } catch (e) { setErr((e as Error).message); setBusy(false); }
   }
@@ -105,7 +105,7 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
   return (
     <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="decide-title" ref={box} tabIndex={-1}> {/* חלון החלטה נגיש */}
-        <div className="sheet-head"><b id="decide-title">{item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
+        <div className="sheet-head"><b id="decide-title">{item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">סגירה</button></div>
         <MediaView item={item} small />                                   {/* הסרטון (מהאחסון שלנו, או מהדרייב לפריט ישן) */}
         {item.body && <div className="body-text">{item.body}</div>}
         <ShareStatus item={item} />                                       {/* לשתף לסטטוס בוואטסאפ */}
@@ -120,12 +120,12 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
             })}</div>
             {err && <p className="err" role="alert">{err}</p>}          {/* שגיאה מוכרזת */}
             <div className="two">
-              <button className="btn" disabled={busy || !to.length} onClick={() => act('approved')}>✓ מאשרת</button>
+              <button className="btn" disabled={busy || !to.length} onClick={() => act('approved')}>לאשר</button>
               <button className="btn ghost" disabled={busy} onClick={() => setMode('fix')}>להחזיר לתיקון</button>
             </div>
             <div className="two">                                          {/* בלי לפרסם לקהל */}
-              <button className="btn ghost" disabled={busy} onClick={() => quiet(() => review(item, 'approved', '', to.filter((x) => x !== 'community')))}>🔒 לשמור רק אצלי</button>
-              <button className="btn ghost" disabled={busy} onClick={() => quiet(() => toTrash(item))}>🗑️ לזבל</button>
+              <button className="btn ghost" disabled={busy} onClick={() => quiet(() => review(item, 'approved', '', to.filter((x) => x !== 'community')))}>לשמור רק אצלי</button>
+              <button className="btn ghost" disabled={busy} onClick={() => quiet(() => toTrash(item))}>לזבל</button>
             </div>
             <p className="note small">"לשמור רק אצלי" – לא עולה לקהל ולא נשלחת התראה. נמצא בספרייה, בלשונית "עוד לא בקהילה". "לזבל" – אפשר להחזיר מהספרייה, בלשונית "הוסר".</p>
           </>

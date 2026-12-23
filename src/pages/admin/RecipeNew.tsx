@@ -58,16 +58,16 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
 
   return (
     <>
-      {!fixed && <TopBar title="🍲 מתכון חדש" />}
+      {!fixed && <TopBar title="מתכון חדש" />}
       <main className={fixed ? undefined : 'page'}>
         <p className="note">מעלים תמונה של המנה ומדביקים את המתכון (או מצלמים אותו). ה-AI מסדר אותו בתבנית של המתכונים, ואפשר לתקן כל מילה לפני שמפרסמים.</p>
-        <label className="btn wide">{photo ? '📷 להחליף את תמונת המנה' : '📷 תמונת המנה'}
+        <label className="btn wide">{photo ? 'להחליף את תמונת המנה' : 'תמונת המנה'}
           <input className="sr-only" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>
         {photo && <p className="note small">✓ {photo.name}</p>}
         <label className="field" style={{ marginTop: 14 }}>המתכון (להדביק כאן)<textarea value={src} onChange={(e) => setSrc(e.target.value)} placeholder="מצרכים, אופן הכנה, טיפ…" /></label>
-        <label className="btn ghost wide">{shots.length ? `📄 ${shots.length} צילומי מתכון ✓` : '📄 או: צילום של המתכון'}
+        <label className="btn ghost wide">{shots.length ? `${shots.length} צילומי מתכון ✓` : 'או: צילום של המתכון'}
           <input className="sr-only" type="file" accept="image/*" multiple onChange={(e) => setShots([...(e.target.files ?? [])].slice(0, 6))} /></label>
-        <button className="btn wide" style={{ marginTop: 12 }} disabled={!!busy} onClick={sort}>✨ לסדר בתבנית</button>
+        <button className="btn wide" style={{ marginTop: 12 }} disabled={!!busy} onClick={sort}>לסדר בתבנית</button>
         {busy && <p className="note" role="status">{busy}</p>}
         {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</p>}
 
@@ -86,13 +86,13 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
             {!fixed && <label className="field">לאיזו פינה?
               <select value={corner} onChange={(e) => setCorner(e.target.value)}>
                 <option value="">בוחרים פינה…</option>
-                {recipeCorners.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.icon ?? ''} {c.title}</option>)}
+                {recipeCorners.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}
               </select></label>}
             <div className="two">
-              <button className="btn" disabled={!!busy} onClick={() => save(true)}>{role === 'admin' ? '⬆️ לפרסם בקהילה' : '📨 לשלוח לנחמי'}</button>
-              {role === 'admin' && <button className="btn ghost" disabled={!!busy} onClick={() => save(false)}>📚 לשמור בספרייה</button>}
+              <button className="btn" disabled={!!busy} onClick={() => save(true)}>{role === 'admin' ? 'לפרסם בקהילה' : 'לשלוח לנחמי'}</button>
+              {role === 'admin' && <button className="btn ghost" disabled={!!busy} onClick={() => save(false)}>לשמור בספרייה</button>}
             </div>
-            <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => cards.forEach((c, i) => download(c, `${full?.title ?? 'מתכון'}${cards.length > 1 ? `-${i + 1}` : ''}.jpg`))}>⬇️ להוריד לטלפון (לסטטוס)</button>
+            <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => cards.forEach((c, i) => download(c, `${full?.title ?? 'מתכון'}${cards.length > 1 ? `-${i + 1}` : ''}.jpg`))}>להוריד לטלפון (לסטטוס)</button>
           </>}
         </>}
       </main>

@@ -64,29 +64,29 @@ export function ItemActions({ item, onChange, onEdit, start = null }: { item: It
     <div className="acts">
       {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
       {(item.storage_path || item.drive_file_id) && (see ? <div className="see"><MediaView item={item} /><button className="btn ghost wide" onClick={() => setSee(false)}>לסגור את התצוגה</button></div>
-        : <button className="btn ghost wide" onClick={() => setSee(true)}>👁️ לצפות</button>)}
+        : <button className="btn ghost wide" onClick={() => setSee(true)}>לצפות</button>)}
       {item.coupon_code && <Coupon item={item} />}                {/* קופון: לשתף, לחנות, להעתיק – ישר מכאן */}
-      {!live && <button className="btn wide" disabled={busy} onClick={up}>{busy ? 'רגע…' : '⬆️ להעלות לקהילה'}</button>}
-      {canPlan && !plan && <button className="btn ghost wide" disabled={busy} onClick={() => setPlan(true)}>{item.publish_at ? `🗓️ יעלה לבד ב${when(item.publish_at)} · לשנות` : '🗓️ לתזמן ליום ושעה'}</button>}
+      {!live && <button className="btn wide" disabled={busy} onClick={up}>{busy ? 'רגע…' : 'להעלות לקהילה'}</button>}
+      {canPlan && !plan && <button className="btn ghost wide" disabled={busy} onClick={() => setPlan(true)}>{item.publish_at ? `יעלה לבד ב${when(item.publish_at)} · לשנות` : 'לתזמן ליום ושעה'}</button>}
       {canPlan && plan && <div className="plan">                  {/* בוחרים מתי, ושומרים */}
         <label className="field">באיזה יום ושעה שיעלה לבד?<input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></label>
         <p className="note small">בשבת ובחג לא עולה כלום. זה עולה אחרי צאת השבת או החג.</p>
         <div className="two"><button className="btn" disabled={busy || !at} onClick={() => schedule(at)}>לשמור תזמון</button>
           {item.publish_at ? <button className="btn ghost" disabled={busy} onClick={() => schedule('')}>לבטל תזמון</button> : <button className="btn ghost" onClick={() => setPlan(false)}>לא עכשיו</button>}</div>
       </div>}
-      {live && <button className="btn ghost wide" disabled={busy} onClick={offNew}>{item.off_new ? '✨ להחזיר ל"חדש"' : '🙈 להוריד מ"חדש" (נשאר בפינה)'}</button>}
-      {item.corner_id && !item.coupon_code && <button className="btn ghost wide" disabled={busy} onClick={pin}>{item.pinned ? '📌 לבטל את הנעיצה' : '📌 לנעוץ בראש הפינה (כללים / תבנית)'}</button>}
+      {live && <button className="btn ghost wide" disabled={busy} onClick={offNew}>{item.off_new ? 'להחזיר ל"חדש"' : 'להוריד מ"חדש" (נשאר בפינה)'}</button>}
+      {item.corner_id && !item.coupon_code && <button className="btn ghost wide" disabled={busy} onClick={pin}>{item.pinned ? 'לבטל את הנעיצה' : 'לנעוץ בראש הפינה (כללים / תבנית)'}</button>}
       <SaveToPhone item={item} />
       <ShareStatus item={item} />
-      <button className="btn ghost wide" disabled={busy} onClick={onEdit}>{item.coupon_code ? '✏️ לערוך את הקופון: הנחה, קוד, קישור, תוקף' : '✏️ לערוך: שם, פינה, קישור'}</button>
+      <button className="btn ghost wide" disabled={busy} onClick={onEdit}>{item.coupon_code ? 'לערוך את הקופון: הנחה, קוד, קישור, תוקף' : 'לערוך: שם, פינה, קישור'}</button>
       {live && (ask ? <div>
         <p className="note small">להסיר מהקהילה? הקהל יפסיק לראות את זה מיד.</p>
         <div className="two"><button className="btn" onClick={down}>כן, להסיר</button><button className="btn ghost" onClick={() => setAsk(false)}>לא</button></div>
-      </div> : <button className="btn ghost wide" disabled={busy} onClick={() => setAsk(true)}>{busy ? 'רגע…' : '✖️ להסיר מהקהילה'}</button>)}
+      </div> : <button className="btn ghost wide" disabled={busy} onClick={() => setAsk(true)}>{busy ? 'רגע…' : 'להסיר מהקהילה'}</button>)}
       {!live && item.status !== 'archived' && (askDel ? <div>
         <p className="note small">להעביר לזבל? אפשר להחזיר אחר כך מהספרייה, בלשונית "הוסר".</p>
         <div className="two"><button className="btn" onClick={trash}>כן, לזבל</button><button className="btn ghost" onClick={() => setAskDel(false)}>לא</button></div>
-      </div> : <button className="btn ghost wide" disabled={busy} onClick={() => setAskDel(true)}>🗑️ למחוק (לזבל)</button>)}
+      </div> : <button className="btn ghost wide" disabled={busy} onClick={() => setAskDel(true)}>למחוק (לזבל)</button>)}
     </div>
   );
 }
@@ -107,7 +107,7 @@ function Sheet({ item, note, onClose, children }: { item: Item; note?: string; o
   return (
     <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="opt-title" ref={box} tabIndex={-1}>
-        <div className="sheet-head"><b id="opt-title">{item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
+        <div className="sheet-head"><b id="opt-title">{item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">סגירה</button></div>
         {note && <p className="note small fixnote">הערת נחמי: {note}</p>}
         {children}
       </div>

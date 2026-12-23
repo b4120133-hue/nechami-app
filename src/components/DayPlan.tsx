@@ -34,7 +34,7 @@ export function DayPlan() {
     return () => { alive = false; };
   }, [key, tag, day]);
   const [sent, setSent] = useState(sharedToday);                  // מה כבר שותף היום
-  const ok = <span className="st published">✓ שותף היום</span>;
+  const ok = <span className="st published">שותף היום</span>;
   const list = got?.day === day ? got.list : recall<Item[]>(key) ?? null;
   const items = list && list !== 'err' ? list.filter((i) => (dayOf(i.title) === day || planned(i, day, !plus)) && ['draft', 'published'].includes(i.status)) : [];
   const shabbat = new Date(day + 'T12:00:00Z').getUTCDay() === 6;  // בשבת רק מזג אוויר (למוצאי שבת)
@@ -46,13 +46,13 @@ export function DayPlan() {
       <header><b>מה מעלים {plus ? 'מחר' : 'היום'} · {dayName(day)} {+day.slice(8)}.{+day.slice(5, 7)}</b></header>
       <div className="tabs">{['היום', 'מחר'].map((l, n) => <button key={l} className={'tab' + (n === plus ? ' on' : '')} aria-pressed={n === plus} onClick={() => setPlus(n)}>{l}</button>)}</div>
       {list === null && <p className="small">טוען…</p>}
-      {list === 'err' && <p className="err" role="alert">הסרטונים לא נטענו. בדקי שיש אינטרנט והיכנסי שוב</p>}
+      {list === 'err' && <p className="err" role="alert">הסרטונים לא נטענו. בודקים שיש אינטרנט ונכנסים שוב</p>}
       <div className="rows">
         {rows.map(({ i, to }) => i ? (
           <div key={i.id}>
             <button className="row" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}>
               <span className="r-thumb" style={{ backgroundImage: thumbUrl(i) ? `url("${thumbUrl(i)}")` : undefined }} />
-              <span className="r-text"><b>{clean(i.title)}</b><small>{!plus && sent.includes(i.id) ? ok : <>{i.status === 'published' ? 'כבר בקהילה' : i.publish_at ? `🗓️ יעלה לבד לקהילה ב-${ilLocal(i.publish_at).slice(11)}` : 'מוכן'} · לוחצים לשיתוף לסטטוס</>}</small></span>
+              <span className="r-text"><b>{clean(i.title)}</b><small>{!plus && sent.includes(i.id) ? ok : <>{i.status === 'published' ? 'כבר בקהילה' : i.publish_at ? `יעלה לבד לקהילה ב-${ilLocal(i.publish_at).slice(11)}` : 'מוכן'} · לוחצים לשיתוף לסטטוס</>}</small></span>
             </button>
             {open === i.id && <ShareStatus item={i} onShared={() => setSent(sharedToday())} />}
           </div>

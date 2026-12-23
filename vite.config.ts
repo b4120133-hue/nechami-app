@@ -30,7 +30,7 @@ function earlyData(): Plugin {
 }
 
 // ---------- 2. sw.js מקבל את רשימת הקבצים של הבנייה ו-VERSION חדש – אוטומטית ----------
-const PUBLIC_PRECACHE = ['logo.png', 'icon-192.png', 'manifest.webmanifest']; // קבצים קבועים שצריך כדי להיפתח בלי רשת
+const PUBLIC_PRECACHE = ['logo.png', 'brand-logo.png', 'icon-192.png', 'manifest.webmanifest', 'fonts/SecularOne.woff2', 'fonts/Heebo.woff2']; // קבצים קבועים שצריך כדי להיפתח בלי רשת
 const AUDIENCE_PAGES = /src\/pages\/(New|CornerPage|ItemPage|Advertise|RequestForm|LegacyCorner|Liked)\.tsx$/; // מסכי הקהל (קטנים) – נשמרים מראש לעבודה בלי רשת
 
 function swManifest(): Plugin {

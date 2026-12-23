@@ -29,8 +29,8 @@ export default function CardTools({ item }: { item: Item }) {
   return (<>
     <div className="tools">
       {msg && <p className={msg.ok ? 'tools-ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
-      {!live && <button className="up" disabled={busy} onClick={up} aria-label={`להעלות לקהילה: ${title}`}>{busy ? 'רגע…' : '⬆️ להעלות'}</button>}
-      <button disabled={busy} onClick={() => load(setOpen)} aria-haspopup="dialog" aria-label={`אפשרויות: ${title}`}>⋯ אפשרויות</button>
+      {!live && <button className="up" disabled={busy} onClick={up} aria-label={`להעלות לקהילה: ${title}`}>{busy ? 'רגע…' : 'להעלות'}</button>}
+      <button disabled={busy} onClick={() => load(setOpen)} aria-haspopup="dialog" aria-label={`אפשרויות: ${title}`}>אפשרויות</button>
     </div>
     {open && <ItemOptions item={open} onClose={() => setOpen(null)} onChange={changed} />}
   </>);

@@ -11,15 +11,15 @@ import type { PublicRequest } from '../../lib/types';
 import { LoadFailed } from '../../components/LoadFailed';              // הודעת "לא הצלחנו לטעון"
 
 const EMPTY = {                                                            // מה כתוב כשלשונית ריקה
-  new: 'אין בקשות חדשות כרגע 🌿 כשמישהו ישלח טופס, הוא יופיע כאן',
-  handled: 'עוד אין כאן בקשות. מה שתסמני "✓ טופל" יעבור לכאן',
-  spam: 'אין כאן כלום 👍',
+  new: 'אין בקשות חדשות כרגע. כשמישהו ישלח טופס, הוא יופיע כאן',
+  handled: 'עוד אין כאן בקשות. מה שמסומן "טופל" עובר לכאן',
+  spam: 'אין כאן כלום',
 } as const;
 
 const FIELD_LABEL: Record<string, string> = {                              // שמות שדות בעברית (לתצוגה)
   months: 'חודשים', photo_shoot: 'צילום סושיאל', coverage: 'הגעה לסיקור', extras: 'תוספות', graphics: 'גרפיקה', text: 'פרטים',
   for: 'עבור', relation: 'קרבה', relation_other: 'קרבה (אחר)', people: 'נפשות', age_min: 'מגיל', age_max: 'עד גיל',
-  reason: 'סיבה', referred_by: 'הופנו ע״י', days: 'ימים', hours: 'שעות', hours_exact: 'שעות מדויקות', skills: 'יודעת', wish: 'רוצה', total: 'סה״כ', purpose: 'לישועה', names: 'שמות',
+  reason: 'סיבה', referred_by: 'הופנו ע״י', days: 'ימים', hours: 'שעות', hours_exact: 'שעות מדויקות', skills: 'עוזרים ב', wish: 'רוצה', total: 'סה״כ', purpose: 'לישועה', names: 'שמות',
 };
 
 export default function Requests() {
@@ -80,7 +80,7 @@ export function printPage(text: string): string {                        // דף
 <style>body{font-family:Arial,sans-serif;margin:24px;color:#222}h1{font-size:22px;margin:0 0 4px}small{color:#666}
 h2{font-size:17px;border-bottom:1px solid #999;padding-bottom:3px;margin:18px 0 6px;break-after:avoid}
 ol{columns:2;column-gap:32px;margin:0;padding-inline-start:22px}li{font-size:15px;line-height:1.7;break-inside:avoid}</style></head>
-<body><h1>🙏 שמות לתפילה</h1><small>${date}</small>${parts}</body></html>`;
+<body><h1>שמות לתפילה</h1><small>${date}</small>${parts}</body></html>`;
 }
 
 function printNames(text: string) {                                      // פותח את הדף ומדפיס (משם: "שמירה כ-PDF")
@@ -97,9 +97,9 @@ function PrayerList({ list }: { list: PublicRequest[] }) {                 // כ
   const count = text.split('\n').filter((l) => l && !l.endsWith(':')).length; // כמה שמות
   return (
     <div className="req">
-      <p><b>🙏 שמות לתפילה: {count}</b></p>
-      <button className="btn small" onClick={() => navigator.clipboard.writeText(text).then(() => setDone(true), () => setDone(false))}>📋 להעתיק את כל השמות</button>
-      <button className="btn ghost small" onClick={() => printNames(text)}>🖨️ להדפסה / PDF</button>
+      <p><b>שמות לתפילה: {count}</b></p>
+      <button className="btn small" onClick={() => navigator.clipboard.writeText(text).then(() => setDone(true), () => setDone(false))}>להעתיק את כל השמות</button>
+      <button className="btn ghost small" onClick={() => printNames(text)}>להדפסה / PDF</button>
       {done && <p className="note ok small" role="status">הועתק ✓ אפשר להדביק בוואטסאפ או בפתקים</p>}
     </div>
   );
@@ -126,13 +126,13 @@ function Card({ r, onChange }: { r: PublicRequest; onChange: () => void }) {  //
   const set = async (s: 'new' | 'handled' | 'spam') => {                  // "טופל" / "ספאם" / "לחדשות"
     setBusy(true); setErr(null);
     try { await setRequestStatus(r.id, s); onChange(); }                    // הצליח → הרשימה מתרעננת
-    catch { setErr('לא נשמר. בדקי שיש אינטרנט ונסי שוב'); }                // נכשל → אומרים, ולא שותקים
+    catch { setErr('לא נשמר. בודקים שיש אינטרנט ומנסים שוב'); }                // נכשל → אומרים, ולא שותקים
     finally { setBusy(false); }
   };
   const openPhoto = async () => {                                          // "להציג את התמונה"
     setErr(null);
     const u = await photoUrl(r.photo_path!).catch(() => null);             // קישור זמני לתמונה
-    if (u) setImg(u); else setErr('לא הצלחנו לפתוח את התמונה. נסי שוב בעוד רגע'); // לא נפתחה → אומרים
+    if (u) setImg(u); else setErr('לא הצלחנו לפתוח את התמונה. מנסים שוב בעוד רגע'); // לא נפתחה → אומרים
   };
   const show = (v: unknown) => (Array.isArray(v) ? v.join(', ') : String(v)); // רשימה → "א, ב"; אחרת כמו שהוא
 
@@ -144,12 +144,12 @@ function Card({ r, onChange }: { r: PublicRequest; onChange: () => void }) {  //
       <dl>{Object.entries(r.data).filter(([, v]) => v !== '' && v != null && !(Array.isArray(v) && !v.length)).map(([k, v]) => (
         <div key={k}><dt>{FIELD_LABEL[k] ?? k}</dt><dd>{k === 'total' ? ILS(Number(v)) : show(v)}</dd></div>))}</dl>
       {r.photo_path && (img ? <img src={img} alt="התמונה שצורפה" className="req-img" />
-        : <button className="link" onClick={openPhoto}>📷 להציג את התמונה</button>)}
+        : <button className="link" onClick={openPhoto}>להציג את התמונה</button>)}
       <div className="req-actions">
         <a className="btn small" href={`https://wa.me/${phone}`} target="_blank" rel="noopener">וואטסאפ</a>
-        {r.status !== 'spam' && canPublish(r) && <button className="btn small" disabled={busy} onClick={toPublish}>📣 להפוך לפרסום</button>}
-        {r.status !== 'spam' && isPaid(r) && !info && <button className="btn ghost small" disabled={busy} onClick={toClient}>💼 להוסיף ללקוחות</button>}
-        {r.status !== 'handled' && <button className="btn ghost small" disabled={busy} onClick={() => set('handled')}>✓ טופל</button>}
+        {r.status !== 'spam' && canPublish(r) && <button className="btn small" disabled={busy} onClick={toPublish}>להפוך לפרסום</button>}
+        {r.status !== 'spam' && isPaid(r) && !info && <button className="btn ghost small" disabled={busy} onClick={toClient}>להוסיף ללקוחות</button>}
+        {r.status !== 'handled' && <button className="btn ghost small" disabled={busy} onClick={() => set('handled')}>טופל</button>}
         {r.status !== 'new' && <button className="btn ghost small" disabled={busy} onClick={() => set('new')}>להחזיר לחדשות</button>}
         {r.status === 'new' && <button className="btn ghost small" disabled={busy} onClick={() => set('spam')}>ספאם</button>}
       </div>

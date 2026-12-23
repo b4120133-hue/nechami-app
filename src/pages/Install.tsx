@@ -14,7 +14,7 @@ export default function Install() {
     <>
       <TopBar title="להוריד את האפליקציה" />
       <main className="page" style={{ paddingTop: 14 }}>
-        <h2 className="section-title">הקהילה של נחמי – אצלך בטלפון 💜</h2>
+        <h2 className="section-title">הקהילה של נחמי – אצלך בטלפון</h2>
         <p className="body-text">מתכונים מלאים, קופונים של המפרסמים, הגרלות וטפסים – הכול במקום אחד, עם אייקון במסך הבית.</p>
 
         {inApp() || st === 'hidden' && !chat ? (                  // כבר מותקן (או מחשב)
@@ -30,8 +30,8 @@ export default function Install() {
           </>
         ) : chat === 'ios' ? (                                    // וואטסאפ באייפון → ספארי
           <ol className="note">
-            <li>לוחצים על ⋯ או על סמל המצפן 🧭 בפינה ← „פתיחה ב-Safari”.</li>
-            <li>ב-Safari לוחצים על כפתור השיתוף ⬆️.</li>
+            <li>לוחצים על ⋯ או על סמל המצפן בפינה ← „פתיחה ב-Safari”.</li>
+            <li>ב-Safari לוחצים על כפתור השיתוף.</li>
             <li>גוללים ובוחרים „הוספה למסך הבית” ← „הוספה”.</li>
           </ol>
         ) : (

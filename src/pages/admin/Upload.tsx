@@ -130,31 +130,31 @@ function UploadInner() {
       <TopBar title={role === 'admin' ? 'להעלות' : 'להעלות לאישור של נחמי'} />
       <main className="page">
         {done && <p className="pill ok" role="status">{done}</p>}           {/* "עלה" מוכרז לקורא מסך */}
-        {reqId && <p className="pill">מבקשה מהקהל. בדקי שהכול נכון לפני שזה עולה</p>}
+        {reqId && <p className="pill">מבקשה מהקהל. בודקים שהכול נכון לפני שזה עולה</p>}
         <label className="field">לאיזו פינה?
           <select value={corner} onChange={(e) => { setCorner(e.target.value); setHow(null); }}>
             <option value="">בחרו פינה…</option>
-            {options.map((c) => <option key={c.id} value={c.id}>{'— '.repeat(c.d)}{c.icon ?? ''} {c.title}</option>)}
+            {options.map((c) => <option key={c.id} value={c.id}>{'— '.repeat(c.d)}{c.title}</option>)}
           </select></label>
         {corner && <div className="chips" aria-label="עוד פינות">                {/* אותו דבר לעוד פינות */}
           {more.filter((x) => x !== corner).map((id) => <button key={id} type="button" className="chip" onClick={() => setMore((m) => m.filter((x) => x !== id))}>{options.find((c) => c.id === id)?.title} ✕</button>)}
           <select aria-label="להוסיף עוד פינה" value="" onChange={(e) => e.target.value && setMore((m) => [...m, e.target.value])}>
-            <option value="">➕ גם לפינה נוספת…</option>
+            <option value="">גם לפינה נוספת…</option>
             {options.filter((c) => !targets.includes(c.id)).map((c) => <option key={c.id} value={c.id}>{'— '.repeat(c.d)}{c.title}</option>)}
           </select></div>}
         {corner && <label className="field">איך להעלות?
           <select value={mode} onChange={(e) => setHow(e.target.value)}>
             <option value="file">קובץ, טקסט או קישור (רגיל)</option>
-            <option value="recipe">🍲 מתכון בתבנית</option>
-            <option value="compliment">💌 מחמאה במסגרת</option>
-            {TEMPLATES.map((t) => <option key={t.id} value={t.id}>📄 תבנית: {t.name}</option>)}
+            <option value="recipe">מתכון בתבנית</option>
+            <option value="compliment">מחמאה במסגרת</option>
+            {TEMPLATES.map((t) => <option key={t.id} value={t.id}>תבנית: {t.name}</option>)}
           </select></label>}
         {mode === 'recipe' && <RecipeForm corners={targets} />}
         {mode === 'compliment' && <ComplimentForm corners={targets} />}
         {tpl && <TplForm tpl={tpl} corners={targets} />}
         {mode === 'file' && <>
         {!isCoupon && <label className="field photo">הקובץ
-          {file ? <span className="drop">📎 {file.name} · {(file.size / 1048576).toFixed(1)}MB</span> : <span className="drop">⬆️ לבחירת סרטון / תמונה / PDF (עד 50MB), או רק קישור או טקסט למטה</span>}
+          {file ? <span className="drop">{file.name} · {(file.size / 1048576).toFixed(1)}MB</span> : <span className="drop">לבחירת סרטון / תמונה / PDF (עד 50MB), או רק קישור או טקסט למטה</span>}
           <input type="file" accept="video/*,image/*,application/pdf" onChange={(e) => pick(e.target.files?.[0])} /></label>}
         {!isCoupon && <label className="field">שם<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></label>}
         {isAd && !hasMonth(title) && <label className="field">של איזה חודש? (מתווסף לשם, כדי שיהיה קל למצוא)

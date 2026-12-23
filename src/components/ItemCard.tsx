@@ -11,11 +11,11 @@ export function ItemCard({ item }: { item: Item }) {
       {thumb ? (
         <div className="thumb">                                           {/* מסגרת בגודל קבוע = בלי קפיצות */}
           <img src={thumb} alt="" loading="lazy" decoding="async" crossOrigin="anonymous" referrerPolicy="no-referrer" /> {/* נטענת רק כשמגיעה למסך; crossOrigin = ה-SW יכול לשמור אותה לפעם הבאה ובלי רשת; בלי "הגעתי מ…" – גוגל מגבילה תמונות דרייב לפי האתר המפנה (נבדק: 429) */}
-          {item.pinned ? <span className="badge pin">📌 נעוץ</span> : isNew(item) && <span className="badge">חדש</span>} {/* נעוץ (כללים) או "חדש" */}            {/* תגית "חדש" לשבוע */}
-          {item.kind === 'video' && <span className="play" aria-hidden>▶</span>} {/* סימן נגן לסרטון */}
+          {item.pinned ? <span className="badge pin">נעוץ</span> : isNew(item) && <span className="badge">חדש</span>} {/* נעוץ (כללים) או "חדש" */}            {/* תגית "חדש" לשבוע */}
+          {item.kind === 'video' && <span className="play" aria-hidden />} {/* סימן נגן לסרטון */}
         </div>
       ) : (
-        <div className="thumb text">{item.pinned && <span className="badge pin">📌 נעוץ</span>}{item.coupon_code ? `🎟️ ${item.coupon_deal ?? item.coupon_code}` : (item.body ?? '').slice(0, 90)}</div>  // פריט טקסט: תחילת הטקסט במקום תמונה
+        <div className="thumb text">{item.pinned && <span className="badge pin">נעוץ</span>}{item.coupon_code ? item.coupon_deal ?? item.coupon_code : (item.body ?? '').slice(0, 90)}</div>  // פריט טקסט: תחילת הטקסט במקום תמונה
       )}
       <div className="title">{shownTitle(item.title)}</div>                           {/* כותרת */}
     </Link>

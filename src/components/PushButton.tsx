@@ -24,13 +24,13 @@ export function PushButton() {
   if (!st || st === 'unsupported') return null;                   // אין מה להציג
   return (
     <section style={{ margin: '14px 0 4px' }} aria-label="התראות">
-      {st === 'off' && <button className="btn ghost wide" disabled={busy} onClick={on}>{busy ? 'רגע…' : '🔔 לקבל התראה כשעולה משהו חדש'}</button>}
+      {st === 'off' && <button className="btn ghost wide" disabled={busy} onClick={on}>{busy ? 'רגע…' : 'לקבל התראה כשעולה משהו חדש'}</button>}
       {st === 'on' && (
-        <p className="note small">🔔 ההתראות פעילות בטלפון הזה ·{' '}
+        <p className="note small">ההתראות פעילות בטלפון הזה ·{' '}
           <button className="linkish" disabled={busy} onClick={off} style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', padding: 4, minHeight: 32, font: 'inherit' }}>לבטל</button>
         </p>)}
-      {st === 'ios-install' && <p className="note small">🔔 רוצות התראה כשעולה משהו חדש? באייפון: לוחצים על כפתור השיתוף ⬆️ ← „הוספה למסך הבית”, ופותחים את האפליקציה משם.</p>}
-      {st === 'denied' && <p className="note small">🔕 ההתראות חסומות בטלפון הזה. אפשר לפתוח אותן בהגדרות הדפדפן ← התראות.</p>}
+      {st === 'ios-install' && <p className="note small">רוצים התראה כשעולה משהו חדש? באייפון: לוחצים על כפתור השיתוף ← „הוספה למסך הבית”, ופותחים את האפליקציה משם.</p>}
+      {st === 'denied' && <p className="note small">ההתראות חסומות בטלפון הזה. אפשר לפתוח אותן בהגדרות הדפדפן ← התראות.</p>}
       {err && <p className="err" role="alert">{err}</p>}
     </section>
   );

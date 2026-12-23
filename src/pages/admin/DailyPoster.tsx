@@ -49,11 +49,11 @@ function Inner({ kind }: { kind: keyof typeof KINDS }) {
         {err ? <><p className="err" role="alert">{err}</p><button className="btn ghost wide" onClick={() => setTick((t) => t + 1)}>לנסות שוב</button></>
           : !out ? <p className="note" role="status">מכין את הדף…</p> : <>
             <button className="btn wide" onClick={share}>לשתף לסטטוס</button>
-            <img src={out.url} alt={`${k.title}, ${plus ? 'מחר' : 'היום'}`} style={{ width: '100%', borderRadius: 18, margin: '12px 0' }} />
+            <img src={out.url} alt={`${k.title}, ${plus ? 'מחר' : 'היום'}`} style={{ width: '100%', borderRadius: 8, margin: '12px 0' }} />
             <button className="btn ghost wide" onClick={save}>לשמור בטלפון</button></>}
         <details className="help-sec" style={{ marginTop: 14 }}><summary>לבחור ערים ({cities.length})</summary>
           <div className="help-body" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {k.cities.map((c) => <label key={c} className="chip" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', padding: '8px 12px', borderRadius: 999, border: '1.5px solid #ffffff40', minHeight: 44 }}>
+            {k.cities.map((c) => <label key={c} className="chip" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', padding: '8px 12px', minHeight: 44 }}>
               <input type="checkbox" checked={cities.includes(c)} onChange={() => toggle(c)} /> {c}</label>)}
           </div></details>
       </main>
