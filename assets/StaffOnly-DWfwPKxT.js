@@ -1,0 +1,1 @@
+import{B as e,K as t,z as n}from"./main-CvFiDGkJ.js";var r=e();function i({admin:e=!1,children:i}){let{ready:a,role:o}=n();return a?o?e&&o!==`admin`?(0,r.jsx)(t,{to:`/`,replace:!0}):(0,r.jsx)(r.Fragment,{children:i}):(0,r.jsx)(t,{to:`/login`,replace:!0}):(0,r.jsx)(`p`,{className:`note`,children:`טוען…`})}export{i as t};
