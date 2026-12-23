@@ -476,7 +476,7 @@ progress { accent-color: var(--bg); }
 /* ===== coupons & walink ===== */
 .coupon.coupon-card { cursor: pointer; }                            /* ברשימה: כל הכרטיס לחיץ – פותח את הקופון */
 .coupon.coupon-card:hover .coupon-title { text-decoration: underline; } /* רמז שהכרטיס מוביל לפרטים */
-.walink-example { margin: 2px 0 10px; padding: 10px 14px; border-radius: var(--radius); background: var(--paper-2); } /* דוגמה במסך "קישור לסטטוס" */
+.walink-example { margin: 2px 0 10px; padding: 10px 14px; border-radius: var(--radius); background: var(--paper-2); color: var(--ink); } /* דוגמה במסך "קישור לסטטוס" – טקסט כהה על קרם, קריא */
 /* ===== end coupons ===== */
 
 /* ===== menu & admin ===== */
