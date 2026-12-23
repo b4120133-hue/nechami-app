@@ -117,7 +117,7 @@ test('פינה, מנהלת: בוחרים קובץ בפינה – ומסך ההע
   await page.goto('#/c/c-1');
   await page.getByLabel('להעלות לפינה הזו').setInputFiles({ name: 'טריק לכתמים.mp4', mimeType: 'video/mp4', buffer: Buffer.from('x') });
   await expect(page.getByLabel('שם', { exact: true })).toHaveValue('טריק לכתמים');
-  await expect(page.getByLabel('לאיזו פינה?')).toHaveValue('c-1');
+  await expect(page.getByRole('group', { name: 'לאיזו פינה?' })).toHaveAttribute('data-value', 'c-1');
   await expect(page.getByLabel(/טקסט \(לא חובה\)/)).toBeHidden();              // מה שלא חובה – סגור
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/upload.png`, fullPage: true });
 });

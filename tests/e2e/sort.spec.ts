@@ -1,5 +1,5 @@
 // מיון סרטונים (בקשת יודי ונחמי, 16.12) ונעיצת כללים/תבנית בראש פינה. הכול מדומה בדפדפן.
-import { test, expect, REST } from './fixtures';
+import { test, expect, REST, pickCorner } from './fixtures';
 import type { Page } from '@playwright/test';
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
@@ -33,7 +33,7 @@ test('למיון: שם חדש + פינה → נשמר בפינה; זבל → ה�
   await expect(page.getByLabel('שם הסרטון')).toHaveValue('IMG 0001');    // שם התחלתי מהקובץ
   await expect(page.getByRole('button', { name: 'לשמור בפינה' })).toBeDisabled(); // קודם בוחרים פינה
   await page.getByLabel('שם הסרטון').fill('עוגת שמרים');
-  await page.getByLabel('לאיזו פינה?').selectOption(id(1));
+  await pickCorner(page, 'לאיזו פינה?', ['מתכונים']);
   await page.getByRole('button', { name: 'לשמור בפינה' }).click();
   await expect(page.getByRole('status')).toContainText('נשמר ✓ בספרייה, בפינה מתכונים');
   expect(patches[0]).toMatchObject({ corner_id: id(1), title: 'עוגת שמרים' });

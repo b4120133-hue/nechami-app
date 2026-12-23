@@ -24,6 +24,7 @@ import { tplFor } from '../../lib/tpl';                                   // א�
 import { TplForm } from '../../components/TplForm';                     // הטופס של תבנית
 import { RecipeForm } from './RecipeNew';                                // מתכון בתבנית
 import { ComplimentForm } from './ComplimentNew';                        // מחמאה במסגרת
+import { CornerPicker, buildTree, cornerPath } from '../../components/CornerPicker'; // בחירת פינה כמו בדף הבית (תיקיות)
 
 export default function Upload() {
   return <StaffOnly><UploadInner /></StaffOnly>;
@@ -41,6 +42,7 @@ function UploadInner() {
   const [picked, setCorner] = useState<string | null>(draft?.cornerId ?? null); // פינה שנבחרה (או הפינה שממנה הגיעו)
   const corner = picked ?? corners.data?.find((c) => c.title === draft?.corner)?.id ?? ''; // או הפינה שמתאימה לבקשה
   const [more, setMore] = useState<string[]>([]);                          // עוד פינות (אותו דבר עולה לכמה פינות)
+  const [adding, setAdding] = useState(false);                             // פתוחה בחירה של עוד פינה
   const targets = corner ? [corner, ...more.filter((x) => x !== corner)] : []; // כל הפינות שנבחרו
   const [how, setHow] = useState<string | null>(null);                     // איך מעלים (null = לפי הפינה)
   const auto = useMemo(() => {                                             // התבנית שמתאימה לפינה הראשונה
@@ -69,11 +71,7 @@ function UploadInner() {
   const [msg, setMsg] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  const options = useMemo(() => {                                          // רשימת פינות: ראשיות ומתחתן פינות-משנה
-    const all = corners.data ?? [];
-    const tree = (p: (typeof all)[number], d: number): ((typeof all)[number] & { d: number })[] => [{ ...p, d }, ...all.filter((c) => c.parent_id === p.id).flatMap((c) => tree(c, d + 1))]; // כל עומק (פרסומים › מפרסמים › דבי וולף)
-    return all.filter((c) => !c.parent_id).flatMap((p) => tree(p, 0));
-  }, [corners.data]);
+  const tree = useMemo(() => buildTree(corners.data ?? []), [corners.data]); // העץ – לשמות המלאים של הפינות הנוספות
 
   function pick(f?: File) {                                                // בחירת קובץ
     if (!f) return;
@@ -138,17 +136,12 @@ function UploadInner() {
             <Link to="/admin/sort-upload" className="btn ghost wide">לשלוח למיון – הרבה סרטונים בבת אחת</Link> {/* מסך ההעלאה למיון הקיים */}
           </div>
         )}
-        <label className="field">לאיזו פינה?
-          <select value={corner} onChange={(e) => { setCorner(e.target.value); setHow(null); }}>
-            <option value="">בחרו פינה…</option>
-            {options.map((c) => <option key={c.id} value={c.id}>{'— '.repeat(c.d)}{c.title}</option>)}
-          </select></label>
+        <CornerPicker label="לאיזו פינה?" corners={corners.data} value={corner} onChange={(id) => { setCorner(id); setHow(null); }} /> {/* אריחים ותיקיות כמו בדף הבית; בחירה פותחת את התבנית של הפינה */}
         {corner && <div className="chips" aria-label="עוד פינות">                {/* אותו דבר לעוד פינות */}
-          {more.filter((x) => x !== corner).map((id) => <button key={id} type="button" className="chip" onClick={() => setMore((m) => m.filter((x) => x !== id))}>{options.find((c) => c.id === id)?.title} ✕</button>)}
-          <select aria-label="להוסיף עוד פינה" value="" onChange={(e) => e.target.value && setMore((m) => [...m, e.target.value])}>
-            <option value="">גם לפינה נוספת…</option>
-            {options.filter((c) => !targets.includes(c.id)).map((c) => <option key={c.id} value={c.id}>{'— '.repeat(c.d)}{c.title}</option>)}
-          </select></div>}
+          {more.filter((x) => x !== corner).map((id) => <button key={id} type="button" className="chip" aria-label={`להוריד את ${cornerPath(tree, id)}`} onClick={() => setMore((m) => m.filter((x) => x !== id))}>{cornerPath(tree, id)} ✕</button>)} {/* השם המלא, לחיצה מורידה */}
+          {!adding && <button type="button" className="chip" onClick={() => setAdding(true)}>+ גם לפינה נוספת</button>} {/* פותח בחירה נוספת */}
+        </div>}
+        {corner && adding && <CornerPicker label="להוסיף עוד פינה" corners={corners.data} value="" exclude={targets} onChange={(id) => { if (id) setMore((m) => [...m, id]); setAdding(false); }} onCancel={() => setAdding(false)} />} {/* אותם אריחים, בלי מה שכבר נבחר */}
         {corner && <label className="field">איך להעלות?
           <select value={mode} onChange={(e) => setHow(e.target.value)}>
             <option value="file">קובץ, טקסט או קישור (רגיל)</option>

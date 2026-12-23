@@ -1,5 +1,5 @@
 // קוד קופון, והחלוקה של נחמית (בקשת נחמי, 14.12). הכול מדומה בדפדפן.
-import { test, expect, REST } from './fixtures';
+import { test, expect, REST, pickCorner } from './fixtures';
 import type { Page } from '@playwright/test';
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
@@ -84,7 +84,7 @@ test('העלאה: בפינת קופונים מופיע שדה קוד, והוא �
   await page.route('**/rest/v1/items**', (r) => { if (r.request().method() !== 'POST') return r.fulfill({ json: [] }); sent = r.request().postDataJSON(); return r.fulfill({ status: 201, body: '' }); });
   await page.goto('./#/admin/upload');
   await expect(page.getByLabel(/קוד הקופון/)).toHaveCount(0);      // רק בפינת הקופונים
-  await page.getByLabel('לאיזו פינה?').selectOption(id(4));
+  await pickCorner(page, 'לאיזו פינה?', ['קופונים']);
   await expect(page.getByLabel('שם', { exact: true })).toHaveCount(0); // השם נבנה לבד
   await page.getByLabel('שם החנות').fill('חנות לדוגמה');
   await page.getByLabel(/קוד הקופון/).fill(' ABC20 ');
@@ -121,7 +121,7 @@ test('קופון חדש: לוגו ששמור כבר לעסק נלקח לבד, ו
     return r.fulfill({ json: q.includes('ותיקה') ? [{ thumb_path: 'old-logo.webp' }] : [] });
   });
   await page.goto('./#/admin/upload');
-  await page.getByLabel('לאיזו פינה?').selectOption(id(4));
+  await pickCorner(page, 'לאיזו פינה?', ['קופונים']);
   await expect(page.getByText('לבחירת סרטון')).toHaveCount(0);   // בקופון אין קובץ – רק לוגו
   await page.getByLabel('שם החנות').fill('חנות חדשה');
   await expect(page.getByText('אין עדיין לוגו לעסק הזה')).toBeVisible(); // אין לוגו → מבקשים

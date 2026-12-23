@@ -1,6 +1,6 @@
 // בדיקות בקשות נחמי (14.12): "מה מעלים היום", דף מזג אוויר, מה שעבר יומו, חיפוש לפי חודש, וקישור שהופך לכפתור. הכול מדומה.
 import { readFileSync, writeFileSync } from 'node:fs';                                       // שמירת הדפים לבדיקה בעין (רק כשמבקשים)
-import { test, expect, REST, TINY_PNG } from './fixtures';                     // כלים משותפים
+import { test, expect, REST, TINY_PNG, pickCorner } from './fixtures';                     // כלים משותפים
 import type { Page } from '@playwright/test';
 import { byMonth, dayOf, matches, monthOf } from '../../src/lib/months';       // החיפוש
 import { cleanUrl, safeUrl } from '../../src/lib/url';                         // הקישורים
@@ -129,7 +129,7 @@ test('קישור: רק כתובת רגילה; נשמר בהעלאה ומוצג �
   const hits = await admin(page, { items: [item(1, { title: 'עם קישור', status: 'published', url: 'https://example.co.il/a' })] });
   await page.goto('#/admin/upload');
   await page.getByLabel('שם', { exact: true }).fill('ג׳וניורס');
-  await page.getByLabel(/לאיזו פינה/).selectOption('c-3');
+  await pickCorner(page, 'לאיזו פינה?', ['פרסומים והמלצות']);
   await page.getByText(/^עוד אפשרויות/).click();                              // מה שלא חובה – סגור
   await page.getByLabel(/^קישור/).fill('javascript:alert(1)');
   await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();

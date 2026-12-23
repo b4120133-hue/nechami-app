@@ -1,7 +1,7 @@
 // בדיקות שמונת השיפורים: ניהול על הפריט, תזמון, בקשה → פרסום / לקוח, היום שלי, שיתוף מהגלריה, אישור ביחד, השמורים שלי.
 // הכול מדומה – כניסה מזויפת ומסד מזויף, שום כתיבה אמיתית.
 import { readFileSync } from 'node:fs';                                        // לקריאת הנוסחאות של מסך הלקוחות
-import { test, expect, REST, TINY_PNG, getPublishedAnon } from './fixtures';   // כלים משותפים
+import { test, expect, REST, TINY_PNG, getPublishedAnon, pickCorner } from './fixtures';   // כלים משותפים
 import type { Page } from '@playwright/test';
 import { balance } from '../../src/lib/balance';                                // החישוב שלנו
 import { ilToIso, ilLocal, planByTitle } from '../../src/lib/schedule';       // התזמון
@@ -139,7 +139,7 @@ test('בקשה → פרסום: הכול מחכה במסך ההעלאה, ושום
   await page.getByRole('button', { name: /להפוך לפרסום/ }).click();
   await expect(page.getByLabel('שם', { exact: true })).toHaveValue('עגלה כמו חדשה');
   await expect(page.getByLabel(/^טקסט/)).toHaveValue('עגלה כמו חדשה, 900 שקל\nלפרטים: 0501234567');
-  await expect(page.getByLabel('לאיזו פינה?')).toHaveValue('c-2');             // מכירות יד 2
+  await expect(page.getByRole('group', { name: 'לאיזו פינה?' })).toHaveAttribute('data-value', 'c-2');             // מכירות יד 2
   await expect(page.locator('.drop')).toContainText('תמונה.jpg');              // התמונה כבר בפנים
   expect(hits).toEqual([]);
 });
@@ -148,7 +148,7 @@ test('טקסט בלבד: מתפרסם בלי קובץ', async ({ page }) => {
   const hits = await admin(page, {});
   await page.goto('#/admin/upload');
   await page.getByLabel('שם', { exact: true }).fill('הודעה');
-  await page.getByLabel('לאיזו פינה?').selectOption('c-1');
+  await pickCorner(page, 'לאיזו פינה?', ['נחמית']);
   await page.getByRole('button', { name: 'לפרסם בקהילה' }).click();
   await expect(page.getByRole('alert')).toContainText('צריך קובץ, טקסט או קישור');
   await page.getByText(/^עוד אפשרויות/).click();

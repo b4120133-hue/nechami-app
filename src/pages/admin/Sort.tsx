@@ -1,5 +1,6 @@
 // "למיון" (נחמי): הסרטונים שיודי העלה, אחד-אחד. לכל אחד: שם, פינה → לשמור בפינה / לפרסם עכשיו, או לזבל.
 import { useEffect, useMemo, useState } from 'react';                      // כלים של React
+import { CornerPicker, buildTree } from '../../components/CornerPicker'; // בחירת פינה כמו בדף הבית (תיקיות)
 import { Link } from 'react-router-dom';
 import { TopBar } from '../../components/TopBar';                          // הפס העליון
 import { StaffOnly } from '../../components/StaffOnly';                    // רק צוות
@@ -16,7 +17,7 @@ const clean = (n: string) => n.replace(/\.[^.]{1,5}$/, '').replace(/[_-]+/g, ' '
 
 function Inner() {
   const corners = useCached('corners', getCorners);
-  const options = useMemo(() => { const all = corners.data ?? []; return all.filter((c) => !c.parent_id).flatMap((p) => [p, ...all.filter((c) => c.parent_id === p.id)]); }, [corners.data]);
+  const tree = useMemo(() => buildTree(corners.data ?? []), [corners.data]); // העץ – לשם הפינה בהודעה
   const [item, setItem] = useState<Item | null | undefined>(undefined);  // הסרטון שמוצג (null = אין עוד)
   const [left, setLeft] = useState(0);                                     // כמה נשארו
   const [skip, setSkip] = useState<string[]>([]);                          // דילגו עליהם עכשיו (יחזרו בפעם הבאה)
@@ -39,7 +40,7 @@ function Inner() {
     catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
     setBusy(false);
   }
-  const name = options.find((c) => c.id === corner)?.title ?? '';
+  const name = corner ? tree.byId.get(corner)?.title ?? '' : '';          // שם הפינה להודעה
 
   return (
     <>
@@ -53,11 +54,7 @@ function Inner() {
             <p className="note small">נשארו {left} סרטונים למיון</p>
             <MediaView item={item} />
             <label className="field">שם הסרטון<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></label>
-            <label className="field">לאיזו פינה?
-              <select value={corner} onChange={(e) => setCorner(e.target.value)}>
-                <option value="">בוחרים פינה…</option>
-                {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}
-              </select></label>
+            <CornerPicker label="לאיזו פינה?" corners={corners.data} value={corner} onChange={setCorner} /> {/* אריחים ותיקיות כמו בדף הבית */}
             <div className="two">
               <button className="btn" disabled={busy || !corner} onClick={() => act(() => sortTo(item, corner, title, true), `עלה לקהילה ✓ בפינה ${name}`)}>לפרסם עכשיו</button>
               <button className="btn ghost" disabled={busy || !corner} onClick={() => act(() => sortTo(item, corner, title, false), `נשמר ✓ בספרייה, בפינה ${name}`)}>לשמור בפינה</button>

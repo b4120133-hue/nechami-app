@@ -1,5 +1,5 @@
 // חלון העריכה של פריט: שם, פינה, קישור ותאריך סיום. להעלות, לתזמן ולהסיר – ב"אפשרויות" (ItemActions).
-import { useMemo, useRef, useState } from 'react';                        // כלים של React
+import { useRef, useState } from 'react';                                // כלים של React
 import { useCached } from '../lib/cache';
 import { getCorners } from '../lib/api';
 import { publishItem, resubmit, titleTaken, updateItem } from '../lib/admin'; // הפעולות
@@ -7,15 +7,12 @@ import { couponTitle, shopLink } from '../lib/coupon';                   // הש
 import { LogoPicker } from './LogoPicker';                                // לוגו של העסק
 import { makeThumb, uploadThumb } from '../lib/storage';                 // הקטנה ושמירה של הלוגו
 import { cleanUrl } from '../lib/url';                                   // קישור תקין בלבד
+import { CornerPicker } from './CornerPicker';                            // בחירת פינה כמו בדף הבית (תיקיות)
 import { useModal } from '../lib/useModal';                              // חלון נגיש: פוקוס, Esc, הקפאת הרקע
 import type { Item } from '../lib/types';
 
 export default function EditItem({ item, admin, note, onClose, onSaved }: { item: Item; admin: boolean; note?: string; onClose: () => void; onSaved: (patch: Partial<Item>) => void }) { // חלון עריכה (נחמי – הכול; עורך – שם/פינה ושליחה שוב)
   const corners = useCached('corners', getCorners);
-  const options = useMemo(() => {
-    const all = corners.data ?? [];
-    return all.filter((c) => !c.parent_id).flatMap((p) => [p, ...all.filter((c) => c.parent_id === p.id)]);
-  }, [corners.data]);
   const [title, setTitle] = useState(item.title);
   const [corner, setCorner] = useState(item.corner_id ?? '');
   const [link, setLink] = useState(item.url ?? '');                        // קישור (הופך לכפתור)
@@ -61,9 +58,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="edit-title" ref={box} tabIndex={-1}> {/* חלון עריכה נגיש */}
         <div className="sheet-head"><b id="edit-title">עריכה: {item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">סגירה</button></div>
         {!(isCoupon && code.trim()) && <label className="field">שם<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>}
-        <label className="field">פינה<select value={corner} onChange={(e) => setCorner(e.target.value)}>
-          <option value="">בלי פינה</option>
-          {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}</select></label>
+        <CornerPicker label="פינה" corners={corners.data} value={corner} onChange={setCorner} none="בלי פינה" /> {/* אריחים ותיקיות; גם "בלי פינה" */}
         {isCoupon && <LogoPicker store={store} current={item.thumb_path} file={logo} onFile={setLogo} onSaved={setOldLogo} />}
         <label className="field">{isCoupon ? 'קישור לאתר או לוואטסאפ של העסק (להדביק קישור, או מספר וואטסאפ)' : 'קישור (לא חובה)'}<input type={isCoupon ? 'text' : 'url'} inputMode="url" dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder={isCoupon ? 'https://… או 050…' : 'https://…'} maxLength={1000} /></label>
         {isCoupon && <label className="field">שם החנות<input value={store} onChange={(e) => setStore(e.target.value)} maxLength={60} /></label>}

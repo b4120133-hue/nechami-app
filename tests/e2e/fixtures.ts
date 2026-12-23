@@ -76,3 +76,13 @@ export function hrefIds(hrefs: (string | null)[], prefix: string): string[] {   
 
 export const TINY_PNG = Buffer.from(                                                       // תמונה זעירה (1×1) לבדיקת שדה תמונה
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'); // PNG תקין
+
+export async function pickCorner(page: Page, label: string | RegExp, path: string[]) { // בוחרים פינה באריחים: שם אחרי שם (תיקייה → פנימה). '.' בסוף = התיקייה עצמה
+  const box = page.getByRole('group', { name: label });                    // הבוחר עם הכותרת הזו
+  if (await box.getByRole('button', { name: 'להחליף' }).isVisible()) await box.getByRole('button', { name: 'להחליף' }).click(); // כבר יש בחירה → פותחים
+  while (await box.getByRole('button', { name: '→ חזרה' }).isVisible()) await box.getByRole('button', { name: '→ חזרה' }).click(); // נפתח בתיקייה של הבחירה → עולים לרמה הראשונה
+  for (const [i, name] of path.entries()) {                                // שם אחרי שם
+    if (name === '.') { await box.getByRole('button', { name: `לבחור את "${path[i - 1]}" עצמה` }).click(); continue; } // הפינה עצמה
+    await box.getByRole('button', { name, exact: true }).click();          // האריח
+  }
+}

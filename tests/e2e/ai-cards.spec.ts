@@ -1,5 +1,5 @@
 // מתכון בתבנית ומחמאה במסגרת – נחמי לבד, ה-AI מסדר (בקשה 17.12). ה-AI והמסד מדומים בדפדפן.
-import { test, expect, REST, TINY_PNG } from './fixtures';
+import { test, expect, REST, TINY_PNG, pickCorner } from './fixtures';
 import type { Page } from '@playwright/test';
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
@@ -68,12 +68,11 @@ test('מחמאה כמו בוואטסאפ: ה-AI חותך את הצילום, ול
 test('להעלות: בוחרים פינה → נפתחת התבנית שלה (חידה, מתכון), ואין יותר פריטים נפרדים בתפריט', async ({ page }) => { // איחוד 22.12
   await asStaff(page, {});
   await page.goto('./#/admin/upload');
-  const corner = page.getByLabel('לאיזו פינה?');
-  await corner.selectOption({ label: 'חידות' });                                   // פינה עם תבנית מאושרת
+  await pickCorner(page, 'לאיזו פינה?', ['חידות']);                                 // פינה עם תבנית מאושרת (אריח)
   await expect(page.getByLabel('איך להעלות?')).toHaveValue('rid');                     // התבנית נבחרה לבד
   await page.getByLabel(/נוסח החידה/).fill('מה עולה ולא יורד?');                       // ממלאים
   await expect(page.locator('canvas, img').first()).toBeVisible({ timeout: 15000 });   // הכרטיס המוכן
-  await corner.selectOption({ label: '— מתכונים של נחמי' });                       // פינת מתכונים
+  await pickCorner(page, 'לאיזו פינה?', ['מתכונים', 'מתכונים של נחמי']);          // פינת מתכונים (בתוך התיקייה)
   await expect(page.getByLabel('איך להעלות?')).toHaveValue('recipe');
   await expect(page.getByText('לסדר בתבנית')).toBeVisible();                        // טופס המתכון בתוך "להעלות"
   await page.getByLabel('איך להעלות?').selectOption('file');                           // ואפשר גם קובץ רגיל

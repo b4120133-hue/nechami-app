@@ -587,3 +587,22 @@ main.look-paper { --fg: var(--ink); --muted: #5d4a75; --accent: #6a4600; --line:
 .bb-item.on { background: var(--gold); color: var(--ink); }          /* המסך הנוכחי */
 .bb-item:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
 .page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); } /* שהסרגל לא יסתיר את סוף המסך */
+
+/* ----- בחירת פינה כמו בדף הבית (CornerPicker) ----- */
+.cp-box { display: grid; gap: 4px; }                             /* האריחים מתחת לכותרת */
+.cp-head { font-size: 18px; margin: 10px 0 7px; color: var(--muted); } /* כותרת קבוצה, קטנה מזו של דף הבית */
+.cp .corners { gap: 8px; }                                       /* מרווח בין אריחים */
+.cp .corner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; min-height: 56px; font-size: 18px; padding: 8px 10px; cursor: pointer; } /* אריח קומפקטי: האימוג'י ליד השם, עדיין גדול לאצבע */
+.cp .corner .ico { display: inline-block; font-size: 22px; margin: 0; } /* אימוג'י קטן, בשורה של השם */
+.cp .corner .cp-sub { flex-basis: 100%; }                        /* "עוד 3 בפנים" – בשורה משלו */
+.cp .corner .ico.face { width: 32px; height: 32px; }             /* התמונה של נחמית – קטנה */
+.cp-sub { display: block; font-size: 14px; color: var(--muted); } /* "עוד 5 בפנים" / "בתוך נחמית" */
+.cp .corner.cp-folder { box-shadow: inset 0 -4px 0 #d4a94a; }   /* תיקייה: פס זהב בתחתית */
+.cp .corner.cp-hid { background: #cdbfd6; --muted: #463259; }   /* תיקיית המוסתרות – אפור-סגול, טקסט כהה */
+.cp .corner.cp-self { background: #fff; border: 2px dashed #a8780f; } /* "לבחור את הפינה עצמה" */
+.cp .corner.on { background: var(--gold); --muted: var(--ink); } /* הפינה שנבחרה */
+.cp-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } /* חזרה + איפה אנחנו */
+.cp-bar .cp-head { margin: 0; color: var(--fg); font-size: 19px; } /* השם של התיקייה */
+.cp-sel { --fg: var(--ink); --muted: #5d4a75; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: var(--radius); background: var(--paper); color: var(--ink); } /* הבחירה: קרם, טקסט כהה */
+.cp-path { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 19px; } /* "מתכונים ← חלבי" */
+.cp-path .ico { font-size: 24px; } .cp-path .ico.face { width: 30px; height: 30px; border-radius: 50%; } /* האייקון ליד השביל */
