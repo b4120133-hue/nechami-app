@@ -11,11 +11,11 @@ import { useModal } from '../lib/useModal';                                // פ
 export const STUDIO_URL = `${import.meta.env.BASE_URL}studio/`;           // סטודיו העריכה – בתוך המערכת, נפתח בכניסת הצוות (scripts/import_studio.py)
 const CRM_URL = `${import.meta.env.BASE_URL}crm/`;                         // ניהול הלקוחות – בתוך המערכת, מחובר למסד
 
-function L({ to, ico, children, n, onClose }: { to: string; ico: string; children: string; n?: number; onClose: () => void }) { // שורה בתפריט
-  return <Link to={to} className="m-item" onClick={onClose}><span aria-hidden>{ico}</span>{children}{!!n && <em className="count">{n}</em>}</Link>;
+function L({ to, children, n, onClose }: { to: string; children: string; n?: number; onClose: () => void }) { // שורה בתפריט
+  return <Link to={to} className="m-item" onClick={onClose}>{children}{!!n && <em className="count">{n}</em>}</Link>;
 }
-function A({ href, ico, children }: { href: string; ico: string; children: string }) { // מסך נפרד באותה אפליקציה (אותה לשונית)
-  return <a href={href} className="m-item"><span aria-hidden>{ico}</span>{children}</a>;
+function A({ href, children }: { href: string; children: string }) { // מסך נפרד באותה אפליקציה (אותה לשונית)
+  return <a href={href} className="m-item">{children}</a>;
 }
 
 export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -43,60 +43,60 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
       <div className={'m-shade' + (open ? ' on' : '')} onClick={onClose} aria-hidden data-modal-keep />  {/* רקע כהה – לחיצה סוגרת (לא קופא) */}
       <nav ref={box} id="main-menu" tabIndex={-1} className={'menu' + (open ? ' on' : '')} aria-label="תפריט" aria-hidden={!open} inert={!open}> {/* מקבל פוקוס בפתיחה */}
         <div className="m-head">
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" />          {/* הלוגו של נחמי */}
+          <img src={`${import.meta.env.BASE_URL}brand-logo.png`} alt="" />          {/* הלוגו של נחמי */}
           <div><b>הקהילה של נחמי</b>{role && <small>שלום {name ?? ''}</small>}</div>
-          <button className="m-close" onClick={onClose} aria-label="סגירת התפריט">✕</button>
+          <button className="m-close" onClick={onClose} aria-label="סגירת התפריט">סגירה</button>
         </div>
 
         {staffView && role === 'admin' && (                               // ----- נחמי -----
           <section>
             <h3>הניהול שלי</h3>
-            <L onClose={onClose} to="/admin/today" ico="☀️">היום שלי</L>
-            <L onClose={onClose} to="/admin/review" ico="✅" n={counts.pending}>מחכה לאישור</L>
-            <L onClose={onClose} to="/admin/upload" ico="⬆️">להעלות</L>
-            <L onClose={onClose} to="/admin/library" ico="📚">ספרייה</L>
-            <L onClose={onClose} to="/admin/sort" ico="📥" n={counts.sort ?? 0}>למיון</L> {/* הסרטונים שיודי העלה */}
-            <L onClose={onClose} to="/admin/requests" ico="📨" n={counts.requests}>בקשות מהקהל</L>
-            <details className="m-more"><summary className="m-item"><span aria-hidden>➕</span>עוד</summary> {/* מה שלא צריך כל יום */}
-              <L onClose={onClose} to="/admin/sort-upload" ico="📤">להעלות סרטונים למיון</L> {/* יודי: הרבה בבת אחת */}
-              <L onClose={onClose} to="/admin/stats" ico="📊">כמה נכנסו</L>
-              <L onClose={onClose} to="/admin/weekly" ico="🗓️">סיכום שבועי</L>
-              <L onClose={onClose} to="/admin/shabbat" ico="🕯️">זמני שבת לסטטוס</L>
-              <L onClose={onClose} to="/admin/wa-link" ico="📲">קישור לסטטוס</L>
-              <L onClose={onClose} to="/admin/raffle" ico="🎁">הגרלה</L>
-              <L onClose={onClose} to="/admin/backup" ico="💾">גיבוי לדרייב</L>
-              <L onClose={onClose} to="/admin/team" ico="👥">צוות</L>
-              <A href={STUDIO_URL} ico="🎬">סטודיו עריכה</A>
-              <A href={CRM_URL} ico="💼">לקוחות</A>
+            <L onClose={onClose} to="/admin/today">היום שלי</L>
+            <L onClose={onClose} to="/admin/review" n={counts.pending}>מחכה לאישור</L>
+            <L onClose={onClose} to="/admin/upload">להעלות</L>
+            <L onClose={onClose} to="/admin/library">ספרייה</L>
+            <L onClose={onClose} to="/admin/sort" n={counts.sort ?? 0}>למיון</L> {/* הסרטונים שיודי העלה */}
+            <L onClose={onClose} to="/admin/requests" n={counts.requests}>בקשות מהקהל</L>
+            <details className="m-more"><summary className="m-item">עוד</summary> {/* מה שלא צריך כל יום */}
+              <L onClose={onClose} to="/admin/sort-upload">להעלות סרטונים למיון</L> {/* יודי: הרבה בבת אחת */}
+              <L onClose={onClose} to="/admin/stats">כמה נכנסו</L>
+              <L onClose={onClose} to="/admin/weekly">סיכום שבועי</L>
+              <L onClose={onClose} to="/admin/shabbat">זמני שבת לסטטוס</L>
+              <L onClose={onClose} to="/admin/wa-link">קישור לסטטוס</L>
+              <L onClose={onClose} to="/admin/raffle">הגרלה</L>
+              <L onClose={onClose} to="/admin/backup">גיבוי לדרייב</L>
+              <L onClose={onClose} to="/admin/team">צוות</L>
+              <A href={STUDIO_URL}>סטודיו עריכה</A>
+              <A href={CRM_URL}>לקוחות</A>
             </details>
           </section>
         )}
         {staffView && role === 'editor' && (                              // ----- עורך (יודי / סביון) -----
           <section>
             <h3>עבודה</h3>
-            <L onClose={onClose} to="/admin/upload" ico="⬆️">להעלות לאישור של נחמי</L>
-            <L onClose={onClose} to="/admin/library" ico="📚">מה שלחתי</L>
-            <L onClose={onClose} to="/admin/shabbat" ico="🕯️">זמני שבת לסטטוס</L>
-            <L onClose={onClose} to="/admin/wa-link" ico="📲">קישור לסטטוס</L>
-            {canCrm && <A href={CRM_URL} ico="💼">לקוחות</A>}
-            <L onClose={onClose} to="/admin/team" ico="👥">צוות וקישורי כניסה</L>
-            <A href={STUDIO_URL} ico="🎬">סטודיו עריכה</A>
+            <L onClose={onClose} to="/admin/upload">להעלות לאישור של נחמי</L>
+            <L onClose={onClose} to="/admin/library">מה שלחתי</L>
+            <L onClose={onClose} to="/admin/shabbat">זמני שבת לסטטוס</L>
+            <L onClose={onClose} to="/admin/wa-link">קישור לסטטוס</L>
+            {canCrm && <A href={CRM_URL}>לקוחות</A>}
+            <L onClose={onClose} to="/admin/team">צוות וקישורי כניסה</L>
+            <A href={STUDIO_URL}>סטודיו עריכה</A>
           </section>
         )}
         {role && (                                                         // מתג "לראות כמו הקהל"
           <button className="m-item m-toggle" onClick={() => { setAsPublic(!asPublic); onClose(); }}>
-            <span aria-hidden>{asPublic ? '👑' : '👀'}</span>{asPublic ? 'חזרה למסך שלי' : 'לראות כמו הקהל'}
+            {asPublic ? 'חזרה למסך שלי' : 'לראות כמו הקהל'}
           </button>
         )}
 
         <section>                                                          {/* ----- לכולם ----- */}
           <h3>הקהילה</h3>
-          <L onClose={onClose} to="/" ico="🏠">דף הבית</L>
-          <L onClose={onClose} to="/new" ico="✨">חדש</L>
-          <L onClose={onClose} to="/liked" ico="❤️">השמורים שלי</L>
-          <L onClose={onClose} to="/publish" ico="📣">פרסום בקהילה</L>
+          <L onClose={onClose} to="/">דף הבית</L>
+          <L onClose={onClose} to="/new">חדש</L>
+          <L onClose={onClose} to="/liked">השמורים שלי</L>
+          <L onClose={onClose} to="/publish">פרסום בקהילה</L>
           {(corners.data ?? []).filter((c) => !c.parent_id).map((c) => (   // כל הפינות
-            <L key={c.id} onClose={onClose} to={`/c/${c.id}`} ico={c.icon ?? '📁'}>{c.title}</L>
+            <L key={c.id} onClose={onClose} to={`/c/${c.id}`}>{c.title}</L>
           ))}
         </section>
 

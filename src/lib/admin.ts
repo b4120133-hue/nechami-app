@@ -82,7 +82,7 @@ export async function publishItem(item: Item, patch: Partial<Item> = {}) { // פ
   let back: string[] = [];                                                 // איפה הקובץ היה (כדי להחזיר אם המסד נכשל)
   if (inDrive(item) && item.drive_file_id) {
     const folder = await cornerFolder(corner);
-    if (!folder) { ready?.catch(() => {}); throw new Error('לפינה הזו אין תיקייה בדרייב. בחרי פינה אחרת'); }
+    if (!folder) { ready?.catch(() => {}); throw new Error('לפינה הזו אין תיקייה בדרייב. בוחרים פינה אחרת'); }
     try { await ready; back = await moveToFolder(item.drive_file_id, folder); }
     catch (e) { throw new Error('לא פורסם: ' + (e as Error).message); }    // לא מפרסמים סרטון שהקהל לא יוכל לראות
   }
@@ -107,7 +107,7 @@ export async function review(item: Item, decision: 'approved' | 'changes', note:
   let back: string[] = [];                                                 // איפה הקובץ הישן היה (להחזרה אם המסד נכשל)
   if (ready && item.drive_file_id) {                                       // פריט ישן: קודם הקובץ לתיקיית הקהילה
     const folder = await cornerFolder(item.corner_id);
-    if (!folder) { ready.catch(() => {}); throw new Error('לפינה הזו אין תיקייה בדרייב. בחרי פינה אחרת'); }
+    if (!folder) { ready.catch(() => {}); throw new Error('לפינה הזו אין תיקייה בדרייב. בוחרים פינה אחרת'); }
     try { await ready; back = await moveToFolder(item.drive_file_id, folder); }
     catch (e) { throw new Error('לא פורסם: ' + (e as Error).message); }    // לא מפרסמים סרטון שהקהל לא יוכל לראות
   }
@@ -146,7 +146,7 @@ export async function setRequestStatus(id: string, status: 'new' | 'handled' | '
 
 export async function scheduleItems(list: { id: string; at: string | null }[]) { // תזמון כמה פריטים יחד, בלי התראות (at בשעון ישראל; ריק = ביטול)
   const { data, error } = await supabase.rpc('schedule_items', { p_list: list });
-  if (error) throw new Error('התזמון לא נשמר. בדקי שיש אינטרנט ונסי שוב');
+  if (error) throw new Error('התזמון לא נשמר. בודקים שיש אינטרנט ומנסים שוב');
   return data as number;                                                   // כמה נשמרו בפועל
 }
 
@@ -158,13 +158,13 @@ export async function scheduled(): Promise<Item[]> {                       // מ
 
 export async function requestToClient(id: string, note: string) {          // בקשה → לקוח (מי שכבר רשום לפי הטלפון – לא נוגעים)
   const { data, error } = await supabase.rpc('request_to_client', { p_request: id, p_note: note });
-  if (error) throw new Error(error.code === 'P0002' ? error.message : 'לא נשמר. בדקי שיש אינטרנט ונסי שוב');
+  if (error) throw new Error(error.code === 'P0002' ? error.message : 'לא נשמר. בודקים שיש אינטרנט ומנסים שוב');
   return data as { num: number | string; name: string; existed: boolean };
 }
 
 export async function photoBlob(path: string): Promise<Blob> {             // התמונה עצמה מהבקשה (כדי לפרסם אותה)
   const { data, error } = await supabase.storage.from('request-photos').download(path);
-  if (error || !data) throw new Error('לא הצלחנו להביא את התמונה. נסי שוב בעוד רגע');
+  if (error || !data) throw new Error('לא הצלחנו להביא את התמונה. מנסים שוב בעוד רגע');
   return data;
 }
 

@@ -30,20 +30,20 @@ export default function Raffle() {
 
   return (
     <>
-      <TopBar title="🎁 הגרלה" />
-      <main className="page">
+      <TopBar title="הגרלה" />
+      <main className="page raffle-page">
         {!info ? <p className="note">{failed ? 'אין חיבור כרגע. נסו שוב בעוד רגע' : 'טוען…'}</p> : <>
           <h2 className="section-title">{info.title}</h2>
-          {info.prize && <p className="raffle-prize">🏆 {info.prize}</p>}
+          {info.prize && <p className="raffle-prize">{info.prize}</p>}
           {info.ends_at && <p className="note small">ההגרלה פתוחה עד {new Date(info.ends_at).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' })}</p>}
           {!info.open && <p className="note" role="status">ההגרלה עוד לא פתוחה{role ? ' (צוות: זו תצוגה מקדימה)' : ''}</p>}
           {code ? (                                               // ----- כבר רשומה -----
             <section className="missing" aria-label="הקישור שלך">
-              <p><b>✓ נרשמת להגרלה!</b><br />משתפים את הקישור האישי. על כל מי שנכנס דרכו ונרשם להגרלה בעצמו – עוד {info.per_friend} כרטיסים.</p>
+              <p><b>נרשמת להגרלה!</b><br />משתפים את הקישור האישי. על כל מי שנכנס דרכו ונרשם להגרלה בעצמו – עוד {info.per_friend} כרטיסים.</p>
               {mine && <div className="kpis two"><div><b>{mine.tickets}</b><span>כרטיסים שלך</span></div><div><b>{mine.friends}</b><span>נרשמו דרכך</span></div></div>}
               <p className="raffle-link" dir="ltr">{link}</p>
-              <a className="btn wide" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener">📲 לשתף בוואטסאפ</a>
-              <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={copy}>{copied ? 'הועתק ✓' : '📋 להעתיק את הקישור'}</button>
+              <a className="btn wide" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener">לשתף בוואטסאפ</a>
+              <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={copy}>{copied ? 'הועתק ✓' : 'להעתיק את הקישור'}</button>
             </section>
           ) : info.open ? (                                       // ----- הרשמה -----
             <form onSubmit={submit} noValidate>

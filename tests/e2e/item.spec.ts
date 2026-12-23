@@ -71,7 +71,7 @@ test.describe('מסך פריט', () => {
     });
     await page.route('https://drive.google.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '' })); // נגן מדומה
     await openApp(page, `/i/${item.id}`);                                      // מסך הפריט
-    await page.getByRole('button', { name: /לשתף לחברה/ }).click();            // שיתוף
+    await page.getByRole('button', { name: 'לשתף', exact: true }).click();            // שיתוף
     const shared = await page.evaluate(() => (window as unknown as { __shared?: ShareData }).__shared); // מה נשלח
     expect(shared).toEqual({ title: item.title, url: page.url() });            // כותרת + הקישור לפריט
     expect(page.url()).toMatch(new RegExp(`/nechami-app/#/i/${item.id}$`));    // קישור עמוק לפריט
@@ -85,7 +85,7 @@ test.describe('מסך פריט', () => {
     });
     await page.route('https://drive.google.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '' })); // נגן מדומה
     await openApp(page, `/i/${item.id}`);                                      // מסך הפריט
-    await page.getByRole('button', { name: /לשתף לחברה/ }).click();            // שיתוף
+    await page.getByRole('button', { name: 'לשתף', exact: true }).click();            // שיתוף
     const [url, target] = await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened); // מה נפתח
     const link = page.url();                                                   // הקישור לפריט
     expect(url).toBe(`https://wa.me/?text=${encodeURIComponent(`${item.title} ${link}`)}`); // הפורמט של וואטסאפ

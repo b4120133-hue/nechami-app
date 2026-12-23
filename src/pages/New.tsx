@@ -11,12 +11,12 @@ export default function New() {
   const unseen = (data ?? []).filter((it) => isNew(it)).length;  // כמה היא עוד לא ראתה
   return (
     <>
-      <TopBar title="✨ חדש" />
+      <TopBar title="חדש" />
       <main className="page" style={{ paddingTop: 14 }}>
         {previousVisit() !== null && unseen > 0 && <p className="since">{unseen === 1 ? 'אחד חדש' : `${unseen}${unseen >= 40 ? '+' : ''} חדשים`} מאז הביקור הקודם</p>}
         {data?.length ? <div className="grid">{data.map((it) => <ItemCard key={it.id} item={it} />)}</div>
           : loading ? <div className="grid">{Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}</div>
-          : <p className="note">{error ? 'אין חיבור כרגע. נסו שוב בעוד רגע' : 'אין חדש מהיממה האחרונה. כל התכנים מחכים בפינות 💛'}</p>}
+          : <p className="note">{error ? 'אין חיבור כרגע. נסו שוב בעוד רגע' : 'אין חדש מהיממה האחרונה. כל התכנים מחכים בפינות'}</p>}
       </main>
     </>
   );

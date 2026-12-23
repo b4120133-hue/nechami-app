@@ -48,8 +48,10 @@ export default function ItemPage() {
         {!item.coupon_code && safeUrl(item.url) && (
           <a className="btn wide" style={{ marginTop: 14 }} href={safeUrl(item.url)!} target="_blank" rel="noopener">לפתיחת הקישור</a> // קישור חיצוני
         )}
-        <LikeButton key={id} id={id} />                           {/* לב – גם בלי התחברות */}
-        <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={share}>💬 לשתף לחברה</button> {/* שיתוף */}
+        <div className="pair">                                    {/* שיתוף ולב, זה ליד זה */}
+          <button className="btn wide" onClick={share}>לשתף</button> {/* שיתוף */}
+          <LikeButton key={id} id={id} />                         {/* לב – גם בלי התחברות */}
+        </div>
         {role === 'admin' && !asPublic && <Suspense fallback={null}><ItemAdmin key={id} id={id} onChange={(p) => setEdited((e) => ({ id, patch: { ...(e?.id === id ? e.patch : {}), ...p } }))} /></Suspense>} {/* נחמי: לערוך / להוריד */}
       </main>
     </>

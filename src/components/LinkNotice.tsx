@@ -15,7 +15,7 @@ export function LinkNotice() {
   return (
     <p className={'note link-notice' + (msg.ok ? '' : ' err')} role={msg.ok ? 'status' : 'alert'} onClick={() => setMsg(null)}> {/* שגיאה מוכרזת מיד */}
       {msg.text}
-      <button type="button" aria-label="סגירת ההודעה" onClick={() => setMsg(null)}>✕</button> {/* סגירה גם במקלדת */}
+      <button type="button" aria-label="סגירת ההודעה" onClick={() => setMsg(null)}>סגירה</button> {/* סגירה גם במקלדת */}
     </p>
   );
 }

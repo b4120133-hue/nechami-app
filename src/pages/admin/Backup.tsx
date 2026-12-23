@@ -18,12 +18,12 @@ function Inner() {
   }
   return (
     <>
-      <TopBar title="💾 גיבוי לדרייב" />
+      <TopBar title="גיבוי לדרייב" />
       <main className="page">
         <p className="note">כל הסרטונים, התמונות והנתונים של האפליקציה נשמרים בתיקייה <b>"גיבוי – הקהילה של נחמי"</b> בדרייב של מי שמאשר בחלון של גוגל. בפעם הראשונה זה לוקח זמן. אחר כך מועתק רק מה שחדש.</p>
         <p className="note small">כדאי מחשב עם אינטרנט יציב. לא סוגרים את הדף עד הסוף. נעצר באמצע? לוחצים שוב, והגיבוי ממשיך מאיפה שעצר.</p>
         {err && <p className="err" role="alert">{err}</p>}
-        {!busy ? <button className="btn wide" onClick={go}>💾 לגבות עכשיו</button>
+        {!busy ? <button className="btn wide" onClick={go}>לגבות עכשיו</button>
           : <button className="btn ghost wide" onClick={() => { stopped.current = true; }}>לעצור</button>}
         {p && <section className="missing" role="status" aria-live="polite">
           <p><b>{p.stage}</b></p>

@@ -68,17 +68,17 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
 
   return (
     <>
-      {!fixed && <TopBar title="💌 מחמאה חדשה" />}
+      {!fixed && <TopBar title="מחמאה חדשה" />}
       <main className={fixed ? undefined : 'page'}>
         <p className="note">מעלים צילום מסך של הודעה שקיבלת. ה-AI חותך אותה (בלי השם והטלפון שלמעלה) ושם אותה במסגרת יפה. בודקים בתצוגה, ואז מפרסמים.</p>
-        <label className="btn wide">{shots.length ? `📱 ${shots.length} צילומים ✓ (להחליף)` : '📱 לבחור צילומי מסך'}
+        <label className="btn wide">{shots.length ? `${shots.length} צילומים ✓ (להחליף)` : 'לבחור צילומי מסך'}
           <input className="sr-only" type="file" accept="image/*" multiple onChange={(e) => { setShots([...(e.target.files ?? [])].slice(0, 6)); setNotes([]); setCrops([]); }} /></label>
         <fieldset className="field" style={{ border: 0, padding: 0, marginTop: 12 }}>
           <legend>איך להציג?</legend>
           <label><input type="radio" checked={mode === 'shot'} onChange={() => setMode('shot')} /> ההודעה כמו בוואטסאפ, במסגרת יפה (ה-AI חותך את השם והטלפון שלמעלה)</label>
           <label><input type="radio" checked={mode === 'text'} onChange={() => setMode('text')} /> רק המילים, בבועה מעוצבת</label>
         </fieldset>
-        <button className="btn wide" disabled={!!busy || !shots.length} onClick={read}>{mode === 'shot' ? '✨ לחתוך לבד את ההודעה' : '✨ להוציא את ההודעות'}</button>
+        <button className="btn wide" disabled={!!busy || !shots.length} onClick={read}>{mode === 'shot' ? 'לחתוך לבד את ההודעה' : 'להוציא את ההודעות'}</button>
         {mode === 'shot' && crops.some(Boolean) && <label className="note small"><input type="checkbox" checked={noCut} onChange={(e) => setNoCut(e.target.checked)} /> בלי חיתוך (כל הצילום)</label>}
         {busy && <p className="note" role="status">{busy}</p>}
         {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</p>}
@@ -87,7 +87,7 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
           <div key={i} className="note-edit">
             <label className="field">הודעה {i + 1}<textarea value={n.text} onChange={(e) => edit(i, { text: e.target.value })} /></label>
             <label className="field">חתימה (לא חובה, בלי שם מלא)<input value={n.sign ?? ''} onChange={(e) => edit(i, { sign: e.target.value })} placeholder="למשל: אמא לשישה מירושלים" maxLength={40} /></label>
-            <button className="btn ghost" onClick={() => setNotes((ns) => ns.filter((_, j) => j !== i))}>🗑️ להוריד את ההודעה הזו</button>
+            <button className="btn ghost" onClick={() => setNotes((ns) => ns.filter((_, j) => j !== i))}>להוריד את ההודעה הזו</button>
           </div>
         ))}
 
@@ -97,13 +97,13 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
           {!fixed && <label className="field">לאיזו פינה?
             <select value={corner} onChange={(e) => setCorner(e.target.value)}>
               <option value="">בוחרים פינה…</option>
-              {(corners.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.icon ?? ''} {c.title}</option>)}
+              {(corners.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}
             </select></label>}
           <div className="two">
-            <button className="btn" disabled={!!busy} onClick={() => save(true)}>{role === 'admin' ? '⬆️ לפרסם בקהילה' : '📨 לשלוח לנחמי'}</button>
-            {role === 'admin' && <button className="btn ghost" disabled={!!busy} onClick={() => save(false)}>📚 לשמור בספרייה</button>}
+            <button className="btn" disabled={!!busy} onClick={() => save(true)}>{role === 'admin' ? 'לפרסם בקהילה' : 'לשלוח לנחמי'}</button>
+            {role === 'admin' && <button className="btn ghost" disabled={!!busy} onClick={() => save(false)}>לשמור בספרייה</button>}
           </div>
-          <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => cards.forEach((c, i) => download(c, `מחמאות-${i + 1}.jpg`))}>⬇️ להוריד לטלפון (לסטטוס)</button>
+          <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => cards.forEach((c, i) => download(c, `מחמאות-${i + 1}.jpg`))}>להוריד לטלפון (לסטטוס)</button>
         </>}
       </main>
     </>

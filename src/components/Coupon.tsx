@@ -24,18 +24,22 @@ export function Coupon({ item, card = false }: { item: Item; card?: boolean }) {
   const logo = full ? null : thumbUrl(item), wa = isWhatsapp(item.url);           // לוגו; וואטסאפ או אתר
   return (
     <article className="coupon">
+      <div className="coupon-main">                                  {/* החלק העליון: העסק, ההנחה והתנאים */}
       {full && <MediaView item={item} small />}                       {/* הכרטיס המלא (במסך הקופון עצמו הוא כבר מוצג למעלה) */}
       {logo && <img src={logo} alt={`הלוגו של ${store}`} className="coupon-logo" loading="lazy" />} {/* הלוגו של העסק */}
       {card ? <Link to={`/i/${item.id}`} className="coupon-title">{store}</Link> : <b className="coupon-title">{store}</b>}
-      {item.coupon_deal && <p className="coupon-deal">{item.coupon_deal}</p>}
+      {item.coupon_deal && <p className={'coupon-deal' + (/%/.test(item.coupon_deal) && item.coupon_deal.length < 16 ? ' big' : '')}>{item.coupon_deal}</p>}
+      {card && item.body && <p className="small">{item.body}</p>}        {/* תנאים (במסך הקופון הם מוצגים ממילא) */}
+      {item.expires_at && <small>בתוקף עד {new Date(item.expires_at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' })}</small>}
+      <div className="coupon-links">
+      {shop && <a className="coupon-link" href={shop} target="_blank" rel="noopener" aria-label={wa ? `לוואטסאפ של ${store}` : `לחנות: ${store}`}
+        onClick={() => { navigator.clipboard?.writeText(item.coupon_code!).catch(() => {}); }}>{wa ? 'לוואטסאפ של העסק' : 'לחנות (הקוד מועתק)'}</a>} {/* בדרך לחנות הקוד כבר מועתק – רק להדביק בקופה */}
+      <button type="button" className="coupon-link" onClick={share} aria-label={`לשתף את הקופון: ${store}`}>לשתף את הקופון</button> {/* קישור שמגיע ישר לקופון */}
+      </div>
+      </div>
       <button type="button" className="coupon-code" onClick={copy} aria-label={`להעתיק את הקוד ${item.coupon_code}`}><bdi>{item.coupon_code}</bdi><span>{state === 'ok' ? 'הועתק ✓' : 'להעתיק'}</span></button>
       <p className="sr-only" role="status">{state === 'ok' ? 'הקוד הועתק' : ''}</p>
       {state === 'no' && <p className="small" role="alert">לא הצלחנו להעתיק. לחיצה ארוכה על הקוד, ואז "העתקה"</p>}
-      {shop && <a className="btn ghost wide" href={shop} target="_blank" rel="noopener" aria-label={wa ? `לוואטסאפ של ${store}` : `לחנות: ${store}`}
-        onClick={() => { navigator.clipboard?.writeText(item.coupon_code!).catch(() => {}); }}>{wa ? '💬 לוואטסאפ של העסק ←' : 'לחנות ← (הקוד מועתק)'}</a>} {/* בדרך לחנות הקוד כבר מועתק – רק להדביק בקופה */}
-      <button type="button" className="btn ghost wide" onClick={share} aria-label={`לשתף את הקופון: ${store}`}>📤 לשתף את הקופון</button> {/* קישור שמגיע ישר לקופון */}
-      {card && item.body && <p className="small">{item.body}</p>}        {/* תנאים (במסך הקופון הם מוצגים ממילא) */}
-      {item.expires_at && <small>בתוקף עד {new Date(item.expires_at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' })}</small>}
     </article>
   );
 }

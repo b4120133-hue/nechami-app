@@ -35,3 +35,6 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+
+# סביבת הניסיון (npm run demo) – לא נכנסת ל-git
+dist-demo/

@@ -35,7 +35,7 @@ test.describe('פריטים שפג תוקפם ופרטיות', () => {
       const expectedHere = published.filter((p) => [c.id, ...corners.filter((x) => x.parent_id === c.id).map((x) => x.id)].includes(p.corner_id)).length; // כמה צפויים כאן
       const cards = page.locator('.grid a.card, a.coupon-title');                              // הכרטיסים
       if (expectedHere === 0) {                                                // פינה ריקה:
-        await expect(/הגרל/.test(c.title) ? page.getByRole('region', { name: 'ההגרלה' }) : page.getByText('עוד אין כאן תכנים. בקרוב 💛')).toBeVisible(); // הודעת "ריק" (בהגרלות: הכניסה להגרלה)
+        await expect(/הגרל/.test(c.title) ? page.getByRole('region', { name: 'ההגרלה' }) : page.getByText('עוד אין כאן תכנים. בקרוב')).toBeVisible(); // הודעת "ריק" (בהגרלות: הכניסה להגרלה)
         continue;                                                              // לפינה הבאה
       }
       const more = page.getByRole('button', { name: 'להציג עוד' });            // טעינת עוד (אם יש יותר מ-24)

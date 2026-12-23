@@ -31,11 +31,11 @@ export default function RafflePopup() {
   return (
     <div className="sheet-bg" onClick={close}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="pop-title" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-head"><b id="pop-title">🎁 {info.title}</b><button className="icon-btn" onClick={close} aria-label="סגירה">✕</button></div>
-        {info.prize && <p className="raffle-prize">🏆 {info.prize}</p>}
+        <div className="sheet-head"><b id="pop-title">{info.title}</b><button className="icon-btn" onClick={close} aria-label="סגירה">סגירה</button></div>
+        {info.prize && <p className="raffle-prize">{info.prize}</p>}
         <p>נרשמים בשנייה (שם וטלפון) ומקבלים {info.per_signup === 1 ? 'כרטיס' : `${info.per_signup} כרטיסים`}.</p>
         <p>אחר כך מקבלים קישור אישי לשתף עם חברים: <b>על כל מי שנרשם להגרלה דרכו – עוד {info.per_friend} כרטיסים!</b></p>
-        <button className="btn wide" onClick={join}>להשתתף בהגרלה ←</button>
+        <button className="btn wide" onClick={join}>להשתתף בהגרלה</button>
         <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={close}>לא עכשיו</button>
       </div>
     </div>

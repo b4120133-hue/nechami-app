@@ -8,12 +8,13 @@ export function RaffleEntry({ admin }: { admin: boolean }) {
   useEffect(() => { raffleInfo().then(setInfo, () => {}); }, []);
   const open = !!info?.open;
   return (
-    <section className="coupon" aria-label="ההגרלה">
-      <b className="coupon-title">🎁 {info?.title || 'הגרלה בקהילה של נחמי'}</b>
-      {open && info?.prize && <p className="coupon-deal">{info.prize}</p>}
-      <p className="small">{open ? 'נרשמים, מקבלים קישור אישי, וכל חבר שנרשם דרכו מוסיף כרטיסים' : 'ההגרלה הבאה תיפתח כאן. שווה לחזור 💛'}</p>
-      {open && <Link className="btn wide" to="/raffle">להשתתף בהגרלה ←</Link>}
-      {admin && <Link className="btn ghost wide" to="/admin/raffle">🎁 ניהול ההגרלה (פתיחה, פרס, הגרלה)</Link>}
+    <section className="raffle-entry" aria-label="ההגרלה">
+      <img src={`${import.meta.env.BASE_URL}brand-logo.png`} alt="" width={210} height={210} />   {/* הלוגו המקורי, גדול */}
+      <b className="raffle-title">{info?.title || 'הגרלה בקהילה של נחמי'}</b>
+      {open && info?.prize && <p className="raffle-prize">{info.prize}</p>}
+      <p>{open ? 'נרשמים, מקבלים קישור אישי, וכל חבר שנרשם דרכו מוסיף כרטיסים' : 'ההגרלה הבאה תיפתח כאן. שווה לחזור'}</p>
+      {open && <Link className="btn wide" to="/raffle">להשתתף בהגרלה</Link>}
+      {admin && <Link className="btn ghost wide" to="/admin/raffle">ניהול ההגרלה (פתיחה, פרס, הגרלה)</Link>}
     </section>
   );
 }

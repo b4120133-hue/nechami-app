@@ -29,7 +29,7 @@ export function MediaView({ item, small = false }: { item: Item; small?: boolean
     if ((item.kind === 'video' || item.kind === 'file') && player)
       return <iframe className={'viewer' + (small ? ' small' : '')} src={player} title={shownTitle(item.title)} allow="autoplay; fullscreen" allowFullScreen loading="lazy" />;
     const img = thumbUrl(item);
-    if (item.kind === 'image' && img) return <img src={img.replace('w480', 'w1600')} alt={shownTitle(item.title)} style={{ borderRadius: 18 }} />; // תמונה בגודל מלא
+    if (item.kind === 'image' && img) return <img src={img.replace('w480', 'w1600')} alt={shownTitle(item.title)} className="full" />; // תמונה בגודל מלא
     return null;
   }
 
@@ -40,6 +40,6 @@ export function MediaView({ item, small = false }: { item: Item; small?: boolean
   if (item.kind === 'video')                                               // סרטון: הנגן של הטלפון עצמו
     return <video className={'viewer' + (small ? ' small' : '')} src={url} poster={poster} controls playsInline preload="metadata" aria-label={shownTitle(item.title)}
       {...(locked ? { controlsList: 'nodownload', disablePictureInPicture: true } : {})} {...noSave} />; // אסור להוריד → בלי "הורדה" בתפריט הנגן
-  if (item.kind === 'image') return <img src={url} alt={shownTitle(item.title)} {...noSave} style={{ borderRadius: 18, ...(noSave.style ?? {}) }} />; // תמונה בגודל מלא
-  return <a className="btn wide" href={url} target="_blank" rel="noopener">📄 לפתיחת הקובץ</a>; // PDF – נפתח בחלון של הטלפון
+  if (item.kind === 'image') return <img src={url} alt={shownTitle(item.title)} className="full" {...noSave} />; // תמונה בגודל מלא
+  return <a className="btn wide" href={url} target="_blank" rel="noopener">לפתיחת הקובץ</a>; // PDF – נפתח בחלון של הטלפון
 }

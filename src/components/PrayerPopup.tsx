@@ -29,12 +29,10 @@ export default function PrayerPopup() {
   return (
     <div className="sheet-bg" onClick={close} data-pop>
       <div className="sheet prayer-pop" role="dialog" aria-modal="true" aria-labelledby="prayer-title" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-head"><span /><button className="icon-btn" onClick={close} aria-label="סגירה">✕</button></div>
-        <p className="prayer-ico" aria-hidden>🙏</p>
-        <h2 id="prayer-title" className="prayer-h">שמות לתפילה</h2>
-        <p className="prayer-sub">נחמי יוצאת למסעות בקברי צדיקים ובמקומות קדושים,<br />ומתפללת על השמות של חברות הקהילה.</p>
+        <div className="sheet-head"><h2 id="prayer-title" className="prayer-h">שמות לתפילה</h2><button className="icon-btn" onClick={close} aria-label="סגירה">סגירה</button></div>
+        <p className="prayer-sub">נחמי יוצאת למסעות בקברי צדיקים ובמקומות קדושים,<br />ומתפללת על השמות של הקהילה.</p>
         <p className="prayer-sub"><b>רפואה · זיווג · זרע של קיימא · פרנסה · ישועה</b></p>
-        <Link className="btn wide" to={PRAYER_LINK} onClick={close}>להשאיר שמות לתפילה ←</Link>
+        <Link className="btn wide" to={PRAYER_LINK} onClick={close}>להשאיר שמות לתפילה</Link>
         <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={close}>לא עכשיו</button>
       </div>
     </div>

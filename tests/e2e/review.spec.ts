@@ -51,7 +51,7 @@ test.describe('אישור / החזרה לתיקון = פעולה אחת', () => 
 
   test('אישור לקהילה: פעולה אחת עם היעדים', async ({ page }) => {
     const writes = await setup(page, (r) => ok(r, 'published'));              // המסד: הצליח
-    await page.getByRole('button', { name: '✓ מאשרת' }).click();               // מאשרת
+    await page.getByRole('button', { name: 'לאשר', exact: true }).click();               // מאשרת
     await expect(page.getByRole('dialog')).toBeHidden();                       // נסגר
     expect(writes[0].path).toBe('rpc/review_item');                            // פעולה אחת במסד
     expect(writes[0].body).toMatchObject({ p_decision: 'approved', p_publish_to: ['community'] }); // לקהילה
@@ -71,7 +71,7 @@ test.describe('אישור / החזרה לתיקון = פעולה אחת', () => 
 
   test('לשמור רק אצלי: אישור בלי "הקהילה", ובלי התראה לטלפונים', async ({ page }) => {
     const writes = await setup(page, (r) => ok(r, 'draft'));                  // המסד: נשמר בספרייה
-    await page.getByRole('button', { name: '🔒 לשמור רק אצלי' }).click();      // שומרת אצלה
+    await page.getByRole('button', { name: 'לשמור רק אצלי' }).click();      // שומרת אצלה
     await expect(page.getByRole('dialog')).toBeHidden();                       // נסגר
     expect(writes[0].body).toMatchObject({ p_decision: 'approved', p_publish_to: [] }); // לא לקהל
     await page.waitForTimeout(500);
@@ -80,7 +80,7 @@ test.describe('אישור / החזרה לתיקון = פעולה אחת', () => 
 
   test('לזבל: הפריט עובר ל"הוסר" (אפשר להחזיר), בלי פרסום', async ({ page }) => {
     const writes = await setup(page, (r) => ok(r, 'x'));                      // לא אמור להיקרא
-    await page.getByRole('button', { name: '🗑️ לזבל' }).click();              // לזבל
+    await page.getByRole('button', { name: 'לזבל' }).click();              // לזבל
     await expect(page.getByRole('dialog')).toBeHidden();                       // נסגר
     expect(writes.map((w) => w.path)).toEqual(['items']);                      // רק עדכון הפריט
     expect(writes[0].body).toMatchObject({ status: 'archived' });              // הוסר (לא נמחק)
@@ -88,7 +88,7 @@ test.describe('אישור / החזרה לתיקון = פעולה אחת', () => 
 
   test('כבר טופל (מישהו אישר במקביל): ההודעה מהמסד מוצגת', async ({ page }) => {
     const writes = await setup(page, (r) => ok(r, { code: 'P0002', message: 'הפריט הזה כבר טופל או לא נמצא. מרעננים את המסך' }, 400)); // המסד: כבר טופל
-    await page.getByRole('button', { name: '✓ מאשרת' }).click();
+    await page.getByRole('button', { name: 'לאשר', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('כבר טופל');           // ההודעה מהמסד
     await page.waitForTimeout(500);
     expect(writes.map((w) => w.path), 'לא פורסם → אין התראה').toEqual(['rpc/review_item']);

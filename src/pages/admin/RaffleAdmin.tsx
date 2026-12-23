@@ -1,4 +1,4 @@
-// ניהול ההגרלה (רק מנהלת): פתיחה וסגירה, פרס וכללים, כמה כרטיסים על מה, רשימת המשתתפות, וההגרלה עצמה.
+// ניהול ההגרלה (רק מנהלת): פתיחה וסגירה, פרס וכללים, כמה כרטיסים על מה, רשימת המשתתפים, וההגרלה עצמה.
 import { useEffect, useState } from 'react';                     // כלים של React
 import { Link } from 'react-router-dom';
 import { TopBar } from '../../components/TopBar';
@@ -42,7 +42,7 @@ function Inner() {
   }
   async function copyList() {                                      // הרשימה לאקסל (טאבים)
     if (!d) return;
-    const rows = ['שם\tטלפון\tנכנסו דרכה\tכרטיסים\tנרשמה', ...d.entries.map((e) => `${e.name}\t${e.phone}\t${e.friends}\t${e.tickets}\t${when(e.created_at)}`)];
+    const rows = ['שם\tטלפון\tנכנסו דרך הקישור\tכרטיסים\tמועד ההרשמה', ...d.entries.map((e) => `${e.name}\t${e.phone}\t${e.friends}\t${e.tickets}\t${when(e.created_at)}`)];
     try { await navigator.clipboard.writeText(rows.join('\n')); setErr(null); } catch { setErr('ההעתקה נחסמה בדפדפן'); }
   }
   const set = (p: Partial<S>) => { setS((o) => (o ? { ...o, ...p } : o)); setSaved(false); };
@@ -51,16 +51,16 @@ function Inner() {
 
   return (
     <>
-      <TopBar title="🎁 הגרלה" />
+      <TopBar title="הגרלה" />
       <main className="page">
         {err && <p className="err" role="alert">{err}</p>}
         {!d || !s ? <p className="note">{err ? '' : 'טוען…'}</p> : <>
           <div className="kpis">
-            <div><b>{d.entries.length}</b><span>משתתפות</span></div>
+            <div><b>{d.entries.length}</b><span>משתתפים</span></div>
             <div><b>{d.entries.reduce((a, e) => a + e.friends, 0)}</b><span>נכנסו מקישורים</span></div>
             <div><b>{total}</b><span>כרטיסים</span></div>
           </div>
-          <p className="note small" role="status">{d.live ? '🟢 ההגרלה פתוחה להרשמה' : '⚪ ההגרלה סגורה. הקהל לא יכול להירשם, וכניסות מקישורים לא נספרות'}</p>
+          <p className="note small" role="status">{d.live ? 'ההגרלה פתוחה להרשמה' : 'ההגרלה סגורה. הקהל לא יכול להירשם, וכניסות מקישורים לא נספרות'}</p>
           <p className="note small">הקישור למסך ההגרלה: <span dir="ltr">{pub}</span> · <Link to="/raffle">לראות כמו הקהל</Link></p>
 
           <h2 className="section-title">הגדרות</h2>
@@ -72,19 +72,19 @@ function Inner() {
             <label className="field">כרטיסים על הרשמה<input type="number" min={0} max={1000} value={s.per_signup} onChange={(e) => set({ per_signup: Number(e.target.value) })} /></label>
             <label className="field">על כל מי שנרשם דרך הקישור (עם טלפון)<input type="number" min={0} max={1000} value={s.per_friend} onChange={(e) => set({ per_friend: Number(e.target.value) })} /></label>
           </div>
-          <label className="field">תקנון<textarea value={s.rules} onChange={(e) => set({ rules: e.target.value })} placeholder="מי רשאית להשתתף, מתי ההגרלה, איך מודיעים לזוכה…" /></label>
+          <label className="field">תקנון<textarea value={s.rules} onChange={(e) => set({ rules: e.target.value })} placeholder="מי יכול להשתתף, מתי ההגרלה, איך מודיעים לזוכה…" /></label>
           <button className="btn wide" disabled={busy} onClick={save}>{busy ? 'רגע…' : saved ? 'נשמר ✓' : 'לשמור'}</button>
 
           <h2 className="section-title">להגריל</h2>
-          {win && <p className="missing" role="status">🏆 <b>{win.name}</b> · <span dir="ltr">{win.phone}</span><br />{win.tickets} כרטיסים מתוך {win.total}, {win.entrants} משתתפות</p>}
-          {!ask ? <button className="btn wide" disabled={busy || !total} onClick={() => setAsk(true)}>🎲 להגריל זוכה</button> : (
+          {win && <p className="missing" role="status"><b>{win.name}</b> · <span dir="ltr">{win.phone}</span><br />{win.tickets} כרטיסים מתוך {win.total}, {win.entrants} משתתפים</p>}
+          {!ask ? <button className="btn wide" disabled={busy || !total} onClick={() => setAsk(true)}>להגריל זוכה</button> : (
             <div className="missing"><p>להגריל עכשיו? ההגרלה נשמרת לתיעוד ואי אפשר לבטל אותה.</p>
               <div className="two"><button className="btn" disabled={busy} onClick={draw}>{busy ? 'רגע…' : 'כן, להגריל'}</button><button className="btn ghost" onClick={() => setAsk(false)}>לא עכשיו</button></div></div>)}
           {!!d.draws.length && <ul className="plain">{d.draws.map((x) => <li key={x.id}>{when(x.drawn_at)} · {x.name} · <span dir="ltr">{x.phone}</span> · {x.tickets}/{x.total}</li>)}</ul>}
 
-          <h2 className="section-title">משתתפות ({d.entries.length})</h2>
-          {!!d.entries.length && <button className="btn ghost wide" onClick={copyList}>📋 להעתיק את הרשימה (לאקסל)</button>}
-          <ul className="plain">{d.entries.map((e) => <li key={e.id}><b>{e.name}</b> · <span dir="ltr">{e.phone}</span> · {e.friends} נכנסו דרכה · <b>{e.tickets}</b> כרטיסים</li>)}</ul>
+          <h2 className="section-title">משתתפים ({d.entries.length})</h2>
+          {!!d.entries.length && <button className="btn ghost wide" onClick={copyList}>להעתיק את הרשימה (לאקסל)</button>}
+          <ul className="plain">{d.entries.map((e) => <li key={e.id}><b>{e.name}</b> · <span dir="ltr">{e.phone}</span> · {e.friends} נכנסו דרך הקישור · <b>{e.tickets}</b> כרטיסים</li>)}</ul>
         </>}
       </main>
     </>

@@ -59,7 +59,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
   return (
     <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="edit-title" ref={box} tabIndex={-1}> {/* חלון עריכה נגיש */}
-        <div className="sheet-head"><b id="edit-title">עריכה: {item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
+        <div className="sheet-head"><b id="edit-title">עריכה: {item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">סגירה</button></div>
         {!(isCoupon && code.trim()) && <label className="field">שם<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>}
         <label className="field">פינה<select value={corner} onChange={(e) => setCorner(e.target.value)}>
           <option value="">בלי פינה</option>
@@ -74,7 +74,7 @@ export default function EditItem({ item, admin, note, onClose, onSaved }: { item
         {admin && <label className="field">{isCoupon ? 'בתוקף עד' : 'עד מתי להציג (לפרסום בתשלום)'}<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>}
         {err && <p className="err" role="alert">{err}</p>}              {/* שגיאה מוכרזת */}
         <button className="btn wide" disabled={busy} onClick={() => save()}>{busy ? "רגע…" : "שמירה"}</button>
-        {!admin && <button className="btn wide" style={{ marginTop: 10 }} disabled={busy} onClick={() => save('pending_review')}>✓ תיקנתי – לשלוח שוב לאישור</button>}
+        {!admin && <button className="btn wide" style={{ marginTop: 10 }} disabled={busy} onClick={() => save('pending_review')}>תיקנתי – לשלוח שוב לאישור</button>}
         {!admin && <p className="note small">כדי להחליף את הסרטון עצמו – מעלים קובץ חדש ב"להעלות" (בשם קצת אחר), ואת זה אפשר להשאיר.</p>}
       </div>
     </div>

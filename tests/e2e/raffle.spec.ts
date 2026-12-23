@@ -49,7 +49,7 @@ test('פינת "הגרלות": כניסה להגרלה כשהיא פתוחה, ו
   await page.route('**/rest/v1/items**', (r) => r.fulfill({ json: [], headers: CORS }));
   await fake(page, INFO);
   await page.goto('#/c/' + CORNER.id);
-  await page.getByRole('link', { name: 'להשתתף בהגרלה ←' }).click();
+  await page.getByRole('link', { name: 'להשתתף בהגרלה' }).click();
   await expect(page.getByRole('button', { name: 'להירשם להגרלה' })).toBeVisible();
 });
 
@@ -58,7 +58,7 @@ test('חלון הגרלה בכניסה הראשונה: מופיע פעם אחת,
   await page.goto('#/');
   const pop = page.getByRole('dialog', { name: /הגרלה של הקהילה/ }); // החלון
   await expect(pop).toContainText('עוד 10 כרטיסים');               // ההסבר על השיתוף
-  await pop.getByRole('button', { name: 'להשתתף בהגרלה ←' }).click();
+  await pop.getByRole('button', { name: 'להשתתף בהגרלה' }).click();
   await expect(page.getByRole('button', { name: 'להירשם להגרלה' })).toBeVisible(); // הגיעה להרשמה
   await page.goto('#/'); await page.waitForTimeout(3000);         // חוזרת לבית
   await expect(page.getByRole('dialog', { name: /הגרלה/ })).toHaveCount(0); // לא קופץ שוב

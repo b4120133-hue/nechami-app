@@ -23,11 +23,11 @@ export function VideoOfDay() {
   if (!v) return null;                                                    // אין – לא תופס מקום
   return (
     <section>
-      <h2 className="section-title">🎬 סרטון היום</h2>
+      <h2 className="section-title">סרטון היום</h2>
       <Link to={`/i/${v.id}`} className="hero" aria-label={`סרטון היום: ${v.title}`}> {/* לחיצה → הסרטון */}
         <div className="hero-thumb">
           <img src={thumbUrl(v)!} alt="" decoding="async" crossOrigin="anonymous" referrerPolicy="no-referrer" /> {/* כמו בכרטיס רגיל */}
-          <span className="play" aria-hidden>▶</span>                    {/* סימן נגן */}
+          <span className="play" aria-hidden />                    {/* סימן נגן */}
         </div>
         <div className="hero-title">{v.title}</div>                       {/* שם הסרטון */}
       </Link>

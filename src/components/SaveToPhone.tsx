@@ -35,9 +35,9 @@ export function SaveToPhone({ item }: { item: Item }) {
   }
   return (
     <div>
-      {file ? <button className="btn ghost wide" onClick={save}>📥 לשמור עכשיו</button>
+      {file ? <button className="btn ghost wide" onClick={save}>לשמור עכשיו</button>
         : <button className="btn ghost wide" disabled={pct !== null} onClick={prepare}>
-            {pct !== null ? `מוריד… ${Math.round(pct * 100)}%` : '⬇️ לשמור בטלפון'}</button>}
+            {pct !== null ? `מוריד… ${Math.round(pct * 100)}%` : 'לשמור בטלפון'}</button>}
       {saved && <p className="pill ok" role="status">נשמר ✓ הסרטון בגלריה או בהורדות</p>}
       {err && <p className="err" role="alert">{err}</p>}                   {/* שגיאה מוכרזת */}
     </div>

@@ -117,15 +117,15 @@ export const FORMS: Record<RequestKind, FormDef> = {
   },
   volunteer: {
     kind: 'volunteer', title: 'התנדבות למטבח החסד',
-    rules: ['דרושות מתנדבות! כל שעה שלך במטבח היא שבת שלמה למשפחה שצריכה את זה'],
+    rules: ['דרושים מתנדבים! כל שעה שלכם במטבח היא שבת שלמה למשפחה שצריכה את זה'],
     fields: [
       { type: 'multi', key: 'days', label: 'באיזה ימים אפשר?', options: ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי'] },
       { type: 'multi', key: 'hours', label: 'באיזה שעות?', options: ['בוקר', 'צהריים', 'ערב'] },
       { type: 'text', key: 'hours_exact', label: 'או שעות מדויקות', placeholder: 'למשל 9:00–12:00' },
-      { type: 'multi', key: 'skills', label: 'מה את יודעת לעשות?', options: ['בישול', 'אפייה', 'אריזה', 'ניקיון', 'חלוקה / נהיגה'] },
-      { type: 'textarea', key: 'wish', label: 'מה היית רוצה לעשות?', hint: 'כל רעיון ורצון יתקבלו בשמחה' },
+      { type: 'multi', key: 'skills', label: 'במה אפשר לעזור?', options: ['בישול', 'אפייה', 'אריזה', 'ניקיון', 'חלוקה / נהיגה'] },
+      { type: 'textarea', key: 'wish', label: 'מה תרצו לעשות?', hint: 'כל רעיון ורצון יתקבלו בשמחה' },
     ],
-    done: 'תודה רבה! נחזור אלייך בהקדם 💛',
+    done: 'תודה רבה! נחזור אליכם בהקדם',
   },
   prayer_names: {                                                           // שמות לתפילה: כתיבה חופשית, בלי שם וטלפון
     kind: 'prayer_names', title: 'שמות לתפילה', appOnly: true, anon: true,
@@ -133,7 +133,7 @@ export const FORMS: Record<RequestKind, FormDef> = {
     fields: [
       { type: 'textarea', key: 'names', label: 'השמות והבקשה', required: true, placeholder: 'כתבו כאן מה שתרצו…' },
     ],
-    done: 'השמות התקבלו 🙏 נחמי תזכיר אותם בתפילה',
+    done: 'השמות התקבלו. נחמי תזכיר אותם בתפילה',
   },
 };
 

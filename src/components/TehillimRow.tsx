@@ -41,12 +41,12 @@ export function TehillimRow({ ok }: { ok: React.ReactNode }) {
   return (
     <div>
       <button className="row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="r-text"><b>📖 תהילים · {label}</b><small>{sent ? ok : chs.length ? 'לוחצים לשיתוף לסטטוס' : ''}</small></span>
+        <span className="r-text"><b>תהילים · {label}</b><small>{sent ? ok : chs.length ? 'לוחצים לשיתוף לסטטוס' : ''}</small></span>
       </button>
       {open && !!chs.length && <div className="share-status">
         {err ? <p className="err" role="alert">{err}</p> : !files ? <p className="small">מכין את הדפים…</p> : <>
           <div className="teh-pages">{urls.map((u, i) => <img key={u} src={u} alt={`עמוד ${i + 1} מתוך ${urls.length}`} />)}</div>
-          <button className="btn wide" onClick={share}>📲 לשתף לסטטוס{files.length > 1 ? ` (${files.length} דפים)` : ''}</button>
+          <button className="btn wide" onClick={share}>לשתף לסטטוס{files.length > 1 ? ` (${files.length} דפים)` : ''}</button>
         </>}
         <a className="small" href={`${STUDIO_URL}#daily`}>שינוי עיצוב או פרק – בסטודיו</a>
       </div>}

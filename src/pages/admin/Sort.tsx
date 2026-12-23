@@ -43,12 +43,12 @@ function Inner() {
 
   return (
     <>
-      <TopBar title="📥 למיון" />
+      <TopBar title="למיון" />
       <main className="page">
         {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
         {err && <p className="err" role="alert">{err}</p>}
         {item === undefined ? <p className="note">טוען…</p>
-          : item === null ? <p className="note">אין סרטונים שמחכים למיון 💛{skip.length ? ' (חוץ ממה שדילגת עליו עכשיו)' : ''}</p>
+          : item === null ? <p className="note">אין סרטונים שמחכים למיון{skip.length ? ' (חוץ ממה שדילגת עליו עכשיו)' : ''}</p>
           : <>
             <p className="note small">נשארו {left} סרטונים למיון</p>
             <MediaView item={item} />
@@ -56,18 +56,18 @@ function Inner() {
             <label className="field">לאיזו פינה?
               <select value={corner} onChange={(e) => setCorner(e.target.value)}>
                 <option value="">בוחרים פינה…</option>
-                {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.icon ?? ''} {c.title}</option>)}
+                {options.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}
               </select></label>
             <div className="two">
-              <button className="btn" disabled={busy || !corner} onClick={() => act(() => sortTo(item, corner, title, true), `עלה לקהילה ✓ בפינה ${name}`)}>⬆️ לפרסם עכשיו</button>
-              <button className="btn ghost" disabled={busy || !corner} onClick={() => act(() => sortTo(item, corner, title, false), `נשמר ✓ בספרייה, בפינה ${name}`)}>📚 לשמור בפינה</button>
+              <button className="btn" disabled={busy || !corner} onClick={() => act(() => sortTo(item, corner, title, true), `עלה לקהילה ✓ בפינה ${name}`)}>לפרסם עכשיו</button>
+              <button className="btn ghost" disabled={busy || !corner} onClick={() => act(() => sortTo(item, corner, title, false), `נשמר ✓ בספרייה, בפינה ${name}`)}>לשמור בפינה</button>
             </div>
             <div className="two" style={{ marginTop: 10 }}>
-              <button className="btn ghost" disabled={busy} onClick={() => act(() => toTrash(item), 'הועבר לזבל ✓ (אפשר להחזיר מהספרייה, בלשונית "הוסר")')}>🗑️ לזבל</button>
-              <button className="btn ghost" disabled={busy} onClick={() => { const s = [...skip, item.id]; setSkip(s); setMsg(null); load(s); }}>⏭️ לדלג בינתיים</button>
+              <button className="btn ghost" disabled={busy} onClick={() => act(() => toTrash(item), 'הועבר לזבל ✓ (אפשר להחזיר מהספרייה, בלשונית "הוסר")')}>לזבל</button>
+              <button className="btn ghost" disabled={busy} onClick={() => { const s = [...skip, item.id]; setSkip(s); setMsg(null); load(s); }}>לדלג בינתיים</button>
             </div>
           </>}
-        <p className="note small" style={{ marginTop: 18 }}><Link to="/admin/sort-upload">📤 להעלות עוד סרטונים למיון</Link></p>
+        <p className="note small" style={{ marginTop: 18 }}><Link to="/admin/sort-upload">להעלות עוד סרטונים למיון</Link></p>
       </main>
     </>
   );

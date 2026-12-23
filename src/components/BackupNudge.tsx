@@ -23,9 +23,9 @@ export default function BackupNudge() {
   return (
     <div className="sheet-bg">
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="nudge-title">
-        <div className="sheet-head"><b id="nudge-title">💾 צריך לגבות</b><button className="icon-btn" onClick={later} aria-label="אחר כך">✕</button></div>
+        <div className="sheet-head"><b id="nudge-title">צריך לגבות</b><button className="icon-btn" onClick={later} aria-label="אחר כך">אחר כך</button></div>
         <p>{ago === null ? 'עוד לא היה גיבוי של האפליקציה.' : `הגיבוי האחרון היה לפני ${ago} ימים.`} לחיצה אחת, ואישור בחלון של גוגל – וכל הסרטונים והנתונים נשמרים בדרייב שלך.</p>
-        <button className="btn wide" onClick={() => { setLast(undefined); nav('/admin/backup'); }}>💾 לגבות עכשיו</button>
+        <button className="btn wide" onClick={() => { setLast(undefined); nav('/admin/backup'); }}>לגבות עכשיו</button>
         <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={later}>אחר כך (אזכיר מחר)</button>
       </div>
     </div>

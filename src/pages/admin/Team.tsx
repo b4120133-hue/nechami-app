@@ -13,7 +13,7 @@ export default function Team() {
   return <StaffOnly><TeamInner /></StaffOnly>;
 }
 
-const ROLE = { admin: 'מנהלת', editor: 'עורך' } as const;                  // שמות התפקידים בעברית
+const ROLE = { admin: 'ניהול', editor: 'עורך' } as const;                  // שמות התפקידים בעברית
 const seen = (d: string | null) => d ? 'נכנס/ה לאחרונה ' + new Date(d).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }) : 'עוד לא נכנס/ה'; // מתי נכנס
 
 function TeamInner() {
@@ -71,14 +71,14 @@ function TeamInner() {
                 </div>
                 <div className="req-actions">
                   {canLink(m) &&                                              // עורך – רק לעצמו (טלפון נוסף)
-                    <button className="btn small" disabled={busy === m.email} onClick={() => makeLink(m)}>{busy === m.email ? 'רגע…' : '🔗 קישור כניסה'}</button>}
+                    <button className="btn small" disabled={busy === m.email} onClick={() => makeLink(m)}>{busy === m.email ? 'רגע…' : 'קישור כניסה'}</button>}
                   {isAdmin && m.email !== me && <button className="btn ghost small" onClick={() => setEdit(m)}>עריכה</button>}
                 </div>
               </li>
             ))}
           </ul>
         )}
-        {isAdmin && <button className="btn wide" onClick={() => setEdit('new')}>➕ להוסיף לצוות</button>}
+        {isAdmin && <button className="btn wide" onClick={() => setEdit('new')}>להוסיף לצוות</button>}
         {!isAdmin && <p className="note small">להוספה או שינוי בצוות – פונים לנחמי.</p>}
       </main>
 
@@ -118,14 +118,14 @@ function Editor({ m, onClose, onDone }: { m: Member | null; onClose: () => void;
   return (
     <div className="sheet-bg" onClick={onClose}>
       <form className="sheet" onClick={(e) => e.stopPropagation()} onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="member-title" ref={box} tabIndex={-1}> {/* חלון נגיש */}
-        <div className="sheet-head"><b id="member-title">{m ? `עריכה: ${m.display_name}` : 'להוסיף לצוות'}</b><button type="button" className="icon-btn" onClick={onClose} aria-label="סגירה">✕</button></div>
+        <div className="sheet-head"><b id="member-title">{m ? `עריכה: ${m.display_name}` : 'להוסיף לצוות'}</b><button type="button" className="icon-btn" onClick={onClose} aria-label="סגירה">סגירה</button></div>
         <label className="field">שם<input name="name" required defaultValue={m?.display_name ?? ''} /></label>
         {!m && <label className="field">מייל (לא חובה – אפשר להיכנס גם רק עם קישור בוואטסאפ)<input name="email" type="email" dir="ltr" autoComplete="off" /></label>}
         {m && !m.email.endsWith(NO_EMAIL) && <p className="note small" dir="ltr">{m.email}</p>}
         <label className="field">תפקיד
           <select name="role" defaultValue={m?.role ?? 'editor'}>
             <option value="editor">עורך – מעלה לאישור של נחמי</option>
-            <option value="admin">מנהלת – מאשרת ומפרסמת הכול</option>
+            <option value="admin">ניהול – אישור ופרסום של הכול</option>
           </select></label>
         <label className="choice"><input type="checkbox" name="crm" defaultChecked={m?.can_crm ?? false} /> גישה לניהול הלקוחות (כולל תשלומים)</label>
         {err && <p className="note err" role="alert">{err}</p>}

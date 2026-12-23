@@ -27,7 +27,7 @@ test('מתכון חדש: מדביקים → ה-AI מסדר → אפשר לתקן
   await page.goto('./#/admin/recipe-new');
   await page.locator('input[type=file]').first().setInputFiles({ name: 'dish.png', mimeType: 'image/png', buffer: TINY_PNG });
   await page.getByLabel('המתכון (להדביק כאן)').fill('עוגת שמרים: קילו קמח, 2 כפות שמרים. לשים ואופים חצי שעה');
-  await page.getByRole('button', { name: '✨ לסדר בתבנית' }).click();
+  await page.getByRole('button', { name: 'לסדר בתבנית' }).click();
   await expect(page.getByLabel('שם המנה')).toHaveValue('עוגת שמרים');
   expect(sent[0]).toMatchObject({ action: 'recipe' });
   expect(String(sent[0].text)).toContain('קילו קמח');
@@ -35,7 +35,7 @@ test('מתכון חדש: מדביקים → ה-AI מסדר → אפשר לתקן
   await page.getByLabel('שם המנה').fill('עוגת שמרים של שישי');           // תיקון ידני
   await expect(page.getByLabel('לאיזו פינה?').locator('option')).toHaveCount(3); // רק פינות המתכונים
   await expect(page.getByLabel('לאיזו פינה?')).toHaveValue(id(2));       // נבחרת לבד: מתכונים של נחמי (אחרת השמירה לא עבדה)
-  await expect(page.getByRole('button', { name: '📚 לשמור בספרייה' })).toBeEnabled(); // כפתור הטיוטה פעיל
+  await expect(page.getByRole('button', { name: 'לשמור בספרייה' })).toBeEnabled(); // כפתור הטיוטה פעיל
 });
 
 test('מחמאה חדשה: צילום → ההודעות בבועות, אפשר להוריד אחת, והפינה נבחרת לבד', async ({ page }) => {
@@ -43,10 +43,10 @@ test('מחמאה חדשה: צילום → ההודעות בבועות, אפשר 
   await page.goto('./#/admin/compliment-new');
   await page.locator('input[type=file]').setInputFiles({ name: 'shot.png', mimeType: 'image/png', buffer: TINY_PNG });
   await page.getByLabel('רק המילים, בבועה מעוצבת').check();               // מצב המילים
-  await page.getByRole('button', { name: '✨ להוציא את ההודעות' }).click();
+  await page.getByRole('button', { name: 'להוציא את ההודעות' }).click();
   await expect(page.getByLabel('הודעה 1')).toHaveValue('נחמי את מלאך 💛');
   await expect(page.getByLabel('הודעה 2')).toHaveValue('תודה על הכול!');
-  await page.getByRole('button', { name: '🗑️ להוריד את ההודעה הזו' }).nth(1).click();
+  await page.getByRole('button', { name: 'להוריד את ההודעה הזו' }).nth(1).click();
   await expect(page.getByLabel('הודעה 2')).toHaveCount(0);
   await expect(page.locator('.card-prev img')).toHaveCount(1);
   await expect(page.getByLabel('לאיזו פינה?')).toHaveValue(id(3));       // פינת המחמאות
@@ -56,12 +56,12 @@ test('מחמאה כמו בוואטסאפ: ה-AI חותך את הצילום, ול
   const sent = await asStaff(page, { messages: ['בזכותך הפכה לעוגת הבית ❤️'], crops: [{ image: 0, box: [300, 250, 900, 950] }] });
   await page.goto('./#/admin/compliment-new');
   await page.locator('input[type=file]').setInputFiles({ name: 'shot.png', mimeType: 'image/png', buffer: TINY_PNG });
-  await page.getByRole('button', { name: '✨ לחתוך לבד את ההודעה' }).click();
+  await page.getByRole('button', { name: 'לחתוך לבד את ההודעה' }).click();
   await expect(page.getByLabel('בלי חיתוך (כל הצילום)')).toBeVisible();   // החיתוך התקבל
   expect(sent[0]).toMatchObject({ action: 'compliment' });
   await page.getByRole('button', { name: 'לראות בגדול: כרטיס 1' }).click();
   await expect(page.getByRole('dialog', { name: 'הכרטיס בגודל מלא' })).toBeVisible();
-  await page.getByRole('button', { name: '✕ לסגור' }).click();
+  await page.getByRole('button', { name: 'לסגור' }).click();
   await expect(page.getByRole('dialog', { name: 'הכרטיס בגודל מלא' })).toHaveCount(0);
 });
 
@@ -69,13 +69,13 @@ test('להעלות: בוחרים פינה → נפתחת התבנית שלה (ח
   await asStaff(page, {});
   await page.goto('./#/admin/upload');
   const corner = page.getByLabel('לאיזו פינה?');
-  await corner.selectOption({ label: '🧩 חידות' });                                   // פינה עם תבנית מאושרת
+  await corner.selectOption({ label: 'חידות' });                                   // פינה עם תבנית מאושרת
   await expect(page.getByLabel('איך להעלות?')).toHaveValue('rid');                     // התבנית נבחרה לבד
   await page.getByLabel(/נוסח החידה/).fill('מה עולה ולא יורד?');                       // ממלאים
   await expect(page.locator('canvas, img').first()).toBeVisible({ timeout: 15000 });   // הכרטיס המוכן
-  await corner.selectOption({ label: '— 💜 מתכונים של נחמי' });                       // פינת מתכונים
+  await corner.selectOption({ label: '— מתכונים של נחמי' });                       // פינת מתכונים
   await expect(page.getByLabel('איך להעלות?')).toHaveValue('recipe');
-  await expect(page.getByText('✨ לסדר בתבנית')).toBeVisible();                        // טופס המתכון בתוך "להעלות"
+  await expect(page.getByText('לסדר בתבנית')).toBeVisible();                        // טופס המתכון בתוך "להעלות"
   await page.getByLabel('איך להעלות?').selectOption('file');                           // ואפשר גם קובץ רגיל
   await expect(page.getByText('לפרסם בקהילה')).toBeVisible();
 });

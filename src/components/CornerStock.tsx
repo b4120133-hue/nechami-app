@@ -27,7 +27,7 @@ export default function CornerStock({ ids }: { ids: string[] }) {
   if (!list?.length) return null;                                // אין כלום – לא מציגים
   if (list.length > MAX) return (                                // הרבה → לספרייה, לפי קטגוריות
     <section className="missing" aria-label="עוד לא בקהילה">
-      <p><b>📚 {list.length} סרטונים שמורים לפינה הזו</b><br />רק הצוות רואה אותם. הקהל לא.</p>
+      <p><b>{list.length} סרטונים שמורים לפינה הזו</b><br />רק הצוות רואה אותם. הקהל לא.</p>
       <Link className="btn wide" to={`/admin/library?folder=${ids[0]}`}>לפתוח בספרייה, לפי קטגוריות</Link>
     </section>);
 

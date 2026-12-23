@@ -97,7 +97,7 @@ function LibraryInner() {
   const split = groups.length > 1;                                         // יש מה לחלק?
   const here = !split ? inside : kind ? inside!.filter((i) => kindOf(i, inside!) === kind) : []; // בתוך קטגוריה – רק שלה
   const subs = searching ? [] : folder === null                            // התיקיות שמוצגות כאן
-    ? [...kids(null), ...(countIn(NONE) ? [{ id: NONE, title: 'בלי פינה', icon: '📂' }] : [])]
+    ? [...kids(null), ...(countIn(NONE) ? [{ id: NONE, title: 'בלי פינה', icon: '' }] : [])]
     : folder === NONE ? [] : kids(folder);
 
   useEffect(() => { if (admin) prepareDrive(); }, [admin]);               // נחמי: טוענים את Google מראש
@@ -128,7 +128,7 @@ function LibraryInner() {
           <span className="r-thumb" style={{ backgroundImage: thumbUrl(it) ? `url("${thumbUrl(it)}")` : undefined }} />
           <span className="r-text"><b>{it.title}</b>
             <small>{dayTag(it)}{cname(it.corner_id)} · <i className={'st ' + it.status}>{STATUS_LABEL[it.status]}</i>
-              {it.publish_at && <> · 🗓️ יעלה {when(it.publish_at)}</>}
+              {it.publish_at && <> · יעלה {when(it.publish_at)}</>}
               {it.expires_at && <> · {expired ? 'הסתיים' : 'עד'} {new Date(it.expires_at).toLocaleDateString('he-IL')}</>}</small>
             {notes[it.id] && <small className="fixnote">הערת נחמי: {notes[it.id]}</small>}</span>
           {admin && <span className="r-more" aria-hidden>⋯</span>}            {/* רומז: יש אפשרויות */}
@@ -141,12 +141,12 @@ function LibraryInner() {
     <>
       <TopBar title={admin ? 'ספרייה' : 'מה שלחתי'} />
       <main className="page">
-        <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 חיפוש: שם עסק, חודש, בוקר טוב…" aria-label="חיפוש בספרייה לפי שם" /> {/* שם לשדה גם לקורא מסך */}
+        <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש: שם עסק, חודש, בוקר טוב…" aria-label="חיפוש בספרייה לפי שם" /> {/* שם לשדה גם לקורא מסך */}
         <div className="tabs">{TABS.map(([l], i) => <button key={l} className={'tab' + (i === tab ? ' on' : '')} aria-pressed={i === tab} onClick={() => setTab(i)}>{l}</button>)}</div> {/* הלשונית הנבחרת מוכרזת */}
         {said && <p className={said.ok ? 'pill ok' : 'err'} role={said.ok ? 'status' : 'alert'}>{said.text}</p>}
         {plan.length > 0 && !searching && folder === null && (                                 /* יש סרטונים עם תאריך בשם → להעלות אותם לבד */
           <section className="missing" aria-label="תזמון לפי תאריך">
-            <p><b>🗓️ {plan.length} סרטונים עם תאריך בשם</b><br />אפשר שכל אחד יעלה לבד ביום שלו, בלי התראה לטלפונים.</p>
+            <p><b>{plan.length} סרטונים עם תאריך בשם</b><br />אפשר שכל אחד יעלה לבד ביום שלו, בלי התראה לטלפונים.</p>
             {!planning ? <button className="btn wide" onClick={() => setPlanning('ask')}>לתזמן את כולם</button> : <>
               <ul className="plain">{plan.slice(0, 4).map((p) => <li key={p.id}>{p.title.slice(0, 34)}… · {p.at.slice(11)}</li>)}</ul>
               <p className="small">ועד {plan[plan.length - 1].at.slice(8, 10)}.{plan[plan.length - 1].at.slice(5, 7)}. בוקר ב-7:00, יצירה ב-16:00, לילה ב-20:30. כל אחד אפשר לשנות או לבטל בלחיצה עליו.</p>
@@ -155,7 +155,7 @@ function LibraryInner() {
           </section>)}
         {!searching && folder !== null && (                                 /* שביל התיקיות – לחיצה חוזרת אחורה */
           <nav className="crumbs" aria-label="איפה אני בספרייה">
-            <button className="link" onClick={() => go(null)}>📚 ספרייה</button>
+            <button className="link" onClick={() => go(null)}>ספרייה</button>
             {(folder === NONE ? [{ id: NONE, title: 'בלי פינה' }] : path(folder)).map((c) => (
               <span key={c.id}> ‹ {c.id === folder && !(split && kind) ? <b aria-current="page">{c.title}</b> : <button className="link" onClick={() => go(c.id)}>{c.title}</button>}</span>))}
             {split && kind && <span> ‹ <b aria-current="page">{kind}</b></span>}
@@ -165,15 +165,15 @@ function LibraryInner() {
             <div className="corners folders">
               {subs.map((c) => { const n = countIn(c.id); return (
                 <button key={c.id} className={'corner' + (n ? '' : ' empty')} onClick={() => go(c.id)} aria-label={`${c.title}, ${n} פריטים`}>
-                  <span className="ico" aria-hidden>{c.icon ?? '📁'}</span>{c.title}<small className="cnt">{n}</small>
+                  {c.title}<small className="cnt">{n}</small>
                 </button>); })}
             </div>)}
           {split && !kind && (                                              /* קטגוריות בתוך התיקייה */
             <div className="corners folders">
               {groups.map((g) => <button key={g.name} className="corner" onClick={() => setKind(g.name)} aria-label={`${g.name}, ${g.n} פריטים`}>
-                <span className="ico" aria-hidden>{g.icon}</span>{g.name}<small className="cnt">{g.n}</small></button>)}
+                {g.name}<small className="cnt">{g.n}</small></button>)}
             </div>)}
-          {shidduch && <a className="btn wide" href={`${STUDIO_URL}#shidduchim`}>💍 להכין דף שידוך עם פרטים</a>} {/* התבנית בסטודיו */}
+          {shidduch && <a className="btn wide" href={`${STUDIO_URL}#shidduchim`}>להכין דף שידוך עם פרטים</a>} {/* התבנית בסטודיו */}
           {!here?.length ? ((folder !== null && !(split && !kind)) || searching ? <p className="note">אין כאן פריטים</p> : null) : <>
             {pins.length > 0 && <div className="rows">{pins.map(row)}</div>}
             {(flat ? [{ month: '', items: [...live].sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '')) }] : searching ? byMonth(live) : [{ month: '', items: byMonth(live).flatMap((g) => g.items).sort(soonest) }]).map((g) => <div key={g.month} className="rows"> {/* בחיפוש: החודש הנוכחי ראשון */}

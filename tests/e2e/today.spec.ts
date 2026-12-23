@@ -244,9 +244,9 @@ test('ספרייה: טיוטה – אפשר לצפות בה ולמחוק אות�
   await page.getByRole('button', { name: /^נחמית, 1/ }).click();               // התיקייה של הפינה
   await page.getByRole('button', { name: /מחמאה בטיוטה/ }).click();             // אפשרויות
   const box = page.getByRole('dialog');
-  await box.getByRole('button', { name: '👁️ לצפות' }).click();
+  await box.getByRole('button', { name: 'לצפות' }).click();
   await expect(box.locator('.see')).toBeVisible();                             // הקובץ מוצג
-  await box.getByRole('button', { name: '🗑️ למחוק (לזבל)' }).click();
+  await box.getByRole('button', { name: 'למחוק (לזבל)' }).click();
   expect(hits.filter((h) => h.path === 'items')).toEqual([]);                  // קודם שואלים
   await box.getByRole('button', { name: 'כן, לזבל' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'הועבר לזבל' })).toBeVisible();

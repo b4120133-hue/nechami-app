@@ -31,14 +31,14 @@ test('למיון: שם חדש + פינה → נשמר בפינה; זבל → ה�
   });
   await page.goto('./#/admin/sort');
   await expect(page.getByLabel('שם הסרטון')).toHaveValue('IMG 0001');    // שם התחלתי מהקובץ
-  await expect(page.getByRole('button', { name: '📚 לשמור בפינה' })).toBeDisabled(); // קודם בוחרים פינה
+  await expect(page.getByRole('button', { name: 'לשמור בפינה' })).toBeDisabled(); // קודם בוחרים פינה
   await page.getByLabel('שם הסרטון').fill('עוגת שמרים');
   await page.getByLabel('לאיזו פינה?').selectOption(id(1));
-  await page.getByRole('button', { name: '📚 לשמור בפינה' }).click();
+  await page.getByRole('button', { name: 'לשמור בפינה' }).click();
   await expect(page.getByRole('status')).toContainText('נשמר ✓ בספרייה, בפינה מתכונים');
   expect(patches[0]).toMatchObject({ corner_id: id(1), title: 'עוגת שמרים' });
   await expect(page.getByLabel('שם הסרטון')).toHaveValue('IMG 0002');    // הבא בתור
-  await page.getByRole('button', { name: '🗑️ לזבל' }).click();
+  await page.getByRole('button', { name: 'לזבל' }).click();
   await expect(page.getByRole('status')).toContainText('הועבר לזבל');
   expect(patches[1]).toMatchObject({ status: 'archived' });
   await expect(page.getByText('אין סרטונים שמחכים למיון')).toBeVisible();
@@ -67,6 +67,6 @@ test('נעוץ: הכללים מופיעים ראשונים בפינה עם תו�
   });
   await page.goto(`./#/c/${id(2)}`);
   await expect(page.locator('a.card').first()).toContainText('שידוכים 1');
-  await expect(page.locator('a.card').first()).toContainText('📌 נעוץ');
+  await expect(page.locator('a.card').first()).toContainText('נעוץ');
   expect(order).toMatch(/^pinned\.desc/);
 });
