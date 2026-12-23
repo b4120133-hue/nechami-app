@@ -47,42 +47,30 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
           <button className="m-close" onClick={onClose} aria-label="סגירת התפריט">סגירה</button>
         </div>
 
-        {staffView && role === 'admin' && (                               // ----- נחמי: רק מה שכל יום -----
+        {staffView && role === 'admin' && (                               // ----- נחמי: רק מה שצריך -----
           <section>
             <h3>הניהול שלי</h3>
             <L onClose={onClose} to="/admin/today">היום שלי</L>
-            <L onClose={onClose} to="/admin/review" n={counts.pending}>מחכה לאישור</L>
+            <L onClose={onClose} to="/admin/review" n={counts.pending + (counts.sort ?? 0)}>מחכה לאישור</L> {/* כולל מה שמחכה למיון */}
             <L onClose={onClose} to="/admin/upload">להעלות</L>              {/* בפנים: גם "לשלוח למיון" */}
-            <L onClose={onClose} to="/admin/sort" n={counts.sort ?? 0}>למיון</L> {/* הסרטונים שיודי העלה */}
             <L onClose={onClose} to="/admin/library">ספרייה</L>
             <L onClose={onClose} to="/admin/requests" n={counts.requests}>בקשות מהקהל</L>
-            <details className="m-more"><summary className="m-item">לסטטוס</summary> {/* כלים לסטטוס בוואטסאפ */}
-              <L onClose={onClose} to="/admin/shabbat">זמני שבת לסטטוס</L>
-              <L onClose={onClose} to="/admin/wa-link">קישור לסטטוס</L>
-            </details>
-            <details className="m-more"><summary className="m-item">עוד</summary> {/* מה שלא צריך כל יום. ההגרלה – בפינת "הגרלות" */}
-              <L onClose={onClose} to="/admin/stats">כמה נכנסו</L>
-              <L onClose={onClose} to="/admin/team">צוות</L>
-              <L onClose={onClose} to="/admin/backup">גיבוי לדרייב</L>
-              <A href={STUDIO_URL}>סטודיו עריכה</A>
-              <A href={CRM_URL}>לקוחות</A>
-            </details>
+            <h3>עוד</h3>                                                   {/* זמני שבת – בפינה שלהם; קישור לסטטוס – בפינת הפרסומים; הגרלה – בפינת ההגרלות */}
+            <L onClose={onClose} to="/admin/stats">כמה נכנסו</L>
+            <L onClose={onClose} to="/admin/team">צוות</L>
+            <L onClose={onClose} to="/admin/backup">גיבוי לדרייב</L>
+            <A href={STUDIO_URL}>סטודיו עריכה</A>
+            <A href={CRM_URL}>לקוחות</A>
           </section>
         )}
-        {staffView && role === 'editor' && (                              // ----- עורך (יודי / סביון) -----
+        {staffView && role === 'editor' && (                              // ----- עורך -----
           <section>
             <h3>עבודה</h3>
             <L onClose={onClose} to="/admin/upload">להעלות לאישור של נחמי</L>
             <L onClose={onClose} to="/admin/library">מה שלחתי</L>
             <A href={STUDIO_URL}>סטודיו עריכה</A>
-            <details className="m-more"><summary className="m-item">לסטטוס</summary> {/* כלים לסטטוס בוואטסאפ */}
-              <L onClose={onClose} to="/admin/shabbat">זמני שבת לסטטוס</L>
-              <L onClose={onClose} to="/admin/wa-link">קישור לסטטוס</L>
-            </details>
-            <details className="m-more"><summary className="m-item">עוד</summary> {/* מה שלא צריך כל יום */}
-              <L onClose={onClose} to="/admin/team">צוות וקישורי כניסה</L>
-              {canCrm && <A href={CRM_URL}>לקוחות</A>}
-            </details>
+            <L onClose={onClose} to="/admin/team">צוות וקישורי כניסה</L>
+            {canCrm && <A href={CRM_URL}>לקוחות</A>}
           </section>
         )}
         {role && (                                                         // מתג "לראות כמו הקהל"
@@ -91,7 +79,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
           </button>
         )}
 
-        <section>                                                          {/* ----- לכולם ----- */}
+        {!staffView && <section>                                           {/* ----- לקהל (לצוות לא צריך – מגיעים מהבית) ----- */}
           <h3>הקהילה</h3>
           <L onClose={onClose} to="/">דף הבית</L>
           <L onClose={onClose} to="/new">חדש</L>
@@ -100,7 +88,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
           {(corners.data ?? []).filter((c) => !c.parent_id).map((c) => (   // כל הפינות
             <L key={c.id} onClose={onClose} to={`/c/${c.id}`}>{c.title}</L>
           ))}
-        </section>
+        </section>}
 
         <div className="m-foot">
           {session ? <button className="link" onClick={() => { signOut(); onClose(); }}>יציאה מהחשבון</button>

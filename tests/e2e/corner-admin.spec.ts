@@ -122,24 +122,14 @@ test('פינה, מנהלת: בוחרים קובץ בפינה – ומסך ההע
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/upload.png`, fullPage: true });
 });
 
-test('תפריט: קצר, "לסטטוס" ו"עוד" מקופלים, ובלי "איך זה עובד"', async ({ page }) => {
+test('תפריט צוות: קצר, בלי "למיון"/"לסטטוס", ובלי רשימת הפינות של הקהל', async ({ page }) => {
   await admin(page, { items: LIST });
   await page.goto('./');
   await page.getByRole('button', { name: /תפריט/ }).first().click();
   const menu = page.getByRole('navigation', { name: 'תפריט' });
-  await expect(menu.getByText('ספרייה')).toBeVisible();
+  for (const t of ['היום שלי', 'מחכה לאישור', 'ספרייה', 'בקשות מהקהל', 'כמה נכנסו', 'צוות', 'גיבוי לדרייב', 'סטודיו עריכה', 'לקוחות']) await expect(menu.getByRole('link', { name: new RegExp('^' + t) }).first()).toBeVisible(); // מה שנשאר (גם עם מספר)
   await expect(menu.getByRole('link', { name: 'להעלות', exact: true })).toBeVisible();        // כניסה אחת להעלאה
-  await expect(menu.getByText('סטודיו עריכה')).toBeHidden();
-  await expect(menu.getByText('זמני שבת לסטטוס')).toBeHidden();
-  await menu.locator('.m-more summary', { hasText: 'לסטטוס' }).click();                    // קבוצת הסטטוס
-  await expect(menu.getByText('זמני שבת לסטטוס')).toBeVisible();
-  await expect(menu.getByText('קישור לסטטוס')).toBeVisible();
-  await menu.locator('.m-more summary', { hasText: 'עוד' }).click();
-  await expect(menu.getByText('סטודיו עריכה')).toBeVisible();
-  await expect(menu.getByText('כמה נכנסו')).toBeVisible();
-  await expect(menu.getByText('איך זה עובד')).toHaveCount(0);
-  await expect(menu.getByText('סיכום שבועי')).toHaveCount(0);                              // הוסר מהתפריט
-  await expect(menu.getByText('להעלות סרטונים למיון')).toHaveCount(0);                     // נמצא בתוך "להעלות"
+  for (const t of ['למיון', 'זמני שבת לסטטוס', 'קישור לסטטוס', 'סיכום שבועי', 'להעלות סרטונים למיון', 'איך זה עובד', 'דף הבית', 'השמורים שלי']) await expect(menu.getByText(t, { exact: true })).toHaveCount(0); // מה שיצא
   await expect(menu.getByRole('link', { name: 'הגרלה', exact: true })).toHaveCount(0);      // בפינת "הגרלות"
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/menu.png` });
 });

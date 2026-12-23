@@ -1,6 +1,6 @@
 // מסך פינה: פינות-משנה (אם יש) וגלריית הפריטים, בעמודים של 24.
 import { lazy, Suspense, useState, type ChangeEvent } from 'react'; // כלים של React
-import { Link, useNavigate, useParams } from 'react-router-dom';             // קריאת מזהה הפינה מהכתובת
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';             // קריאת מזהה הפינה מהכתובת
 import { TopBar } from '../components/TopBar';                  // הפס העליון
 import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסים
 import { useCached } from '../lib/cache';                       // טעינה מהירה
@@ -73,6 +73,7 @@ function Corner({ id }: { id: string }) {
   const parentTitle = corners.data?.find((c) => c.id === corner?.parent_id)?.title; // פינת-משנה נראית כמו הפינה שמעליה
   const look = lookOf(corner?.title ?? '', parentTitle);         // הפריסה של הפינה הזו
 
+  if (admin && corner?.title === 'זמני שבת') return <Navigate to="/admin/shabbat" replace />; // פינת זמני שבת = הכלי להכין ולהעלות לסטטוס
   if (hidden) return (<><TopBar title="" /><p className="note">הפינה לא נמצאה</p></>); // כמו הקהל: פינה מוסתרת – כאילו אינה
 
   return (
@@ -96,6 +97,9 @@ function Corner({ id }: { id: string }) {
 
         {look === 'lost' && (                                     // השבת אבידה: שני כפתורים גדולים לטפסים
           <div className="big-two"><Link to="/publish/lost">איבדתי משהו</Link><Link to="/publish/found">מצאתי משהו</Link></div>)}
+
+        {admin && /פרסומים/.test(corner?.title ?? '') && (         // פינת הפרסומים: קישור לסטטוס שסופר לחיצות
+          <Link className="btn ghost wide" style={{ marginTop: 10 }} to="/admin/wa-link">קישור לסטטוס (וואטסאפ שסופר לחיצות)</Link>)}
 
         {isRaffle && <RaffleEntry admin={admin} />}
         {coupons.map((c) => <div key={c.id}><Coupon item={c} card />{admin && <Suspense fallback={null}><CardTools item={c} /></Suspense>}</div>)}  {/* הקופונים */}

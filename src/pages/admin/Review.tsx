@@ -6,9 +6,10 @@ import { listItems, review } from '../../lib/admin';                       // פ
 import { thumbUrl } from '../../lib/media';                                 // תמונה ממוזערת
 import { MediaView } from '../../components/MediaView';                    // הקובץ עצמו
 import { drop, fresh, keep, recall } from '../../lib/memory';              // מה שכבר נטען – מיד
-import { useCached } from '../../lib/cache';                               // שמות הפינות
+import { useCached } from '../../lib/cache';
+import { Link } from 'react-router-dom';                                   // מעבר למיון                               // שמות הפינות
 import { getCorners } from '../../lib/api';
-import { toTrash } from '../../lib/sort';                                 // לזבל (אפשר להחזיר)
+import { sortCount, toTrash } from '../../lib/sort';                                 // לזבל (אפשר להחזיר)
 import type { Item } from '../../lib/types';
 import { ShareStatus } from '../../components/ShareStatus';            // שיתוף לסטטוס
 import { LoadFailed } from '../../components/LoadFailed';               // "לא הצלחנו לטעון"
@@ -23,6 +24,8 @@ export default function Review() {
 
 function ReviewInner() {
   const [items, setItems] = useState<Item[] | null>(() => recall<Item[]>('review') ?? null); // מה מחכה
+  const [toSort, setToSort] = useState(0);                                 // כמה סרטונים מחכים למיון
+  useEffect(() => { sortCount().then(setToSort).catch(() => {}); }, []);  // סופרים פעם אחת בכניסה
   const [failed, setFailed] = useState(false);                             // הטעינה נכשלה?
   const [open, setOpen] = useState<Item | null>(null);                     // הפריט שנפתח לצפייה
   const [tick, setTick] = useState(0);                                     // "לרענן את הרשימה"
@@ -55,6 +58,7 @@ function ReviewInner() {
     <>
       <TopBar title="מחכה לאישור" />
       <main className="page">
+        {!!toSort && <Link className="btn wide" style={{ margin: '12px 0' }} to="/admin/sort">{toSort === 1 ? 'סרטון אחד מחכה למיון' : `${toSort} סרטונים מחכים למיון`} – למיין</Link>} {/* מה שהועלה למיון – גם כאן */}
         {said && <p className={said.ok ? 'pill ok' : 'err'} role={said.ok ? 'status' : 'alert'}>{said.text}</p>}
         {items && items.length > 1 && (!pick ? <button className="btn ghost wide" style={{ margin: '12px 0' }} onClick={() => setPick([])}>לאשר כמה יחד</button> : (
           <div className="two" style={{ margin: '12px 0' }}>
