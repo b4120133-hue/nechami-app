@@ -68,7 +68,7 @@ function text(ctx: Ctx, s: string, right: number, midY: number, font: string, co
 export const toBlob = (c: HTMLCanvasElement) => new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('הציור נכשל'))), 'image/jpeg', 0.95)); // JPG באיכות גבוהה (פחות טשטוש)
 
 // ===================== מתכון =====================
-// התבנית של המפעיל (23.12.26): רקע אחד לאחד מהתבנית שעיצב (public/recipe-bg.webp) – הקלף, הגל בזהב, הלב, הכותרות עם האייקונים, הקו האמצעי והבד עם קערת השומשום.
+// התבנית של המפעיל (23.12.26): רקע אחד לאחד מהתבנית שעיצב (public/recipe-bg-x3.webp – גרסה חדה פי 3, 23.12) – הקלף, הגל בזהב, הלב, הכותרות עם האייקונים, הקו האמצעי והבד עם קערת השומשום.
 // מעל הגל: תמונת המנה והלוגו המקורי. העיגולים והנקודות מצוירים כאן ליד כל שורה (באורך שהמתכון צריך). המקור: design-system/templates/recipes-v1/operator-blank-template-2312.png
 export interface Recipe { title: string; subtitle?: string; ingredients: string[]; steps: string[]; tip?: string; meta?: string; focus?: string }
 type Part = 'single' | 'p1' | 'p2';
@@ -164,7 +164,8 @@ function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number
 }
 
 let tplP: Promise<HTMLImageElement[]> | null = null;                       // קובצי התבנית (נטענים פעם אחת)
-const tplFiles = () => (tplP ??= Promise.all(['recipe-bg.webp', 'recipe-bg-plain.webp', 'recipe-head-ing.png', 'recipe-head-steps.png'].map((f) => loadImg(BASE + f))).catch((e) => { tplP = null; throw e; }));
+const TPL_X = 3;                                                          // קובצי התבנית החדים (23.12): פי 3 מהתבנית (3504×5280), הוגדלו בענן; הישנים נשארו בתיקייה
+const tplFiles = () => (tplP ??= Promise.all(['recipe-bg-x3.webp', 'recipe-bg-plain-x3.webp', 'recipe-head-ing-x3.png', 'recipe-head-steps-x3.png'].map((f) => loadImg(BASE + f))).catch((e) => { tplP = null; throw e; }));
 
 function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, tpl: HTMLImageElement[], d: Recipe, part: Part, ops: Op[]): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = RW * SHARP; c.height = RH * SHARP; const ctx = c.getContext('2d')!; // פי 2 – טקסט, לוגו ותמונה חדים יותר
@@ -176,8 +177,8 @@ function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, tpl: HTMLImag
   const [full, plain, hIng, hSteps] = tpl;
   const noSteps = part === 'single' && !d.steps.length;                    // מתכון בלי שלבי הכנה
   ctx.drawImage(part === 'single' && !noSteps ? full : plain, 0, 0, TW, TH); // התבנית; בכרטיס מפוצל או בלי הכנה – בלי הכותרות והקו
-  if (part === 'p1' || noSteps) ctx.drawImage(hIng, 815, 908);             // הכותרת "המצרכים" במקומה
-  if (part === 'p2') ctx.drawImage(hSteps, 1102 - hSteps.naturalWidth, 912); // "אופן ההכנה" מימין, מעל ההכנה ברוחב מלא
+  if (part === 'p1' || noSteps) ctx.drawImage(hIng, 815, 908, hIng.naturalWidth / TPL_X, hIng.naturalHeight / TPL_X); // הכותרת "המצרכים" במקומה (הקובץ פי 3 – מציירים בגודל המקורי)
+  if (part === 'p2') ctx.drawImage(hSteps, 1102 - hSteps.naturalWidth / TPL_X, 912, hSteps.naturalWidth / TPL_X, hSteps.naturalHeight / TPL_X); // "אופן ההכנה" מימין, באותו מקום ובאותו גודל כמו קודם
   const lw = 290, lh = lw * logo.naturalHeight / logo.naturalWidth;        // הלוגו המקורי, שלם, בפינה השמאלית העליונה
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; ctx.drawImage(logo, 62, 28, lw, lh); ctx.restore();
   if (part !== 'single') text(ctx, part === 'p1' ? '1/2' : '2/2', TW - 50, 70, F.as(700, 36), '#fff', 4, true); // מספר הכרטיס
