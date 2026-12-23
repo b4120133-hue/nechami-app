@@ -78,7 +78,8 @@ const SHARP = 2;                                                           // נ
 const INK = '#2b1a2f', PLUM = '#3d1652', WINE = '#4c1734', GOLD_D = '#8d6220'; // צבעי הטקסט
 const SIDE = 80, R = W - SIDE;                                             // שוליים לכרטיס המחמאה (שם 1080×1920)
 const F = { suez: (s: number) => `400 ${s}px NSuez`, frank: (w: number, s: number) => `${w} ${s}px NFrank`, as: (w: number, s: number) => `${w} ${s}px NAssist` };
-const PHOTO_H = 660;                                                       // תמונת המנה: מלמעלה עד מתחת לגל
+const LOGO = { x: 40, y: 462, w: 150 };                                    // מקום הלוגו: בצד שמאל של הנייר, מתחת לגל ומעל שם המנה
+const PHOTO_H = 660;                                                     // תמונת המנה: מלמעלה עד מתחת לגל
 const TITLE_TOP = 600, TITLE_BOT = 858, HEART = 883;                       // אזור שם המנה (בין הגל ללב)
 const ING = { right: 1090, dot: 6 }, STEP = { cx: 618, r: 24 };            // מקום הנקודות והעיגולים בתבנית
 const C_TOP = 1012, LIM_ING = 1522, LIM_STEP = 1590;                         // מתחת לכותרות; עד הבד (מימין קערת השומשום, לכן נמוך יותר)
@@ -173,14 +174,14 @@ function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, tpl: HTMLImag
   ctx.scale(K * SHARP, K * SHARP);                                         // מכאן הכול בקואורדינטות של התבנית
   ctx.fillStyle = '#3a1552'; ctx.fillRect(0, 0, TW, PHOTO_H);              // סגול מתחת לתמונה (אם היא שקופה)
   cover(ctx, img, 0, 0, TW, PHOTO_H, d.focus);                             // תמונת המנה מעל הגל
-  const sh = ctx.createLinearGradient(0, 0, 0, 420); sh.addColorStop(0, 'rgba(42,12,60,.45)'); sh.addColorStop(1, 'rgba(42,12,60,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, TW, 420); // הצללה רכה מאחורי הלוגו
+  const sh = ctx.createLinearGradient(0, 0, 0, 420); sh.addColorStop(0, 'rgba(42,12,60,.45)'); sh.addColorStop(1, 'rgba(42,12,60,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, TW, 420); // הצללה רכה למעלה (מאחורי מספר הכרטיס 1/2)
   const [full, plain, hIng, hSteps] = tpl;
   const noSteps = part === 'single' && !d.steps.length;                    // מתכון בלי שלבי הכנה
   ctx.drawImage(part === 'single' && !noSteps ? full : plain, 0, 0, TW, TH); // התבנית; בכרטיס מפוצל או בלי הכנה – בלי הכותרות והקו
   if (part === 'p1' || noSteps) ctx.drawImage(hIng, 815, 908, hIng.naturalWidth / TPL_X, hIng.naturalHeight / TPL_X); // הכותרת "המצרכים" במקומה (הקובץ פי 3 – מציירים בגודל המקורי)
   if (part === 'p2') ctx.drawImage(hSteps, 1102 - hSteps.naturalWidth / TPL_X, 912, hSteps.naturalWidth / TPL_X, hSteps.naturalHeight / TPL_X); // "אופן ההכנה" מימין, באותו מקום ובאותו גודל כמו קודם
-  const lw = 290, lh = lw * logo.naturalHeight / logo.naturalWidth;        // הלוגו המקורי, שלם, בפינה השמאלית העליונה
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; ctx.drawImage(logo, 62, 28, lw, lh); ctx.restore();
+  const lw = LOGO.w, lh = lw * logo.naturalHeight / logo.naturalWidth;     // בקשת נחמי (23.12): הלוגו המקורי, שלם, קטן – על הנייר מתחת לסיבוב של הגל, לא על התמונה (שלא יחתכו אותו)
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.22)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; ctx.drawImage(logo, LOGO.x, LOGO.y, lw, lh); ctx.restore(); // צל עדין על הנייר
   if (part !== 'single') text(ctx, part === 'p1' ? '1/2' : '2/2', TW - 50, 70, F.as(700, 36), '#fff', 4, true); // מספר הכרטיס
   for (const op of ops) op(ctx);                                           // הכותרת והתוכן
   return c;
