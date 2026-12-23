@@ -5,9 +5,12 @@ import { useCached } from '../lib/cache';                        // מיד מה�
 import { getNewItems } from '../lib/api';                        // מגיע מהמסד כבר לפי הסדר
 import { isNew } from '../lib/media';                            // חדש מאז הביקור הקודם?
 import { previousVisit } from '../lib/visits';
+import { useItemFilter } from '../lib/visible';                 // "כמו הקהל": בלי פריטים מפינות מוסתרות
 
 export default function New() {
-  const { data, loading, error } = useCached('new', () => getNewItems()); // אותה רשימה שהבית כבר הביא
+  const res = useCached('new', () => getNewItems());             // אותה רשימה שהבית כבר הביא
+  const shown = useItemFilter();                                  // מסנן "כמו הקהל"
+  const { loading, error } = res, data = res.data && shown(res.data); // רק מה שהקהל רואה
   const unseen = (data ?? []).filter((it) => isNew(it)).length;  // כמה היא עוד לא ראתה
   return (
     <>

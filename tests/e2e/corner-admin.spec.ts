@@ -122,17 +122,54 @@ test('פינה, מנהלת: בוחרים קובץ בפינה – ומסך ההע
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/upload.png`, fullPage: true });
 });
 
-test('תפריט: קצר, השאר תחת "עוד", ובלי "איך זה עובד"', async ({ page }) => {
+test('תפריט: קצר, "לסטטוס" ו"עוד" מקופלים, ובלי "איך זה עובד"', async ({ page }) => {
   await admin(page, { items: LIST });
   await page.goto('./');
   await page.getByRole('button', { name: /תפריט/ }).first().click();
   const menu = page.getByRole('navigation', { name: 'תפריט' });
   await expect(menu.getByText('ספרייה')).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'להעלות', exact: true })).toBeVisible();        // כניסה אחת להעלאה
   await expect(menu.getByText('סטודיו עריכה')).toBeHidden();
-  await menu.locator('.m-more summary').click();
+  await expect(menu.getByText('זמני שבת לסטטוס')).toBeHidden();
+  await menu.locator('.m-more summary', { hasText: 'לסטטוס' }).click();                    // קבוצת הסטטוס
+  await expect(menu.getByText('זמני שבת לסטטוס')).toBeVisible();
+  await expect(menu.getByText('קישור לסטטוס')).toBeVisible();
+  await menu.locator('.m-more summary', { hasText: 'עוד' }).click();
   await expect(menu.getByText('סטודיו עריכה')).toBeVisible();
+  await expect(menu.getByText('כמה נכנסו')).toBeVisible();
   await expect(menu.getByText('איך זה עובד')).toHaveCount(0);
+  await expect(menu.getByText('סיכום שבועי')).toHaveCount(0);                              // הוסר מהתפריט
+  await expect(menu.getByText('להעלות סרטונים למיון')).toHaveCount(0);                     // נמצא בתוך "להעלות"
+  await expect(menu.getByRole('link', { name: 'הגרלה', exact: true })).toHaveCount(0);      // בפינת "הגרלות"
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/menu.png` });
+});
+
+test('להעלות: אפשר לבחור "לשלוח למיון" – ומגיעים למסך ההעלאה למיון', async ({ page }) => {
+  await admin(page, { items: [] });
+  await page.goto('#/admin/upload');
+  await page.getByRole('link', { name: /לשלוח למיון/ }).click();                          // הבחירה בתוך "להעלות"
+  await expect(page).toHaveURL(/#\/admin\/sort-upload$/);                                 // המסך הקיים
+});
+
+test('"לראות כמו הקהל": פינה מוסתרת (וגם מה שבתוכה) לא בבית, לא בתפריט ולא בכתובת שלה', async ({ page }) => {
+  await admin(page, { items: [item(1, { status: 'published', published_at: '2026-12-01T10:00:00Z', corner_id: 'c-h', title: 'פריט מוסתר' })] });
+  await page.route('**/rest/v1/corners**', (r) => r.fulfill({ json: [...CORNERS.map((c) => ({ ...c, is_public: true })),
+    { id: 'c-h', parent_id: null, title: 'חומרי מקור', icon: null, sort: 3, is_public: false },             // מוסתרת
+    { id: 'c-hs', parent_id: 'c-h', title: 'תיקייה בתוך מוסתרת', icon: null, sort: 4, is_public: true }], headers: CORS })); // גלויה, אבל האם מוסתרת
+  await page.addInitScript(() => localStorage.setItem('nm2:asPublic', '1'));                // מצב "כמו הקהל"
+  await page.goto('./');
+  const tiles = page.getByRole('navigation', { name: 'פינות' });
+  await expect(tiles.getByRole('link', { name: 'נחמית' })).toBeVisible();                    // גלויה – מופיעה
+  await expect(tiles.getByText('חומרי מקור')).toHaveCount(0);                                // מוסתרת – לא
+  await page.getByRole('button', { name: /תפריט/ }).first().click();
+  const menu = page.getByRole('navigation', { name: 'תפריט' });
+  await expect(menu.getByRole('link', { name: 'נחמית' })).toBeVisible();
+  await expect(menu.getByText('חומרי מקור')).toHaveCount(0);
+  await expect(menu.getByText('הניהול שלי')).toHaveCount(0);                                 // בלי תפריט ניהול
+  await page.goto('#/c/c-hs');                                                               // כתובת ישירה לתיקייה בתוך מוסתרת
+  await expect(page.getByText('הפינה לא נמצאה')).toBeVisible();
+  await page.goto(`#/i/${id(1)}`);                                                           // פריט מפינה מוסתרת
+  await expect(page.getByText('הפריט לא נמצא או שהוסר')).toBeVisible();
 });
 
 test('קהל בפינה: בלי כפתורי ניהול, והקוד שלהם לא יורד', async ({ page }) => {

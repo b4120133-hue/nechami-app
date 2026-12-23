@@ -4,11 +4,13 @@ import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסי
 import { useCached } from '../lib/cache';                        // מיד מהזיכרון
 import { getItemsByIds } from '../lib/api';
 import { likedIds } from '../lib/likes';                         // מה סימנתי
+import { useItemFilter } from '../lib/visible';                 // "כמו הקהל": בלי פריטים מפינות מוסתרות
 
 export default function Liked() {
   const ids = likedIds().reverse();                              // האחרון שסומן – ראשון
   const { data, loading, error } = useCached('liked-items', () => getItemsByIds(ids)); // הפריטים (רק מה שעדיין בקהילה)
-  const list = ids.flatMap((id) => data?.find((i) => i.id === id) ?? []); // לפי הסדר; לב שבוטל – לא מופיע
+  const shown = useItemFilter();                                  // מסנן "כמו הקהל"
+  const list = shown(ids.flatMap((id) => data?.find((i) => i.id === id) ?? [])); // לפי הסדר; לב שבוטל – לא מופיע
   return (
     <>
       <TopBar title="השמורים שלי" />

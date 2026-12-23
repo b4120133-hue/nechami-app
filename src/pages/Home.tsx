@@ -5,7 +5,8 @@ import { inApp, takeAfterInstall } from '../lib/install';          // פתיחה
 import { TopBar } from '../components/TopBar';                   // הפס העליון
 import { ItemCard } from '../components/ItemCard';               // כרטיסי פריטים (בחיפוש)
 import { useCached } from '../lib/cache';                        // טעינה מהירה עם זיכרון
-import { getCorners, getNewItems, searchItems } from '../lib/api'; // קריאות למסד
+import { getNewItems, searchItems } from '../lib/api'; // קריאות למסד
+import { useCorners, useItemFilter } from '../lib/visible';      // רק מה שמותר להציג (גם במצב "כמו הקהל")
 import { useAuth } from '../lib/auth';                           // מי מחובר
 import { useDebounced } from '../lib/useDebounced';              // מחכה שיסיימו להקליד
 import { InstallButton } from '../components/InstallButton';     // "📲 להוריד לטלפון"
@@ -26,7 +27,8 @@ export default function Home() {
     if (!inApp()) return;                                         // רק מתוך האפליקציה
     const p = takeAfterInstall(); if (p) go(p);                   // פעם אחת
   }, [go]);
-  const corners = useCached('corners', getCorners);              // הפינות (מוצגות מיד מהזיכרון)
+  const corners = useCorners();                                  // הפינות (מוצגות מיד מהזיכרון; כמו הקהל – רק הגלויות)
+  const shown = useItemFilter();                                  // "כמו הקהל": בלי פריטים מפינות מוסתרות
   const fresh = useCached('new', () => getNewItems());            // הפריטים החדשים
   const [q, setQ] = useState('');                                 // מה שהוקלד בחיפוש
   const term = useDebounced(q, 300);                              // החיפוש רץ רק אחרי הפסקה קצרה בהקלדה
@@ -37,7 +39,7 @@ export default function Home() {
     [corners.data],
   );
   const searching = term.trim().length >= 2;                      // האם מציגים תוצאות חיפוש
-  const unseen = (fresh.data ?? []).filter((it) => isNew(it));    // מה שחדש בשבילה
+  const unseen = shown(fresh.data ?? []).filter((it) => isNew(it));    // מה שחדש בשבילה
   const parent = new Map((corners.data ?? []).map((c) => [c.id, c.parent_id ?? c.id])); // פינת-משנה → הפינה הראשית שלה
   const newCorners = new Set(unseen.map((it) => (it.corner_id && parent.get(it.corner_id)) || it.corner_id)); // פינות עם משהו חדש
   const since = previousVisit() !== null ? unseen.length : 0;     // כמה נוספו מאז הביקור הקודם (פעם ראשונה – לא סופרים)
@@ -53,13 +55,13 @@ export default function Home() {
           aria-label="חיפוש בכל האפליקציה"
           enterKeyHint="search"                                   // במקלדת של הטלפון: כפתור "חיפוש"
         />
-        <p className="sr-only" role="status">{searching && results.data ? `נמצאו ${results.data.length} תוצאות` : ''}</p> {/* קורא מסך שומע כמה נמצאו */}
+        <p className="sr-only" role="status">{searching && results.data ? `נמצאו ${shown(results.data).length} תוצאות` : ''}</p> {/* קורא מסך שומע כמה נמצאו */}
 
         {searching ? (                                            // ----- מצב חיפוש -----
           <section>
             <h2 className="section-title">תוצאות</h2>
-            {results.data?.length ? (
-              <div className="grid">{results.data.map((it) => <ItemCard key={it.id} item={it} />)}</div> // התוצאות
+            {shown(results.data ?? []).length ? (
+              <div className="grid">{shown(results.data ?? []).map((it) => <ItemCard key={it.id} item={it} />)}</div> // התוצאות (כמו הקהל – רק מה שגלוי)
             ) : (
               <p className="note">{results.loading ? 'מחפש…' : 'לא נמצא. נסו מילה אחרת'}</p>              // אין תוצאות
             )}

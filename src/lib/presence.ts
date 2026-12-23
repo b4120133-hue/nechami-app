@@ -2,6 +2,7 @@
 // נספר רק באתר האמיתי ורק לקהל (כמו track). ביקור חדש = אחרי חצי שעה ברקע.
 import { countable } from './api';                                // האם סופרים כאן בכלל
 import { rpcBeacon } from './rest';                               // שליחה בלי להמתין
+import { inApp } from './install';                                // נפתח מהאפליקציה המותקנת? (לספירת ההורדות)
 
 const GAP = 30 * 60_000;                                          // חצי שעה ברקע = ביקור חדש
 let visitor = '', visit = '';                                     // הקודים
@@ -17,7 +18,7 @@ function send() {                                                 // מדווח�
   if (!countable()) return;                                       // בינתיים נכנסו כצוות → מפסיקים
   const ms = total + (since ? Date.now() - since : 0);
   try { sessionStorage.setItem('nm2:vs', String(ms)); } catch { /* לא קריטי */ } // רענון הדף ממשיך מאותו זמן
-  rpcBeacon('visit', { p_visit: visit, p_visitor: visitor, p_seconds: Math.round(ms / 1000) });
+  rpcBeacon('visit', { p_visit: visit, p_visitor: visitor, p_seconds: Math.round(ms / 1000), p_installed: inApp() });
 }
 
 export function startPresence() {

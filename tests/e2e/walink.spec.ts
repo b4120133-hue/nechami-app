@@ -25,6 +25,8 @@ test.describe('קישור לסטטוס – יצירה', () => {
   test('מספר ישראלי → קישור wa.me בינלאומי, עם קישור לפרסום שנבחר', async ({ page }) => {
     await staff(page);
     await page.goto('#/admin/wa-link');
+    await expect(page.getByText(/נפתח לו צ'אט עם המספר הזה/)).toBeVisible();     // הסבר פשוט: מה הקישור עושה
+    await expect(page.getByRole('textbox', { name: /מספר וואטסאפ/ })).toHaveAttribute('placeholder', 'למשל 050-1234567'); // דוגמה בשדה
     await page.getByRole('textbox', { name: /מספר וואטסאפ/ }).fill('050-1234567');
     await page.getByRole('combobox').selectOption({ label: 'פרסום של משה' });   // לקשר לפרסום (לספירה)
     const link = page.locator('.body-text');

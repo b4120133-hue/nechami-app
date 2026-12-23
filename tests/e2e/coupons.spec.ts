@@ -30,7 +30,21 @@ test('קופון נמצא רק בפינה שלו (לא בבית), ולחיצה �
   await page.getByRole('button', { name: 'להעתיק את הקוד NEHAMI10' }).click();
   await expect(page.locator('.coupon .coupon-code')).toContainText('הועתק');
   expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe('NEHAMI10');
+  await expect(page).toHaveURL(new RegExp(`#/c/${id(4)}$`));      // "להעתיק" רק מעתיק – נשארים בפינה
   await page.locator('.coupon-title').click();                    // ומשם לפרטים
+  await expect(page).toHaveURL(new RegExp(`#/i/${COUPON.id}$`));
+  await expect(page.locator('.coupon .coupon-code')).toContainText('NEHAMI10');
+});
+
+test('לחיצה על כרטיס הקופון (לא על הכפתורים) פותחת את הקופון הזה; "לשתף" רק משתף', async ({ page }) => { // בקשה 23.12
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: async () => { (window as unknown as { shared: number }).shared = 1; } }); }); // חלון שיתוף מדומה
+  await mock(page);
+  await page.goto(`./#/c/${id(4)}`);
+  await page.getByRole('button', { name: 'לשתף את הקופון: חנות לדוגמה' }).click();
+  expect(await page.evaluate(() => (window as unknown as { shared: number }).shared)).toBe(1); // שיתף
+  await expect(page).toHaveURL(new RegExp(`#/c/${id(4)}$`));      // ולא עבר מסך
+  await page.locator('.coupon .coupon-deal').click();             // לחיצה על ההנחה – כלומר על הכרטיס עצמו
+  await expect(page).toHaveURL(new RegExp(`#/i/${COUPON.id}$`));  // נפתח הקופון הספציפי
   await expect(page.locator('.coupon .coupon-code')).toContainText('NEHAMI10');
 });
 

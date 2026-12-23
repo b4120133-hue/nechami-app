@@ -12,6 +12,7 @@ import { LikeButton } from '../components/LikeButton';         // ❤️ אהב�
 import { useAuth } from '../lib/auth';                          // נחמי?
 import type { Item } from '../lib/types';                       // תיאור פריט
 import { shownTitle } from '../lib/media';                     // השם בלי הסימון הפנימי
+import { useItemFilter } from '../lib/visible';                // "כמו הקהל": פריט מוסתר – כאילו לא קיים
 
 const ItemAdmin = lazy(() => import('../components/ItemAdmin')); // כפתורי הניהול – הקהל לא מוריד אותם
 
@@ -22,7 +23,9 @@ export default function ItemPage() {
   const { data, loading } = useCached(`i:${id}`, () => getItem(id)); // הפריט (מיידי אם כבר נצפה)
   const listed = useMemo(() => peekItem<Item>(id), [id]);       // או מהרשימה שממנה הגיעו
   const base = data ?? (loading ? listed : null);               // עד שמגיעה התשובה הטרייה
-  const item = base && edited?.id === id ? { ...base, ...edited.patch } : base; // עם השינוי, אם היה
+  const shown = useItemFilter();                                // מסנן "כמו הקהל"
+  const raw = base && edited?.id === id ? { ...base, ...edited.patch } : base; // עם השינוי, אם היה
+  const item = raw && shown([raw]).length ? raw : null;         // כמו הקהל: טיוטה / פג תוקף / פינה מוסתרת → "לא נמצא"
   useEffect(() => { if (id) track(id); }, [id]);                // סופרים צפייה (פעם אחת לביקור)
 
   if (!item) {                                                  // עוד לא נטען / לא קיים

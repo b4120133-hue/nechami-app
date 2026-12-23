@@ -2,6 +2,7 @@
 // בוחרים קובץ, בוחרים פינה, וזהו. נחמי – מתפרסם מיד (או נשמר בספרייה). עורך – נשלח לנחמי לאישור.
 // הקובץ עולה לאחסון של האפליקציה (Supabase) – בלי דרייב ובלי חלון של גוגל.
 import { useEffect, useMemo, useState } from 'react';                      // כלים של React
+import { Link } from 'react-router-dom';                                   // מעבר ל"לשלוח למיון"
 import { TopBar } from '../../components/TopBar';                          // הפס העליון
 import { StaffOnly } from '../../components/StaffOnly';                    // רק צוות
 import { useAuth } from '../../lib/auth';                                  // מי מעלה
@@ -131,6 +132,12 @@ function UploadInner() {
       <main className="page">
         {done && <p className="pill ok" role="status">{done}</p>}           {/* "עלה" מוכרז לקורא מסך */}
         {reqId && <p className="pill">מבקשה מהקהל. בודקים שהכול נכון לפני שזה עולה</p>}
+        {role === 'admin' && !draft && !file && (                           // נחמי: בחירה – פריט אחד כאן, או הרבה סרטונים למיון
+          <div className="up-choice">
+            <p className="note small">מעלים פריט אחד כאן למטה, או:</p>
+            <Link to="/admin/sort-upload" className="btn ghost wide">לשלוח למיון – הרבה סרטונים בבת אחת</Link> {/* מסך ההעלאה למיון הקיים */}
+          </div>
+        )}
         <label className="field">לאיזו פינה?
           <select value={corner} onChange={(e) => { setCorner(e.target.value); setHow(null); }}>
             <option value="">בחרו פינה…</option>

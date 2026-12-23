@@ -33,28 +33,31 @@ function Inner() {
         <button className="btn wide" onClick={copyInstall}>להעתיק את קישור ההורדה</button>
         {msg && !link && <p className="note small" role="status">{msg}</p>}
 
-        <h2 className="section-title">קישור לצ'אט בוואטסאפ</h2>
-        <p className="note small" style={{ padding: '4px 0' }}>מדביקים בסטטוס וואטסאפ קישור שמעביר אנשים ישר לצ'אט – וכל לחיצה נספרת ב"כמה נכנסו".</p>
+        <h2 className="section-title">קישור שפותח צ'אט בוואטסאפ</h2>                {/* החלק השני: מספר → קישור לסטטוס */}
+        <p className="note small" style={{ padding: '4px 0' }}>כותבים כאן מספר וואטסאפ, ומקבלים קישור להדביק בסטטוס. מי שלוחץ על הקישור – נפתח לו צ'אט עם המספר הזה, וכל לחיצה נספרת.</p> {/* מה זה עושה, במשפט אחד */}
+        <p className="small walink-example">לדוגמה: מפרסמת רוצה שיפנו אליה. כותבים את המספר שלה, מעתיקים את הקישור ומדביקים בסטטוס ליד הפרסום שלה.</p> {/* דוגמה מהחיים */}
 
         <label className="field">
-          <span>מספר וואטסאפ או קישור צ'אט</span>
+          <span>מספר וואטסאפ</span>                                          {/* שם השדה – קצר */}
           <input value={raw} onChange={(e) => { setRaw(e.target.value); setMsg(''); }}  // בכל שינוי – בונים מחדש
-            placeholder="05X-XXXXXXX או קישור wa.me / chat.whatsapp.com" inputMode="tel" dir="ltr" />
+            placeholder="למשל 050-1234567" inputMode="tel" dir="ltr" aria-describedby="walink-num-hint" />
         </label>
+        <p id="walink-num-hint" className="note small">אפשר גם להדביק קישור לקבוצת וואטסאפ.</p> {/* גם קבוצה עובדת */}
 
         <label className="field">
-          <span>לקשר לפרסום? (לא חובה – כדי לראות כמה לחצו עליו)</span>
-          <select value={item} onChange={(e) => { setItem(e.target.value); setMsg(''); }}>
-            <option value="">בלי קישור לפרסום מסוים</option>
+          <span>של איזה פרסום הקישור? (לא חובה)</span>                       {/* בחירה רשות */}
+          <select value={item} onChange={(e) => { setItem(e.target.value); setMsg(''); }} aria-describedby="walink-item-hint">
+            <option value="">לא לבחור פרסום</option>
             {items.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}
           </select>
         </label>
+        <p id="walink-item-hint" className="note small">אם בוחרים פרסום, כל לחיצה על הקישור נספרת כצפייה בפרסום הזה. כך רואים כמה פנו בזכותו.</p> {/* מה עושה הבחירה */}
 
-        {raw.trim() && !wa && <p className="note" role="alert">לא זיהינו מספר או קישור וואטסאפ תקין. אפשר מספר (05...) או קישור wa.me / chat.whatsapp.com.</p>}
+        {raw.trim() && !wa && <p className="note" role="alert">זה לא נראה כמו מספר וואטסאפ. כותבים מספר טלפון, למשל 050-1234567, או מדביקים קישור לקבוצת וואטסאפ.</p>}
 
         {link && (
           <>
-            <h2 className="section-title">הקישור שלך</h2>
+            <h2 className="section-title">הקישור מוכן</h2>                      {/* התוצאה */}
             <p className="body-text" dir="ltr" style={{ wordBreak: 'break-all', fontSize: 14 }}>{link}</p>
             <button className="btn wide" onClick={copy}>להעתיק את הקישור</button>
             {msg && <p className="note small" role="status">{msg}</p>}

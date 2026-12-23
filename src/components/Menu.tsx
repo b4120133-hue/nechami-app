@@ -2,8 +2,7 @@
 import { useEffect, useRef, useState } from 'react';                       // כלים של React
 import { Link } from 'react-router-dom';                                   // מעבר בין מסכים
 import { useAuth } from '../lib/auth';                                     // מי מחובר
-import { useCached } from '../lib/cache';                                  // הפינות מהזיכרון
-import { getCorners } from '../lib/api';                                   // הפינות מהמסד
+import { useCorners } from '../lib/visible';                               // הפינות (כמו הקהל – רק הגלויות)
 import { supabase } from '../lib/supabase';                                // לספירת "מחכה" ו"בקשות"
 import { keep, recall } from '../lib/memory';                              // המספרים מהפעם הקודמת – מיד
 import { useModal } from '../lib/useModal';                                // פוקוס פנימה, Esc, הקפאת המסך מאחור
@@ -20,7 +19,7 @@ function A({ href, children }: { href: string; children: string }) { // מסך �
 
 export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { role, name, canCrm, asPublic, setAsPublic, signOut, session } = useAuth(); // מי אני
-  const corners = useCached('corners', getCorners);                        // הפינות
+  const corners = useCorners();                                            // הפינות (קהל / "כמו הקהל" – בלי המוסתרות)
   const staffView = !!role && !asPublic;                                   // מציגים תפריט צוות?
   const [counts, setCounts] = useState(() => recall<{ pending: number; requests: number; sort?: number }>('counts') ?? { pending: 0, requests: 0 });       // מספרים על הכפתורים
 
@@ -48,24 +47,23 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
           <button className="m-close" onClick={onClose} aria-label="סגירת התפריט">סגירה</button>
         </div>
 
-        {staffView && role === 'admin' && (                               // ----- נחמי -----
+        {staffView && role === 'admin' && (                               // ----- נחמי: רק מה שכל יום -----
           <section>
             <h3>הניהול שלי</h3>
             <L onClose={onClose} to="/admin/today">היום שלי</L>
             <L onClose={onClose} to="/admin/review" n={counts.pending}>מחכה לאישור</L>
-            <L onClose={onClose} to="/admin/upload">להעלות</L>
-            <L onClose={onClose} to="/admin/library">ספרייה</L>
+            <L onClose={onClose} to="/admin/upload">להעלות</L>              {/* בפנים: גם "לשלוח למיון" */}
             <L onClose={onClose} to="/admin/sort" n={counts.sort ?? 0}>למיון</L> {/* הסרטונים שיודי העלה */}
+            <L onClose={onClose} to="/admin/library">ספרייה</L>
             <L onClose={onClose} to="/admin/requests" n={counts.requests}>בקשות מהקהל</L>
-            <details className="m-more"><summary className="m-item">עוד</summary> {/* מה שלא צריך כל יום */}
-              <L onClose={onClose} to="/admin/sort-upload">להעלות סרטונים למיון</L> {/* יודי: הרבה בבת אחת */}
-              <L onClose={onClose} to="/admin/stats">כמה נכנסו</L>
-              <L onClose={onClose} to="/admin/weekly">סיכום שבועי</L>
+            <details className="m-more"><summary className="m-item">לסטטוס</summary> {/* כלים לסטטוס בוואטסאפ */}
               <L onClose={onClose} to="/admin/shabbat">זמני שבת לסטטוס</L>
               <L onClose={onClose} to="/admin/wa-link">קישור לסטטוס</L>
-              <L onClose={onClose} to="/admin/raffle">הגרלה</L>
-              <L onClose={onClose} to="/admin/backup">גיבוי לדרייב</L>
+            </details>
+            <details className="m-more"><summary className="m-item">עוד</summary> {/* מה שלא צריך כל יום. ההגרלה – בפינת "הגרלות" */}
+              <L onClose={onClose} to="/admin/stats">כמה נכנסו</L>
               <L onClose={onClose} to="/admin/team">צוות</L>
+              <L onClose={onClose} to="/admin/backup">גיבוי לדרייב</L>
               <A href={STUDIO_URL}>סטודיו עריכה</A>
               <A href={CRM_URL}>לקוחות</A>
             </details>
@@ -76,11 +74,15 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
             <h3>עבודה</h3>
             <L onClose={onClose} to="/admin/upload">להעלות לאישור של נחמי</L>
             <L onClose={onClose} to="/admin/library">מה שלחתי</L>
-            <L onClose={onClose} to="/admin/shabbat">זמני שבת לסטטוס</L>
-            <L onClose={onClose} to="/admin/wa-link">קישור לסטטוס</L>
-            {canCrm && <A href={CRM_URL}>לקוחות</A>}
-            <L onClose={onClose} to="/admin/team">צוות וקישורי כניסה</L>
             <A href={STUDIO_URL}>סטודיו עריכה</A>
+            <details className="m-more"><summary className="m-item">לסטטוס</summary> {/* כלים לסטטוס בוואטסאפ */}
+              <L onClose={onClose} to="/admin/shabbat">זמני שבת לסטטוס</L>
+              <L onClose={onClose} to="/admin/wa-link">קישור לסטטוס</L>
+            </details>
+            <details className="m-more"><summary className="m-item">עוד</summary> {/* מה שלא צריך כל יום */}
+              <L onClose={onClose} to="/admin/team">צוות וקישורי כניסה</L>
+              {canCrm && <A href={CRM_URL}>לקוחות</A>}
+            </details>
           </section>
         )}
         {role && (                                                         // מתג "לראות כמו הקהל"

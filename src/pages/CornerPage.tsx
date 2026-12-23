@@ -11,7 +11,8 @@ import { useAuth } from '../lib/auth';                          // הנהלה?
 import { keep } from '../lib/memory';                           // הקובץ שנבחר עובר למסך ההעלאה
 import type { Draft } from '../lib/from-request';
 import { activeCoupons } from '../lib/coupon';                  // מה שנגמר קודם – ראשון
-import { getCornerItems, getCorners, getCoupons } from '../lib/api';        // קריאות למסד
+import { getCornerItems, getCoupons } from '../lib/api';                    // קריאות למסד
+import { useCorners, useItemFilter } from '../lib/visible';      // רק מה שהקהל רואה (גם במצב "כמו הקהל")
 import type { Item } from '../lib/types';                       // תיאור פריט
 
 const CardTools = lazy(() => import('../components/CardTools'));     // הכפתורים מתחת לסרטון – הקהל לא מוריד אותם
@@ -25,7 +26,9 @@ export default function CornerPage() {
 }
 
 function Corner({ id }: { id: string }) {
-  const corners = useCached('corners', getCorners);              // כל הפינות (כבר בזיכרון מהבית)
+  const corners = useCorners();                                  // הפינות שמותר להציג (כבר בזיכרון מהבית)
+  const hidden = !!corners.all?.some((c) => c.id === id) && !corners.data?.some((c) => c.id === id); // פינה מוסתרת והמסך כמו הקהל
+  const shown = useItemFilter();                                  // "כמו הקהל": רק מפורסם ובתוקף
   const corner = corners.data?.find((c) => c.id === id);         // הפינה הנוכחית
   const subs = (corners.data ?? []).filter((c) => c.parent_id === id); // פינות-משנה שלה
 
@@ -59,7 +62,7 @@ function Corner({ id }: { id: string }) {
     finally { setBusy(false); }                                // סיום טעינה
   }
 
-  const items = [...(first.data ?? []), ...more];                // כל מה שנטען עד עכשיו
+  const items = shown([...(first.data ?? []), ...more]);         // כל מה שנטען עד עכשיו (כמו הקהל – רק מה שגלוי)
   const hasMore = !done && (first.data?.length ?? 0) === PAGE;   // יש עוד לטעון?
 
   const isCoupons = /קופונ/.test(corner?.title ?? '');           // פינת הקופונים: כרטיסים רחבים ומסודרים, לא ריבועים
@@ -69,6 +72,8 @@ function Corner({ id }: { id: string }) {
 
   const parentTitle = corners.data?.find((c) => c.id === corner?.parent_id)?.title; // פינת-משנה נראית כמו הפינה שמעליה
   const look = lookOf(corner?.title ?? '', parentTitle);         // הפריסה של הפינה הזו
+
+  if (hidden) return (<><TopBar title="" /><p className="note">הפינה לא נמצאה</p></>); // כמו הקהל: פינה מוסתרת – כאילו אינה
 
   return (
     <>

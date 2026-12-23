@@ -14,12 +14,13 @@ const KEY = `sb-${new URL(REST).hostname.split('.')[0]}-auth-token`;          //
 const VS = { people: { today: 3, week: 21, weekPrev: 9, month: 64, all: 180 }, avg: { today: 45, week: 135, month: null }, totalToday: 3700,
   freq: { once: 40, few: 19, many: 5 }, top: [{ visits: 14, seconds: 900 }, { visits: 6, seconds: null }] }; // סיכום מדומה
 
-async function admin(page: Page, path: string, vs: unknown) {                  // נכנסת כמנהלת עם נתונים מדומים
+async function admin(page: Page, path: string, vs: unknown, series?: unknown) { // נכנסת כמנהלת עם נתונים מדומים
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(SESSION)]);
   await page.route('**/rest/v1/**', (r) => {
     const p = new URL(r.request().url()).pathname;
     if (p.endsWith('/staff')) return ok(r, r.request().headers()['accept']?.includes('vnd.pgrst.object') ? { role: 'admin', display_name: 'נחמי', can_crm: true } : [{ role: 'admin' }]);
     if (p.endsWith('/rpc/visit_stats')) return vs ? ok(r, vs) : r.fulfill({ status: 500, body: '{}' });
+    if (p.endsWith('/rpc/visit_series') && series) return ok(r, series);      // ימים, שעות והורדות
     return ok(r, []);
   });
   await page.goto(path);
@@ -39,6 +40,27 @@ test('הסיכום החדש נכשל → שאר המסך ממשיך לעבוד',
   await admin(page, '#/admin/stats', null);
   await expect(page.getByRole('heading', { name: 'כניסות בכל יום' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'אנשים שונים' })).toHaveCount(0);
+});
+
+const ilDay = (back: number) => new Date(Date.now() - back * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }); // יום בישראל
+const SERIES = {                                                               // סיכום ימים ושעות מדומה
+  days: [{ day: ilDay(1), visits: 12, people: 9, installed: 2 }, { day: ilDay(0), visits: 7, people: 5, installed: 1 }],
+  hours: Array.from({ length: 24 }, (_, h) => ({ hour: h, range: h === 20 ? 9 : h === 8 ? 4 : 0, today: h === 20 ? 3 : 0 })),
+  installs: { all: 41, week: 6, today: 1, since: '2026-12-23T10:00:00Z' },
+};
+
+test('"כמה נכנסו": מספרים בקצרה, הורדות, גרף ימים וגרף שעות', async ({ page }) => {
+  await admin(page, '#/admin/stats', VS, SERIES);
+  await expect(page.getByRole('heading', { name: 'הורידו את האפליקציה' })).toBeVisible();
+  await expect(page.locator('.st-tiles.three .st-tile').first()).toContainText('41');    // הורדות מההתחלה
+  await expect(page.getByText(/סופרים מ-23\.12\.2026/)).toBeVisible();                 // מאיזה יום סופרים
+  await expect(page.locator('.st-tiles .st-tile').first()).toContainText('7');           // כניסות היום
+  await expect(page.getByRole('img', { name: /גרף כניסות לפי יום/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /הכי עמוס בין 20:00–21:00 \(9\)/ })).toBeVisible(); // השעה הכי עמוסה בטווח
+  await page.getByRole('button', { name: 'היום', exact: true }).click();                 // רק היום
+  await expect(page.getByRole('img', { name: /היום: 3 כניסות/ })).toBeVisible();
+  await page.getByRole('button', { name: '30 יום' }).click();                            // טווח ארוך
+  await expect(page.getByRole('img', { name: /30 הימים האחרונים: 19 כניסות/ })).toBeVisible();
 });
 
 test('הסיכום השבועי כולל אנשים שונים', async ({ page }) => {

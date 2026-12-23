@@ -4,6 +4,7 @@ import { useCached } from '../lib/cache';                                 // ט�
 import { getVideos } from '../lib/api';                                   // הסרטונים מהמסד
 import { thumbUrl } from '../lib/media';                                  // התמונה הממוזערת
 import type { Item } from '../lib/types';                                 // תיאור פריט
+import { useItemFilter } from '../lib/visible';                           // "כמו הקהל": בלי פריטים מפינות מוסתרות
 
 export function dayNumber(now = new Date()): number {                     // מספר היום לפי שעון ישראל (מתחלף בחצות)
   const d = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }); // "2026-12-08"
@@ -19,7 +20,8 @@ export function pickOfDay(videos: Item[], day = dayNumber()): Item | null { // �
 
 export function VideoOfDay() {
   const videos = useCached('videos', () => getVideos());                  // הסרטונים (מהזיכרון מיד)
-  const v = pickOfDay(videos.data ?? []);                                 // הסרטון של היום
+  const shown = useItemFilter();                                          // מסנן "כמו הקהל"
+  const v = pickOfDay(shown(videos.data ?? []));                          // הסרטון של היום (רק ממה שהקהל רואה)
   if (!v) return null;                                                    // אין – לא תופס מקום
   return (
     <section>
