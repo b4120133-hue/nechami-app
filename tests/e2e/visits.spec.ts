@@ -28,10 +28,10 @@ async function openHome(page: Page, lastVisitHoursAgo?: number, videos = VIDEOS)
 }
 async function openNew(page: Page) {                                                // מהבית ל"חדש"
   await page.locator('nav[aria-label="פינות"] a').first().click();
-  await expect(page.locator('.grid a.card')).toHaveCount(2);                  // רק מה שעלה ב-24 השעות האחרונות
+  await expect(page.locator('.nb-grid a.nb')).toHaveCount(2);                 // רק מה שעלה ב-24 השעות האחרונות
 }
 
-const badges = (page: Page) => page.locator('.grid a.card').evaluateAll((els) => els.map((e) => !!e.querySelector('.badge'))); // לכל כרטיס: יש "חדש"?
+const badges = (page: Page) => page.locator('.nb-grid a.nb').evaluateAll((els) => els.map((e) => !!e.querySelector('.nb-new'))); // לכל כרטיס: יש "חדש"?
 
 test.describe('חדש מאז הביקור הקודם', () => {
   test('פעם ראשונה: כל מה שעלה השבוע מסומן, בלי ספירה', async ({ page }) => {

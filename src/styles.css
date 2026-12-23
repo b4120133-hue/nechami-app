@@ -528,3 +528,55 @@ progress { accent-color: var(--bg); }
 nav[aria-label="פינות-משנה"] .corner .ico { font-size: 24px; }                                  /* בתיקיות – קצת קטן יותר */
 nav[aria-label="פינות-משנה"] .corner .ico.face { width: 34px; height: 34px; }
 /* ===== end corner icons ===== */
+
+/* ===== מסך פריט (גרסה ג): פס כהה, תמונה לכל הרוחב, גל סגול עם השם, שני כפתורים צמודים ===== */
+header.top.item { background: var(--ink); border-bottom: 0; justify-content: space-between; } /* פס עליון כהה, לוגו באמצע */
+header.top.item .logo { width: 60px; height: 60px; }               /* הלוגו המקורי, קצת יותר גדול */
+.item-page { padding-top: 0; }                                     /* התמונה צמודה לפס העליון */
+.item-page > .ip-media, .item-page > .ip-title, .item-page > .ip-acts { margin-left: calc(-1 * max(16px, env(safe-area-inset-left))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right))); } /* לכל רוחב המסך */
+.ip-media .viewer, .ip-media img.full { border-radius: 0; width: 100%; } /* בלי פינות מעוגלות */
+.ip-media img.full { max-height: 80dvh; object-fit: contain; background: var(--ink); margin: 0 auto; } /* תמונה שלמה */
+.ip-media > .note { padding: 24px 16px; }                          /* שגיאה בטעינה – לא צמודה לקצה */
+.ip-title { position: relative; margin-top: 30px; padding: 6px 20px 30px; background: #5a22a8; color: #fff; text-align: center; font-size: 32px; line-height: 1.2; overflow-wrap: anywhere; } /* השם בלבן, גדול (ניגודיות 9:1) */
+.ip-title::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 30' preserveAspectRatio='none'%3E%3Cpath d='M0 30V14C70 0 130 2 200 12s140 14 200-4v22z' fill='%235a22a8'/%3E%3C/svg%3E") center bottom / 100% 100% no-repeat; } /* הגל */
+.ip-acts { gap: 0; margin-top: 0; }                                /* צמודים, בלי רווח */
+.ip-acts .btn { border-radius: 0; min-height: 66px; font-size: 21px; color: var(--ink); } /* מלבנים לכל הרוחב */
+.ip-acts .ip-share { background: #fde49a; }                         /* לשתף – צהוב */
+.ip-acts .like { background: #e4d6fb; }                             /* אהבתי – לילך */
+
+/* ===== חדש (גרסה ג): קופסאות פתוחות, שתיים בשורה ===== */
+.nb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; } /* שתיים בשורה */
+.nb { display: flex; flex-direction: column; color: var(--ink); }   /* תמונה מעל, קופסה מתחת */
+.nb-pic { position: relative; margin: 0 9%; aspect-ratio: 3 / 4; overflow: hidden; background: var(--paper-2); } /* התמונה יוצאת מהקופסה */
+.nb-pic img { width: 100%; height: 100%; object-fit: cover; }
+.nb-text { display: block; padding: 10px; font-size: 14px; overflow-wrap: anywhere; } /* פריט בלי תמונה */
+.nb .play { top: 8px; bottom: auto; }                               /* סימן הנגן למעלה – שהכנפיים לא יכסו */
+.nb-box { position: relative; flex: 1; min-height: 132px; margin-top: -14px; padding: 22px 12px 62px; background: #f9c79d; border-bottom: 7px solid #3f1a7a; } /* הקופסה */
+.nb-box::before, .nb-box::after { content: ''; position: absolute; top: -20px; width: 52%; height: 22px; background: #eaa977; } /* הכנפיים הפתוחות */
+.nb-box::before { right: -4%; clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%); }
+.nb-box::after { left: -4%; clip-path: polygon(0 0, 100% 0, 100% 100%, 8% 100%); }
+.nb-tape { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 36%; height: 11px; background: #5a22a8; } /* סרט הדבקה */
+.nb-name { display: block; font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; } /* שם הפריט על הקופסה */
+.nb-new { position: absolute; bottom: 10px; inset-inline-end: 10px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #ffe03a; color: var(--ink); font-size: 15px; } /* עיגול צהוב "חדש" */
+.nb:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* ===== המפרסמים (גרסה ב): עיתון על שמנת ===== */
+html:has(main.look-paper), body:has(main.look-paper) { background: var(--paper); } /* כל המסך שמנת */
+body:has(main.look-paper) header.top { background: var(--paper); color: var(--ink); border-bottom-color: var(--ink); } /* הפס העליון – כהה על שמנת */
+main.look-paper { --fg: var(--ink); --muted: #5d4a75; --accent: #6a4600; --line: #d5c9b2; color: var(--fg); } /* כל הטקסט כהה וקריא */
+.look-paper .btn.ghost { border: 1.5px solid var(--ink); }          /* כפתור משני – קו כהה, שלא ייעלם בשמנת */
+.pp-head { margin: 14px 0 4px; padding: 12px 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); text-align: center; font-size: 40px; line-height: 1.15; overflow-wrap: anywhere; } /* כותרת גדולה בין שני קווים */
+.pp-grid, .look-paper .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; } /* שני טורים */
+.pp-item, .look-paper .grid > * { padding: 14px 10px; border-top: 1px solid var(--ink); min-width: 0; } /* קו דק בין השורות */
+.pp-grid > :first-child, .look-paper .grid > :first-child { grid-column: 1 / -1; border-top: 0; padding-inline: 0; } /* הראשון – גדול, לכל הרוחב */
+.pp-grid > :nth-child(even), .look-paper .grid > :nth-child(even) { border-inline-end: 1px solid var(--ink); } /* קו דק בין הטורים */
+.pp-item { display: block; color: var(--ink); }
+.pp-name { display: block; margin-bottom: 8px; font-size: 21px; line-height: 1.2; overflow-wrap: anywhere; } /* שם המפרסם מעל התמונה */
+.pp-grid > :first-child .pp-name, .look-paper .grid > :first-child .title { font-size: 28px; } /* הראשון – שם גדול */
+.pp-item img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.pp-grid > :first-child img { aspect-ratio: 4 / 3; }
+.pp-empty { display: grid; place-items: center; aspect-ratio: 1; background: var(--paper-2); font-size: 40px; } /* מפרסם בלי תמונה עדיין */
+.look-paper .card { display: flex; flex-direction: column-reverse; background: none; border-radius: 0; } /* בתוך מפרסם: השם מעל התמונה */
+.look-paper .card .title { padding: 0 0 8px; font-size: 19px; }
+.look-paper .thumb { aspect-ratio: 1; }
+.look-paper .grid > :first-child .thumb { aspect-ratio: 4 / 3; }

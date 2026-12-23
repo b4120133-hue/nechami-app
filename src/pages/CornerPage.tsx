@@ -12,7 +12,8 @@ import { useAuth } from '../lib/auth';                          // הנהלה?
 import { keep } from '../lib/memory';                           // הקובץ שנבחר עובר למסך ההעלאה
 import type { Draft } from '../lib/from-request';
 import { activeCoupons } from '../lib/coupon';                  // מה שנגמר קודם – ראשון
-import { getCornerItems, getCoupons } from '../lib/api';                    // קריאות למסד
+import { getCornerItems, getCoupons } from '../lib/api';
+import { shownTitle, thumbUrl } from '../lib/media';           // תמונת השער של כל מפרסם                    // קריאות למסד
 import { useCorners, useItemFilter } from '../lib/visible';      // רק מה שהקהל רואה (גם במצב "כמו הקהל")
 import type { Item } from '../lib/types';                       // תיאור פריט
 
@@ -73,15 +74,29 @@ function Corner({ id }: { id: string }) {
 
   const parentTitle = corners.data?.find((c) => c.id === corner?.parent_id)?.title; // פינת-משנה נראית כמו הפינה שמעליה
   const look = lookOf(corner?.title ?? '', parentTitle);         // הפריסה של הפינה הזו
+  const paper = look === 'paper';                                 // המפרסמים: עיתון על שמנת
+  const covers = useCached(paper && subs.length ? `covers:${id}` : 'no-covers', async () => paper && subs.length ? getCornerItems(subs.map((s) => s.id), 0, 100) : []).data ?? []; // פריט אחרון של כל מפרסם = תמונת השער
+  const cover = (cid: string) => covers.find((it) => it.corner_id === cid && thumbUrl(it)); // הראשון שיש לו תמונה
 
   if (admin && corner?.title === 'זמני שבת') return <Navigate to="/admin/shabbat" replace />; // פינת זמני שבת = הכלי להכין ולהעלות לסטטוס
   if (hidden) return (<><TopBar title="" /><p className="note">הפינה לא נמצאה</p></>); // כמו הקהל: פינה מוסתרת – כאילו אינה
 
   return (
     <>
-      <TopBar title={corner?.title ?? '…'} /> {/* שם הפינה */}
+      <TopBar title={(paper ? parentTitle : undefined) ?? corner?.title ?? '…'} /> {/* שם הפינה (בעיתון – שם הפינה שמעליה, והשם עצמו גדול למטה) */}
       <main className={'page look-' + look}>
-        {subs.length + links.length > 0 && (                                     // פינות-משנה, אם יש
+        {paper && corner && <h2 className="pp-head">{corner.title === 'מפרסמים' ? '📣 ' : ''}{corner.title}</h2>} {/* כותרת גדולה בין שני קווים */}
+        {paper && subs.length > 0 && (                                // המפרסמים: הראשון גדול, השאר בשני טורים
+          <nav className="pp-grid" aria-label="המפרסמים">
+            {subs.map((s) => { const c = cover(s.id); return (
+              <Link key={s.id} to={`/c/${s.id}`} className="pp-item">  {/* כניסה למפרסם */}
+                <span className="pp-name">{s.title}</span>            {/* שם המפרסם מעל התמונה */}
+                {c ? <img src={thumbUrl(c)!} alt={shownTitle(c.title)} loading="lazy" decoding="async" crossOrigin="anonymous" referrerPolicy="no-referrer" />
+                  : <span className="pp-empty" aria-hidden>{s.icon ?? '📣'}</span>} {/* עוד אין תמונה */}
+              </Link>); })}
+          </nav>
+        )}
+        {!paper && subs.length + links.length > 0 && (                          // פינות-משנה, אם יש (בעיתון – למעלה)
           <nav className="corners" style={{ margin: '14px 0' }} aria-label="פינות-משנה">
             {[...links, ...subs].map((s) => (
               <Link key={s.id} to={`/c/${s.id}`} className="corner"> {/* כניסה לפינת-משנה */}

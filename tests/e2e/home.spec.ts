@@ -34,7 +34,7 @@ test.describe('מסך הבית', () => {
     await openApp(page);
     await page.locator('nav[aria-label="פינות"] a').first().click();       // "חדש"
     await expect(page.getByRole('heading', { level: 1 })).toContainText('חדש');
-    const cards = page.locator('.grid a.card');
+    const cards = page.locator('.nb-grid a.nb');                         // הקופסאות של "חדש"
     await expect(cards).toHaveCount(day.length);                           // בדיוק מה שעלה ביממה האחרונה
     const ids = hrefIds(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('href'))), '#/i/');
     const at = new Map((await anon<{ id: string; published_at: string }>(request, 'items?select=id,published_at&status=eq.published')).map((i) => [i.id, i.published_at]));

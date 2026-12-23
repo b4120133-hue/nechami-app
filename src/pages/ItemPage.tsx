@@ -43,18 +43,19 @@ export default function ItemPage() {
 
   return (
     <>
-      <TopBar title={shownTitle(item.title)} />                             {/* כותרת הפריט */}
-      <main className="page" style={{ paddingTop: 14 }}>
-        <MediaView item={item} />                                 {/* הקובץ עצמו: מהאחסון שלנו, או מהדרייב לפריט ישן */}
+      <TopBar title={shownTitle(item.title)} item />                        {/* פס כהה: תפריט, לוגו באמצע, חזרה */}
+      <main className="page item-page">
+        <div className="ip-media"><MediaView item={item} /></div>          {/* הסרטון / התמונה לכל רוחב המסך */}
+        <h2 className="ip-title">{shownTitle(item.title)}</h2>             {/* גל סגול עם שם הפריט בלבן */}
+        <div className="pair ip-acts">                                    {/* שני כפתורים צמודים לכל הרוחב */}
+          <button className="btn wide ip-share" onClick={share}>לשתף</button> {/* שיתוף – צהוב */}
+          <LikeButton key={id} id={id} />                         {/* לב – לילך, גם בלי התחברות */}
+        </div>
         {item.body && <div className="body-text" style={{ marginTop: 14 }}>{item.body}</div>} {/* טקסט / מתכון */}
         {item.coupon_code && <Coupon item={item} />}
         {!item.coupon_code && safeUrl(item.url) && (
           <a className="btn wide" style={{ marginTop: 14 }} href={safeUrl(item.url)!} target="_blank" rel="noopener">לפתיחת הקישור</a> // קישור חיצוני
         )}
-        <div className="pair">                                    {/* שיתוף ולב, זה ליד זה */}
-          <button className="btn wide" onClick={share}>לשתף</button> {/* שיתוף */}
-          <LikeButton key={id} id={id} />                         {/* לב – גם בלי התחברות */}
-        </div>
         {role === 'admin' && !asPublic && <Suspense fallback={null}><ItemAdmin key={id} id={id} onChange={(p) => setEdited((e) => ({ id, patch: { ...(e?.id === id ? e.patch : {}), ...p } }))} /></Suspense>} {/* נחמי: לערוך / להוריד */}
       </main>
     </>
