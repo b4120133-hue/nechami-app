@@ -42,8 +42,8 @@ function Corner({ id }: { id: string }) {
   }
 
   const main = corner && !corner.parent_id ? corner.title : '';
-  const links = main === 'נחמית' ? (corners.data ?? []).filter((c) => c.title === 'טיפים לבית' || c.title === 'מתכונים של נחמית') : []; // בתוך נחמית: גם הטיפים והמתכונים שלה
-  const LABEL: Record<string, string> = { 'טיפים לבית': 'טיפים לניקיון וסדר', 'מתכונים של נחמית': 'מתכונים קלים' };
+  const links = main === 'נחמית' ? (corners.data ?? []).filter((c) => c.title === 'טיפים לבית' || c.title === 'טיפים של נחמי' || c.title === 'מתכונים של נחמית') : []; // בתוך נחמית: גם הטיפים והמתכונים שלה
+  const LABEL: Record<string, string> = { 'טיפים לבית': 'טיפים לניקיון וסדר', 'טיפים של נחמי': 'טיפים לניקיון וסדר', 'מתכונים של נחמית': 'מתכונים קלים' };
   const ids = async () => [id];                                    // רק מה שבפינה עצמה – מה שמסודר בתיקיות נשאר בתיקיות (בלי כפילות, לבקשת יודי)
 
   const first = useCached(`c:${id}`, async () => getCornerItems(await ids(), 0, PAGE)); // עמוד ראשון (מיידי מהזיכרון)
