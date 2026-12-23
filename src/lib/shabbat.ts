@@ -1,6 +1,7 @@
 // זמני שבת לפי עיר – מועבר מהבוט (status-studio/src/calendar.ts). המקור: Hebcal (ברישיון CC BY 4.0 – חובה לציין "Hebcal.com").
 // בלי ניחוש: כל זמן נבדק מול שקיעה שמחושבת כאן (נוסחת NOAA). אי-התאמה, חג צמוד או מקור לא זמין → הודעה ברורה ולא פוסטר.
 // Hebcal עונה ישירות לדפדפן (CORS פתוח), אז אין צורך בשרת.
+import { ext } from '../config';                                             // מהכתובת שלנו – גם Hebcal עובר דרכה (לטלפונים כשרים)
 
 export interface City { name: string; lat: number; lon: number; candleMin: number } // עיר: מיקום + כמה דקות לפני השקיעה מדליקים
 export const CITIES: City[] = ([                                              // דקות הדלקה לפי המנהג המקובל (ירושלים 40, חיפה 30, פ"ת 40)
@@ -72,7 +73,7 @@ function hebcal(city: City, start: string, end: string, havdalah: string): Promi
   if (!p) {
     p = (async () => {
       let r: Response;
-      try { r = await fetch(url, { signal: AbortSignal.timeout(15000) }); } // עד 15 שניות
+      try { r = await fetch(ext(url), { signal: AbortSignal.timeout(15000) }); } // עד 15 שניות
       catch { throw new Error('אין חיבור למקור הזמנים (Hebcal). בודקים אינטרנט ומנסים שוב'); }
       if (!r.ok) throw new Error(`מקור הזמנים לא זמין כרגע (${r.status}). מנסים שוב בעוד כמה דקות`);
       const j = await r.json() as { items?: { date: string; category: string; hebrew?: string; title: string; yomtov?: boolean }[] };

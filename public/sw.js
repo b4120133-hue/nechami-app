@@ -115,7 +115,8 @@ async function networkFirst(req) {                            // "מהרשת ק�
 
 function isThumb(url) {                                       // תמונה ממוזערת? (מהאחסון שלנו או מגוגל)
   return url.pathname.includes('/storage/v1/object/public/thumbs/') ||
-    (url.hostname === 'lh3.googleusercontent.com' && url.pathname.startsWith('/d/'));
+    (url.hostname === 'lh3.googleusercontent.com' && url.pathname.startsWith('/d/')) ||
+    url.pathname.startsWith('/_x/lh3/d/');                    // אותן תמונות מגוגל – דרך הכתובת שלנו (api.nechami-app.com)
 }
 
 async function thumb(req) {                                   // תמונות: מהזיכרון קודם, עם תקרת כמות

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';                  // "טביעת אצב
 import { readFileSync, writeFileSync } from 'node:fs';     // קריאה/כתיבה של sw.js אחרי הבנייה
 import { resolve } from 'node:path';                       // נתיבים
 import { HOME_URLS } from './src/lib/rest-urls.ts';        // כתובות מסך הבית (אותה הגדרה שהאפליקציה משתמשת בה)
+import { API_PROXY, OWN_DOMAIN, SUPABASE_DIRECT } from './src/config.ts'; // הכתובת שלנו (לטלפונים כשרים)
 
 // ---------- 1. מסך הבית מתחיל להביא נתונים עוד לפני שהקוד נטען ----------
 // סקריפט קטן בתוך index.html: לקהל (לא מחובר, לא חוזר מקישור כניסה) מתחיל מיד את שתי הקריאות של מסך הבית.
@@ -14,7 +15,8 @@ function earlyData(): Plugin {
   const js = `(function(){try{` +
     `if(/[?&](code|t)=/.test(location.search))return;` +                                              // חוזרים מקישור כניסה – לא
     `for(var i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i)||''))return;` + // צוות מחובר – הקוד יקרא בעצמו
-    `var p=window.__nmPre={},g=function(u){p[u]=fetch(u);p[u].catch(function(){})};` +               // מתחילים בקשה ושומרים אותה
+    `var D=${JSON.stringify(OWN_DOMAIN)},n=location.hostname,O=(n===D||n.slice(-D.length-1)==='.'+D)?${JSON.stringify(API_PROXY)}:'';` + // נפתחנו מהכתובת שלנו? אז המסד דרכה (כמו onOwnDomain ב-config.ts)
+    `var p=window.__nmPre={},g=function(u){if(O)u=u.replace(${JSON.stringify(SUPABASE_DIRECT)},O);p[u]=fetch(u);p[u].catch(function(){})};` + // מתחילים בקשה ושומרים אותה (בכתובת שהקוד יחפש)
     `g(${JSON.stringify(HOME_URLS.corners)});` +                                                       // הפינות (גם בתפריט בכל מסך)
     `var h=location.hash;if(!h||h==='#'||h==='#/')g(${JSON.stringify(HOME_URLS.fresh)});` +            // "חדש" – רק כשנפתחים בבית
     `}catch(e){}})();`;

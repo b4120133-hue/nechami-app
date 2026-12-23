@@ -1,6 +1,7 @@
 // כל הקריאות למסד במקום אחד. מסך לא מדבר עם המסד ישירות – רק דרך הפונקציות כאן.
 import { hasStoredSession, supabase } from './supabase';                   // החיבור למסד (נטען רק כשצריך)
 import { HOME_URLS, ITEM_FIELDS, NEW_LIMIT, getJson, restUrl, rpcBeacon } from './rest'; // קריאות קלות לקהל (בלי ספריית Supabase)
+import { onOwnDomain } from '../config';                                    // האם נפתחנו מהכתובת שלנו
 import type { Corner, Item } from './types';                               // תיאורי הנתונים
 import type { RequestKind, Values } from './forms';                         // סוגי הטפסים
 
@@ -127,7 +128,7 @@ export async function sendRequest(r: {                                      // �
   if (error) throw new Error(/יותר מדי|כבר נשלחה/.test(error.message) ? error.message : 'השליחה לא הצליחה – בדקו את מספר הטלפון ונסו שוב'); // הודעה ברורה (גם "כבר נשלחה")
 }
 
-export const REAL_HOST = () => location.hostname === 'b4120133-hue.github.io'; // האתר האמיתי (לא מחשב / אתר בדיקה)
+export const REAL_HOST = () => location.hostname === 'b4120133-hue.github.io' || onOwnDomain(); // האתר האמיתי – הכתובת הרגילה או הכתובת שלנו (לא מחשב / אתר בדיקה)
 export const countable = () => REAL_HOST() && !hasStoredSession(); // סופרים רק קהל, ורק באתר האמיתי (לא צוות, לא אתר הבדיקה)
 
 const seen = new Set<string>();                                             // מה כבר נספר בביקור הזה

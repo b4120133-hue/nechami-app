@@ -1,7 +1,7 @@
 // דפי התהילים היומיים, בתוך "היום שלי": אותן הגדרות שנחמי בחרה בסטודיו (פרק, עיצוב, גופן, ניקוד), מהמסד (studio_tasks).
 // הציור מועתק מהסטודיו של יודי (tehRows / tehPages), עם שינוי אחד שנחמי ביקשה: פרק לא ארוך נכנס בדף אחד.
 import { supabase } from './supabase';                           // המשימות של הסטודיו במסד
-import { SUPABASE_URL } from '../config';                         // לקובץ העיצוב בתיקיית pool
+import { SUPABASE_URL, ext } from '../config';                         // לקובץ העיצוב בתיקיית pool
 
 import { gem, todayYmd, type Teh } from './tehillimDays';                    // החשבון (פרק היום, חלוקה לדפים)
 import { balance, split, STOP_119 } from './tehillimDays';            // החלוקה לדפים, וקי״ט
@@ -35,7 +35,7 @@ function clean(t: Teh, s: string): string {                       // הטקסט 
 async function verses(t: Teh, n: number): Promise<string[]> {     // הפסוקים (נשמרים בטלפון – אותו זיכרון כמו הסטודיו)
   let raw: string[] | null = null; try { raw = JSON.parse(localStorage.getItem('teh:' + n) || 'null'); } catch { /* אין */ }
   if (!raw) {
-    const r = await fetch(`https://www.sefaria.org/api/texts/Psalms.${n}?context=0&commentary=0&pad=0`), j = await r.json(); raw = j.he;
+    const r = await fetch(ext(`https://www.sefaria.org/api/texts/Psalms.${n}?context=0&commentary=0&pad=0`)), j = await r.json(); raw = j.he;
     if (!Array.isArray(raw) || !raw.length) throw new Error('הפרק לא ירד');
     try { localStorage.setItem('teh:' + n, JSON.stringify(raw)); } catch { /* מלא */ }
   }

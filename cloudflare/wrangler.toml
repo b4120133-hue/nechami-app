@@ -1,0 +1,10 @@
+# הגדרות ה-Worker ב-Cloudflare (העלאה: npx wrangler deploy --config cloudflare/wrangler.toml, אחרי התחברות לחשבון של יודי)
+name = "nechami-app"                      # שם ה-Worker
+main = "worker.js"                        # הקוד
+compatibility_date = "2026-12-01"         # גרסת הסביבה של Cloudflare
+
+routes = [                                # הכתובות שלנו – Custom Domains (Cloudflare יוצר לבד את רשומות ה-DNS והתעודה)
+  { pattern = "nechami-app.com", custom_domain = true },      # הדף
+  { pattern = "www.nechami-app.com", custom_domain = true },  # הדף (עם www)
+  { pattern = "api.nechami-app.com", custom_domain = true },  # המסד והשירותים
+]

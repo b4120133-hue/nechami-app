@@ -1,0 +1,61 @@
+// Worker ב-Cloudflare: כל האפליקציה דרך כתובת אחת שלנו (nechami-app.com), כדי שמסנני טלפונים כשרים יאשרו רק אותה.
+// אין כאן שום סוד: רק מעבירים בקשות הלאה, כמו שהן. המפתח הציבורי והכניסה עוברים בכותרות של הבקשה עצמה.
+//
+//   nechami-app.com / www.nechami-app.com  → הדף עצמו (GitHub Pages, ‎/nechami-app/...). הכתובת הישנה לא משתנה בכלל.
+//   api.nechami-app.com/...                → המסד (Supabase): נתונים, כניסה, פונקציות, אחסון/סרטונים, realtime (websocket).
+//   api.nechami-app.com/_x/<שירות>/...     → שירותים חיצוניים קבועים בלבד (תמונות גוגל, זמני שבת, תהילים) – לא "פרוקסי פתוח".
+
+const PAGES = 'https://b4120133-hue.github.io';                 // איפה הדף יושב היום
+const BASE = '/nechami-app/';                                    // התיקייה של האפליקציה (כמו base ב-vite.config.ts)
+const SUPABASE = 'https://iaexoqubblgancpjhbgz.supabase.co';     // המסד
+const EXTERNAL = {                                               // שירותים חיצוניים מותרים (אותה רשימה כמו ext() ב-src/config.ts)
+  lh3: 'https://lh3.googleusercontent.com/',                     // תמונות גיבוי מגוגל
+  hebcal: 'https://www.hebcal.com/',                             // זמני שבת וחגים
+  sefaria: 'https://www.sefaria.org/',                           // פרקי תהילים
+};
+const HOP = ['host', 'cf-connecting-ip', 'cf-ipcountry', 'cf-ray', 'cf-visitor', 'x-forwarded-proto', 'x-real-ip']; // כותרות של Cloudflare שלא מעבירים הלאה
+
+export default {
+  async fetch(request) {                                         // כל בקשה שמגיעה לכתובת שלנו
+    const url = new URL(request.url);                            // מה ביקשו
+    if (url.hostname.startsWith('api.')) return api(request, url); // המסד והשירותים
+    return site(request, url);                                   // הדף עצמו
+  },
+};
+
+async function site(request, url) {                              // הדף: מעבירים ל-GitHub Pages באותה תיקייה בדיוק
+  if (url.pathname === '/' || url.pathname === '') return Response.redirect(`${url.origin}${BASE}${url.search}`, 302); // כתובת ריקה → לאפליקציה
+  if (!url.pathname.startsWith(BASE)) return new Response('לא נמצא', { status: 404 }); // רק תיקיית האפליקציה (לא אתרים אחרים של החשבון)
+  const res = await fetch(PAGES + url.pathname + url.search, { // אותו נתיב ב-GitHub Pages
+    method: request.method, headers: clean(request.headers), redirect: 'manual', // הפניות עוברות כמו שהן
+  });
+  const out = new Response(res.body, res);                       // מעתיקים כדי שאפשר לשנות כותרות
+  const loc = out.headers.get('location');                       // הפניה (למשל תיקייה בלי / בסוף)?
+  if (loc && loc.startsWith(PAGES)) out.headers.set('location', url.origin + loc.slice(PAGES.length)); // נשארים בכתובת שלנו
+  return out;                                                    // הדף, הקבצים, sw.js – בלי שינוי
+}
+
+async function api(request, url) {                               // המסד והשירותים
+  const ext = url.pathname.match(/^\/_x\/([a-z0-9]+)\/(.*)$/);   // ‎/_x/<שירות>/<נתיב>
+  if (ext) {                                                     // שירות חיצוני
+    const base = EXTERNAL[ext[1]];                               // רק מהרשימה
+    if (!base || request.method !== 'GET' && request.method !== 'HEAD') return new Response('לא מותר', { status: 403 }); // שום דבר אחר
+    const res = await fetch(base + ext[2] + url.search, { method: request.method, headers: { accept: request.headers.get('accept') || '*/*' } }); // בלי עוגיות/כניסה – רק קריאה
+    const out = new Response(res.body, res);                     // מעתיקים
+    out.headers.set('access-control-allow-origin', '*');         // הדפדפן מרשה לקרוא (גם לשמירת התמונות בזיכרון)
+    out.headers.delete('set-cookie');                            // לא מעבירים עוגיות של אתרים אחרים
+    return out;
+  }
+  const target = SUPABASE + url.pathname + url.search;           // אותו נתיב בדיוק במסד (‎/rest/v1, /auth/v1, /storage/v1, /functions/v1, /realtime/v1)
+  const init = { method: request.method, headers: clean(request.headers), redirect: 'manual' }; // כל הכותרות (מפתח, כניסה, Range לסרטונים, Upgrade ל-websocket)
+  if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body; // גוף הבקשה (טפסים, העלאות) – בזרימה, בלי לאגור
+  const res = await fetch(target, init);                         // שולחים למסד. websocket: התשובה (101) כבר מחוברת ועוברת כמו שהיא
+  if (res.status === 101) return res;                            // realtime – מחזירים את החיבור עצמו
+  return new Response(res.body, res);                            // כל השאר: גוף בזרימה (סרטונים 206 עם Range), כותרות CORS של Supabase נשארות
+}
+
+function clean(h) {                                              // עותק של הכותרות בלי אלה של Cloudflare
+  const out = new Headers(h);                                    // עותק
+  for (const k of HOP) out.delete(k);                            // מוחקים
+  return out;
+}
