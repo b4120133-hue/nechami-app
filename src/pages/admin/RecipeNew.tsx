@@ -7,7 +7,7 @@ import { useCached } from '../../lib/cache';
 import { getCorners } from '../../lib/api';
 import { aiRecipe } from '../../lib/ai';                                  // ה-AI שמסדר
 import { recipeCards, type Recipe } from '../../lib/cards';               // הציור בתבנית
-import { download, saveCards } from '../../lib/cards-save';
+import { download, sameName, saveCards, toTrashAll } from '../../lib/cards-save'; // שמירה + החלפת ישן
 import { CardPreview } from '../../components/CardPreview';            // לחיצה → בגודל מלא
 
 export default function RecipeNew() { return <StaffOnly><Inner /></StaffOnly>; }
@@ -46,11 +46,20 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
     return () => { alive = false; clearTimeout(t); };
   }, [full, photoUrl]);
 
-  async function save(publish: boolean) {
+  const [dup, setDup] = useState<{ publish: boolean; ids: string[]; where: string } | null>(null); // כבר יש מתכון בשם הזה – מחכים ל"להחליף"
+  async function save(publish: boolean, replace = false) {
     const targets = fixed ?? (corner ? [corner] : []);                      // לאן שומרים
     if (!full || !cards.length || !targets.length) { setMsg({ ok: false, t: 'צריך תמונה, מתכון מסודר ופינה' }); return; }
-    setBusy('שומר…'); setMsg(null);
-    try { let t = ''; for (const c of targets) t = await saveCards(cards, { title: full.title, corner: c, body: asText(full), publish, admin: role === 'admin' }); setMsg({ ok: true, t }); } // לכל פינה
+    setBusy('שומר…'); setMsg(null); setDup(null);
+    try {
+      const old = (await Promise.all(targets.map((c) => sameName(full.title, c)))).flat(); // מה כבר קיים בשם הזה
+      if (old.length && !replace) {                                         // קודם מראים שיש כזה – לא מחליפים בלי לחיצה
+        const pub = old.some((x) => x.status === 'published');              // איפה הוא עכשיו
+        setDup({ publish, ids: old.map((x) => x.id), where: pub ? 'בקהילה' : 'בספרייה' }); setBusy(null); return;
+      }
+      if (old.length && role === 'admin') await toTrashAll(old.map((x) => x.id)); // הישן → לזבל (אפשר להחזיר), נשאר רק האחרון
+      let t = ''; for (const c of targets) t = await saveCards(cards, { title: full.title, corner: c, body: asText(full), publish, admin: role === 'admin' }); setMsg({ ok: true, t }); // לכל פינה
+    }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     setBusy(null);
   }
@@ -92,6 +101,10 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
               <button className="btn" disabled={!!busy} onClick={() => save(true)}>{role === 'admin' ? 'לפרסם בקהילה' : 'לשלוח לנחמי'}</button>
               {role === 'admin' && <button className="btn ghost" disabled={!!busy} onClick={() => save(false)}>לשמור בספרייה</button>}
             </div>
+            {dup && <div className="err" role="alert">{/* יש כבר מתכון בשם הזה – מראים ושואלים */}
+              <p>כבר יש מתכון בשם "{full?.title}" {dup.where}.{role === 'admin' ? ' להחליף אותו בזה החדש? (הישן עובר לזבל, ואפשר להחזיר אותו מהספרייה)' : ' משנים קצת את השם, או מבקשים מנחמי להחליף.'}</p>
+              {role === 'admin' && <div className="two"><button className="btn" onClick={() => save(dup.publish, true)}>כן, להחליף</button><button className="btn ghost" onClick={() => setDup(null)}>ביטול</button></div>}
+            </div>}
             {busy && <p className="note" role="status">{busy}</p>}{/* "שומר…" ליד הכפתורים */}
             {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</p>}{/* הצליח / לא הצליח – ממש מתחת לכפתור שנלחץ */}
             <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => cards.forEach((c, i) => download(c, `${full?.title ?? 'מתכון'}${cards.length > 1 ? `-${i + 1}` : ''}.jpg`))}>להוריד לטלפון (לסטטוס)</button>

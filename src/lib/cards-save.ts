@@ -1,8 +1,16 @@
 // שמירת כרטיסים שצוירו בטלפון (מתכון / מחמאה) כפריטי תמונה בפינה. כרטיס 1/2 נשמר אחרון – כך הוא מופיע ראשון בפינה.
 import { toBlob } from './cards';
 import { makeThumb, removeMedia, uploadMedia, uploadThumb } from './storage'; // אחסון + תמונה ממוזערת
-import { createItem, titleTaken } from './admin';                          // המסד
+import { createItem, titleTaken, updateItem } from './admin';              // המסד
+import { supabase } from './supabase';                                     // לחיפוש כפילויות
 import { drop } from './memory';                                          // לרענן רשימות
+
+export async function sameName(title: string, corner: string) {          // מה כבר יש בפינה בשם הזה (גם בחלקים "(1/2)") – כדי להראות ולהחליף
+  const t = title.trim();                                                  // השם בלי רווחים
+  const { data } = await supabase.from('items').select('id,title,status').eq('corner_id', corner).neq('status', 'archived').or(`title.eq."${t.replace(/"/g, '')}",title.like."${t.replace(/"/g, '')} (%/%)"`); // אותו שם או חלקים שלו
+  return (data ?? []) as { id: string; title: string; status: string }[];  // הרשימה
+}
+export const toTrashAll = (ids: string[]) => Promise.all(ids.map((id) => updateItem(id, { status: 'archived' }))); // הישן → לזבל (אפשר להחזיר מהספרייה, "הוסר")
 
 export async function saveCards(cards: HTMLCanvasElement[], o: { title: string; corner: string; body: string; publish: boolean; admin: boolean }, onPct?: (p: number) => void) {
   const names = cards.length > 1 ? cards.map((_, i) => `${o.title} (${i + 1}/${cards.length})`) : [o.title]; // שם לכל כרטיס
