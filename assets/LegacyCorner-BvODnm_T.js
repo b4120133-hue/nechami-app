@@ -1,0 +1,1 @@
+import{B as e,C as t,K as n,Y as r}from"./main-D_dTRgJE.js";var i=e();function a(){let{n:e=``}=r(),{data:a,loading:o}=t(),s=a?.find(t=>!t.parent_id&&t.sort===Number(e));return s?(0,i.jsx)(n,{to:`/c/${s.id}`,replace:!0}):o?(0,i.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,i.jsx)(n,{to:`/`,replace:!0})}export{a as default};
