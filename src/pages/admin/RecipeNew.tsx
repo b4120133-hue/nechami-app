@@ -68,8 +68,8 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
         <label className="btn ghost wide">{shots.length ? `${shots.length} צילומי מתכון ✓` : 'או: צילום של המתכון'}
           <input className="sr-only" type="file" accept="image/*" multiple onChange={(e) => setShots([...(e.target.files ?? [])].slice(0, 6))} /></label>
         <button className="btn wide" style={{ marginTop: 12 }} disabled={!!busy} onClick={sort}>לסדר בתבנית</button>
-        {busy && <p className="note" role="status">{busy}</p>}
-        {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</p>}
+        {busy && !cards.length && <p className="note" role="status">{busy}</p>}{/* "ה-AI מסדר…" */}
+        {msg && !cards.length && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</p>}{/* לפני שיש תצוגה – ההודעה כאן למעלה */}
 
         {r && <>
           <h2 style={{ marginTop: 20 }}>בודקים ומתקנים</h2>
@@ -92,6 +92,8 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
               <button className="btn" disabled={!!busy} onClick={() => save(true)}>{role === 'admin' ? 'לפרסם בקהילה' : 'לשלוח לנחמי'}</button>
               {role === 'admin' && <button className="btn ghost" disabled={!!busy} onClick={() => save(false)}>לשמור בספרייה</button>}
             </div>
+            {busy && <p className="note" role="status">{busy}</p>}{/* "שומר…" ליד הכפתורים */}
+            {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</p>}{/* הצליח / לא הצליח – ממש מתחת לכפתור שנלחץ */}
             <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => cards.forEach((c, i) => download(c, `${full?.title ?? 'מתכון'}${cards.length > 1 ? `-${i + 1}` : ''}.jpg`))}>להוריד לטלפון (לסטטוס)</button>
           </>}
         </>}

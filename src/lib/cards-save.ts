@@ -6,7 +6,7 @@ import { drop } from './memory';                                          // ל�
 
 export async function saveCards(cards: HTMLCanvasElement[], o: { title: string; corner: string; body: string; publish: boolean; admin: boolean }, onPct?: (p: number) => void) {
   const names = cards.length > 1 ? cards.map((_, i) => `${o.title} (${i + 1}/${cards.length})`) : [o.title]; // שם לכל כרטיס
-  for (const n of names) if (await titleTaken(n, o.corner)) throw new Error('כבר יש בפינה הזו פריט בשם הזה. משנים קצת את השם');
+  for (const n of names) if (await titleTaken(n, o.corner)) throw new Error('כבר יש בפינה הזו פריט בשם הזה (אולי נשמר קודם בספרייה). משנים קצת את השם, או מפרסמים אותו מהספרייה'); // הסבר ברור למה לא עלה
   const now = o.admin && o.publish;                                        // נחמי מפרסמת; עורך → לאישור
   for (let i = cards.length - 1; i >= 0; i--) {                            // מהאחרון לראשון
     const blob = await toBlob(cards[i]), file = new File([blob], `card-${Date.now()}-${i + 1}.jpg`, { type: 'image/jpeg' });
