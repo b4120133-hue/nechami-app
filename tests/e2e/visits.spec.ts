@@ -64,22 +64,10 @@ test.describe('חדש מאז הביקור הקודם', () => {
   });
 });
 
-test.describe('סרטון היום', () => {
-  test('מוצג סרטון אחד, לפי התאריך בישראל', async ({ page }) => {
-    await openHome(page);
-    const d = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }); // היום בישראל
-    const ids = VIDEOS.map((v) => v.id).sort();                                     // אותו סדר קבוע כמו בקוד
-    const want = ids[Math.floor(Date.parse(d) / 864e5) % ids.length];               // הסרטון שצריך להופיע היום
-    const hero = page.locator('a.hero');
-    await expect(hero).toHaveCount(1);
-    await expect(hero).toHaveAttribute('href', `#/i/${want}`);                     // הסרטון הנכון
-    await expect(hero).toHaveAccessibleName(`סרטון היום: פריט ${want}`);            // קורא מסך שומע מה זה
-  });
-
-  test('אין סרטונים – אין אזור ריק', async ({ page }) => {
-    await openHome(page, undefined, []);                                            // אין סרטונים
-    await expect(page.getByRole('heading', { name: /סרטון היום/ })).toHaveCount(0);
-  });
+test('סרטון היום בוטל (23.12): אין אותו בבית', async ({ page }) => {      // המפעיל ביקש להוריד
+  await openHome(page);                                                            // מסך הבית עם סרטונים
+  await expect(page.getByRole('heading', { name: /סרטון היום/ })).toHaveCount(0);  // אין כותרת
+  await expect(page.locator('a.hero')).toHaveCount(0);                            // ואין כרטיס
 });
 
 test('הבית: פינות שקשורות זו לזו יושבות יחד, ופינה לא מוכרת נכנסת ל"עוד"', async ({ page }) => {

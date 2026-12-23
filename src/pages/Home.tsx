@@ -12,7 +12,6 @@ import { useAuth } from '../lib/auth';                           // מי מחו�
 import { useDebounced } from '../lib/useDebounced';              // מחכה שיסיימו להקליד
 import { InstallButton } from '../components/InstallButton';     // "📲 להוריד לטלפון"
 import { PushButton } from '../components/PushButton';           // "🔔 לקבל התראה"
-import { VideoOfDay } from '../components/VideoOfDay';           // "🎬 סרטון היום"
 import { isNew } from '../lib/media';                            // האם פריט חדש (מאז הביקור הקודם)
 import { previousVisit } from '../lib/visits';                   // מתי היה הביקור הקודם
 import { PRAYER_LINK } from '../components/PrayerPopup';         // הקישור לטופס השמות
@@ -98,8 +97,6 @@ export default function Home() {
               ))}
             </nav>
             {corners.error && !corners.data && <p className="note">אין חיבור כרגע. נסו שוב בעוד רגע</p>} {/* תקלה ואין גיבוי */}
-
-            <VideoOfDay />                                        {/* סרטון היום */}
 
             <PushButton />                                        {/* התראות לטלפון */}
 
