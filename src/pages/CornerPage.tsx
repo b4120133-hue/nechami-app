@@ -4,7 +4,8 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';      
 import { TopBar } from '../components/TopBar';                  // הפס העליון
 import { CardSkeleton, ItemCard } from '../components/ItemCard'; // כרטיסים
 import { useCached } from '../lib/cache';                       // טעינה מהירה
-import { lookOf } from '../lib/looks';                           // לכל פינה פריסה משלה
+import { lookOf } from '../lib/looks';
+import { CornerIcon } from '../components/CornerIcon';           // האימוג'י של כל תיקייה (חזר לבקשת יודי)                           // לכל פינה פריסה משלה
 import { Coupon } from '../components/Coupon';                  // קופון מסודר
 import { RaffleEntry } from '../components/RaffleEntry';         // פינת הגרלות → מסך ההגרלה
 import { useAuth } from '../lib/auth';                          // הנהלה?
@@ -84,7 +85,7 @@ function Corner({ id }: { id: string }) {
           <nav className="corners" style={{ margin: '14px 0' }} aria-label="פינות-משנה">
             {[...links, ...subs].map((s) => (
               <Link key={s.id} to={`/c/${s.id}`} className="corner"> {/* כניסה לפינת-משנה */}
-                {links.length ? LABEL[s.title] ?? s.title : s.title}
+                <CornerIcon c={s} />{links.length ? LABEL[s.title] ?? s.title : s.title}
               </Link>
             ))}
           </nav>

@@ -86,7 +86,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
           <L onClose={onClose} to="/liked">השמורים שלי</L>
           <L onClose={onClose} to="/publish">פרסום בקהילה</L>
           {(corners.data ?? []).filter((c) => !c.parent_id).map((c) => (   // כל הפינות
-            <L key={c.id} onClose={onClose} to={`/c/${c.id}`}>{c.title}</L>
+            <L key={c.id} onClose={onClose} to={`/c/${c.id}`}>{`${c.icon ? c.icon + '  ' : ''}${c.title}`}</L>
           ))}
         </section>}
 

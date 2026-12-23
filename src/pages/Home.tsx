@@ -2,7 +2,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';                       // כלים של React
 import { Link, useNavigate } from 'react-router-dom';            // קישורים בין מסכים
 import { inApp, takeAfterInstall } from '../lib/install';          // פתיחה ראשונה מהאפליקציה
-import { TopBar } from '../components/TopBar';                   // הפס העליון
+import { TopBar } from '../components/TopBar';
+import { CornerIcon } from '../components/CornerIcon';           // האימוג'י של הפינה (חזר לבקשת יודי)                   // הפס העליון
 import { ItemCard } from '../components/ItemCard';               // כרטיסי פריטים (בחיפוש)
 import { useCached } from '../lib/cache';                        // טעינה מהירה עם זיכרון
 import { getNewItems, searchItems } from '../lib/api'; // קריאות למסד
@@ -86,6 +87,7 @@ export default function Home() {
                   )}
                   {g.list.map((c) => (
                     <Link key={c.id} to={`/c/${c.id}`} className="corner"> {/* לחיצה → הפינה */}
+                      <CornerIcon c={c} />                                       {/* האימוג'י של הפינה */}
                       {c.title}                                                 {/* שם הפינה */}
                       {newCorners.has(c.id) && <span className="dot" role="img" aria-label="יש חדש" />} {/* נקודה = יש כאן משהו חדש */}
                     </Link>

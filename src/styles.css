@@ -521,3 +521,10 @@ progress { accent-color: var(--bg); }
 .st-tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .st-tiles.three .st-tile b { font-size: 26px; } /* שורת ההורדות */
 .kpis.st-in { margin-top: 0; } .kpis.st-in > div { background: #fff; } /* מספרים בתוך כרטיס: לבן על קרם */
 /* ===== end stats ===== */
+
+/* ===== אימוג'י של פינות (חזר לבקשת יודי) ===== */
+.corner .ico { display: block; font-size: 30px; line-height: 1; margin: 0 auto 4px; }         /* האימוג'י מעל השם */
+.corner .ico.face { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }        /* התמונה של נחמית – עיגול */
+nav[aria-label="פינות-משנה"] .corner .ico { font-size: 24px; }                                  /* בתיקיות – קצת קטן יותר */
+nav[aria-label="פינות-משנה"] .corner .ico.face { width: 34px; height: 34px; }
+/* ===== end corner icons ===== */
