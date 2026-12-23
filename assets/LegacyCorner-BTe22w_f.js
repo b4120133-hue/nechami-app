@@ -1,0 +1,1 @@
+import{V as e,X as t,q as n,w as r}from"./main-BWPys05I.js";var i=e();function a(){let{n:e=``}=t(),{data:a,loading:o}=r(),s=a?.find(t=>!t.parent_id&&t.sort===Number(e));return s?(0,i.jsx)(n,{to:`/c/${s.id}`,replace:!0}):o?(0,i.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,i.jsx)(n,{to:`/`,replace:!0})}export{a as default};
