@@ -59,18 +59,6 @@ export default function Raffle() {
               <InstallButton />                                     {/* הורדה / הסבר */}
               <p className="note small">מהמחשב אי אפשר. פותחים את הקישור בטלפון.</p>
             </section>
-          ) : info.open && !inApp() && !role ? (                  // ----- בדפדפן: קודם מורידים את האפליקציה -----
-            <section aria-label="הרשמה מהאפליקציה">
-              {(rememberAfterInstall('/raffle'), null)}             {/* בפתיחה הראשונה מהאפליקציה – ישר להגרלה */}
-              <p className="lead">🎁 נרשמים להגרלה רק מתוך האפליקציה של הקהילה</p>
-              <ol className="rules">
-                <li>מורידים את האפליקציה לטלפון (הכפתור למטה, חצי דקה)</li>
-                <li>פותחים אותה מהמסך של הטלפון</li>
-                <li>נרשמים להגרלה עם שם וטלפון</li>
-              </ol>
-              <InstallButton />                                     {/* הורדה / הסבר */}
-              <p className="note small">מהמחשב אי אפשר. פותחים את הקישור בטלפון.</p>
-            </section>
           ) : info.open ? (                                       // ----- הרשמה -----
             <form onSubmit={submit} noValidate>
               <p className="note small">נרשמים פעם אחת ומקבלים {info.per_signup} {info.per_signup === 1 ? 'כרטיס' : 'כרטיסים'}. אחר כך מקבלים קישור אישי: על כל מי שנרשם דרכו – עוד {info.per_friend}.</p>
