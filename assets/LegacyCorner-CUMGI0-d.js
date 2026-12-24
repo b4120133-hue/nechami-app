@@ -1,0 +1,1 @@
+import{H as e,J as t,T as n,Z as r}from"./main-DXphhszI.js";var i=e();function a(){let{n:e=``}=r(),{data:a,loading:o}=n(),s=a?.find(t=>!t.parent_id&&t.sort===Number(e));return s?(0,i.jsx)(t,{to:`/c/${s.id}`,replace:!0}):o?(0,i.jsx)(`p`,{className:`note`,children:`טוען…`}):(0,i.jsx)(t,{to:`/`,replace:!0})}export{a as default};
