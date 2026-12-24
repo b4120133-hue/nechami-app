@@ -112,7 +112,7 @@ function Decide({ item, onClose, onDone }: { item: Item; onClose: () => void; on
         <div className="sheet-head"><b id="decide-title">{item.title}</b><button className="icon-btn" onClick={onClose} aria-label="סגירה">סגירה</button></div>
         <MediaView item={item} small />                                   {/* הסרטון (מהאחסון שלנו, או מהדרייב לפריט ישן) */}
         {item.body && <div className="body-text">{item.body}</div>}
-        <ShareStatus item={item} />                                       {/* לשתף לסטטוס בוואטסאפ */}
+        <ShareStatus item={item} group />                                 {/* לשתף בוואטסאפ: לסטטוס או ישר לקבוצה */}
         {mode === 'view' ? (
           <>
             <p className="small">לפרסם ב:</p>

@@ -8,7 +8,7 @@ import { markShared } from '../lib/shared';                                 // "
 import type { Item } from '../lib/types';                       // תיאור פריט
 import { shownTitle } from '../lib/media';                                // השם בלי הסימון הפנימי
 
-export function ShareStatus({ item, onShared }: { item: Item; onShared?: () => void }) {
+export function ShareStatus({ item, onShared, group }: { item: Item; onShared?: () => void; group?: boolean }) { // group = גם כפתור "לשלוח לקבוצה"
   const [file, setFile] = useState<File | null>(null);                     // הקובץ המוכן לשיתוף
   const [pct, setPct] = useState<number | null>(null);                     // אחוזי הורדה (null = לא בהורדה)
   const [err, setErr] = useState<string | null>(null);                     // שגיאה
@@ -25,10 +25,14 @@ export function ShareStatus({ item, onShared }: { item: Item; onShared?: () => v
     finally { setPct(null); }
   }
 
-  async function share() {                                                 // לחיצה 2: חלון השיתוף
+  async function share(toGroup = false) {                                  // לחיצה 2: חלון השיתוף (לסטטוס, או לקבוצה עם כיתוב)
     if (!file) return;
+    const text = toGroup ? [shownTitle(item.title), item.body].filter(Boolean).join('\n\n') : undefined; // לקבוצה: השם והטקסט ככיתוב
     if (navigator.canShare?.({ files: [file] })) {                         // טלפון שתומך בשיתוף קבצים
-      try { await navigator.share({ files: [file] }); markShared(item.id); onShared?.(); } catch { /* ביטלה – לא שגיאה */ }
+      try {
+        await navigator.share(text ? { files: [file], text } : { files: [file] }); // פותח את חלון השיתוף
+        if (!toGroup) { markShared(item.id); onShared?.(); }               // "שותף היום" – רק לסטטוס
+      } catch { /* ביטלה – לא שגיאה */ }
     } else {                                                               // מחשב: פשוט שומרים את הקובץ
       const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 30_000);               // מנקים מהזיכרון אחרי חצי דקה
@@ -37,10 +41,13 @@ export function ShareStatus({ item, onShared }: { item: Item; onShared?: () => v
 
   return (
     <div className="share-status">
-      {file ? <button className="btn wide" onClick={share}>לשתף עכשיו לסטטוס</button>
+      {file ? <>
+                <button className="btn wide" onClick={() => share()}>לשתף עכשיו לסטטוס</button>               {/* לסטטוס */}
+                {group && <button className="btn wide" onClick={() => share(true)}>לשלוח עכשיו לקבוצה</button>} {/* לקבוצה, עם כיתוב */}
+              </>
             : <button className="btn ghost wide" onClick={prepare} disabled={pct !== null}>
-                {pct === null ? 'לשתף לסטטוס' : `מוריד… ${Math.round(pct * 100)}%`}</button>}
-      {file && <p className="small note" role="status">בחלון שנפתח: וואטסאפ ← הסטטוס שלי</p>} {/* "מוכן" מוכרז */}
+                {pct === null ? (group ? 'לשתף בוואטסאפ (סטטוס או קבוצה)' : 'לשתף לסטטוס') : `מוריד… ${Math.round(pct * 100)}%`}</button>}
+      {file && <p className="small note" role="status">{group ? 'בחלון שנפתח: וואטסאפ ← "הסטטוס שלי" או הקבוצה הרצויה' : 'בחלון שנפתח: וואטסאפ ← הסטטוס שלי'}</p>} {/* "מוכן" מוכרז */}
       {err && <p className="err" role="alert">{err}</p>}                 {/* שגיאה מוכרזת */}
     </div>
   );
