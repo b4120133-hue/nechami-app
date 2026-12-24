@@ -3,20 +3,23 @@ import './lib/install';                                          // תופס א�
 import { StrictMode } from 'react';                              // מצב בדיקות של React (מתריע על טעויות)
 import { createRoot } from 'react-dom/client';                   // מחבר את React לדף
 import App from './App';                                         // מפת המסכים
+import { RootBoundary } from './components/LoadFailed';          // רשת ביטחון סביב כל האפליקציה
 import './styles.css';                                           // העיצוב
 import { startPresence } from './lib/presence';                  // אנשים שונים וזמן שהייה
 import { track } from './lib/api';                               // ספירת כניסות
 import { catchRef } from './lib/raffle';                        // נכנסו דרך קישור אישי להגרלה?
+import { updateReady, watchWork } from './lib/update';           // מעבר שקט לגרסה חדשה (בלי שהמסך יקפוץ)
 
 const old = location.hash.match(/^#t-1\.1\.(\d+)$/);             // קישור ישן? (למשל ‎#t-1.1.3)
 if (old) location.replace(`#/legacy/${old[1]}`);                 // מתרגמים לכתובת החדשה
 
+watchWork();                                                     // סופרים שמירות/העלאות בדרך – לא מחליפים גרסה באמצע
 track();                                                         // "מישהו פתח את האפליקציה" (פעם אחת לביקור)
 startPresence();                                                 // אנשים שונים וזמן שהייה (בלי שמות)
 catchRef();                                                      // קישור הגרלה → נספר פעם אחת, והכתובת מתנקה
 
 createRoot(document.getElementById('root')!).render(             // מציירים את האפליקציה בדף
-  <StrictMode><App /></StrictMode>,
+  <StrictMode><RootBoundary><App /></RootBoundary></StrictMode>,  // עם רשת ביטחון: תקלה לא צפויה → הודעה, לא מסך לבן
 );
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {      // רק בגרסה האמיתית (לא בפיתוח)
@@ -26,7 +29,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {      // רק בגר�
   sw.addEventListener('controllerchange', () => {                // SW חדש השתלט (עלתה גרסה חדשה)
     if (!hadOld) return;                                         // התקנה ראשונה – אין מה לרענן
     const ch = new MessageChannel();                             // שואלים את ה-SW החדש עם איזה קובץ קוד הוא עובד
-    ch.port1.onmessage = (e) => { if (e.data && !mine.endsWith(e.data)) autoUpdate(); }; // שונה מהדף – מתעדכנים לבד
+    ch.port1.onmessage = (e) => { if (typeof e.data === 'string' && e.data && mine && !mine.endsWith(e.data)) updateReady(e.data); }; // שונה מהדף – נעבור לגרסה החדשה ברגע טבעי (מעבר מסך / חזרה לאפליקציה), לא באמצע מסך
     sw.controller?.postMessage('entry', [ch.port2]);             // השאלה
   });
   addEventListener('load', () => {                               // אחרי שהדף נטען (לא מתחרה בטעינה)
@@ -39,19 +42,4 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {      // רק בגר�
       });
     }).catch(() => {});                                          // דפדפן שחוסם – האפליקציה עובדת גם בלי
   });
-}
-
-function busy(): boolean {                                       // באמצע משהו? (מקלידה בטופס / סרטון מתנגן)
-  const a = document.activeElement;                              // איפה הפוקוס
-  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true; // מקלידה – לא מרעננים לה מתחת לידיים
-  return [...document.querySelectorAll('video,audio')].some((m) => !(m as HTMLMediaElement).paused); // סרטון/שמע מתנגן
-}
-
-function autoUpdate() {                                          // יש גרסה חדשה → מתעדכנים לבד, בלי לבקש לחיצה
-  const now = () => { if (!busy()) { location.reload(); return true; } return false; }; // לא באמצע משהו → רענון שקט
-  if (document.visibilityState === 'visible' && now()) return;   // על המסך ופנויה → עכשיו
-  document.addEventListener('visibilitychange', () => {          // אחרת: כשהיא יוצאת לרגע וחוזרת
-    if (document.visibilityState === 'visible') now();           // רענון כשחוזרים (נראה כמו פתיחה רגילה)
-  });
-  const t = setInterval(() => { if (document.visibilityState === 'visible' && now()) clearInterval(t); }, 20_000); // או כשסיימה להקליד / הסרטון נגמר
 }

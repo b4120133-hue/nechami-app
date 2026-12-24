@@ -8,6 +8,9 @@
 const VERSION = 'dev';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
 const ENTRY = '';                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
 const PRECACHE = [];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
+const BUILT = 0;                                              // __BUILT__ (מתי נבנתה הגרסה הזו – מוחלף בבנייה)
+const META = 'nm-meta';                                       // מגירה קטנה: איזו גרסה פעילה כאן וממתי
+const HOLD = 30 * 60_000;                                     // חצי שעה אחרי עדכון לא חוזרים לגרסה ישנה יותר (שרת התוכן מגיש לפעמים קובץ ישן בדקות שאחרי פרסום)
 const SHELL = `shell-${VERSION}`;                             // המגירה של הגרסה הזו
 const THUMBS = 'thumbs-v1';                                   // מגירה לתמונות ממוזערות (משותפת לכל הגרסאות)
 const MAX_THUMBS = 150;                                       // כמה תמונות שומרים לכל היותר (שלא יתמלא הטלפון)
@@ -16,11 +19,26 @@ const SHELL_PATHS = [SCOPE, `${SCOPE}index.html`];            // כתובות ש
 
 self.addEventListener('install', (e) => {                     // גרסה חדשה מגיעה
   self.skipWaiting();                                         // נכנסת לתוקף מיד כשההורדה מצליחה
-  e.waitUntil(precache().catch(async (err) => {               // נכשל באמצע →
-    await caches.delete(SHELL);                               // לא משאירים מגירה חצי-מלאה
-    throw err;                                                // וההתקנה נכשלת: נשארים בגרסה הקודמת, ננסה שוב בפתיחה הבאה
-  }));
+  e.waitUntil((async () => {
+    if (await stale()) throw new Error('גרסה ישנה מזו שפעילה'); // השרת הגיש קובץ ישן רגע אחרי עדכון → לא מתקינים (אחרת האפליקציה קופצת קדימה ואחורה)
+    try { await precache(); }                                 // מורידים את הגרסה
+    catch (err) {                                             // נכשל באמצע →
+      const act = self.registration.active && (await caches.open(META).then((c) => c.match('active')).then((r) => (r ? r.json() : null)).catch(() => null)); // מה פעיל עכשיו
+      if (!act || act.version !== VERSION) await caches.delete(SHELL); // לא משאירים מגירה חצי-מלאה (אבל לא מוחקים את המגירה של הגרסה הפעילה, אם זו אותה גרסה)
+      throw err;                                              // וההתקנה נכשלת: נשארים בגרסה הקודמת, ננסה שוב בפתיחה הבאה
+    }
+  })());
 });
+
+async function stale() {                                      // האם הקובץ הזה ישן מהגרסה שכבר פעילה כאן (ועודכנה ממש עכשיו)?
+  if (!BUILT || !self.registration.active) return false;      // אין מה להשוות (פיתוח / התקנה ראשונה)
+  try {
+    const hit = await (await caches.open(META)).match('active'); // מה נרשם כשהגרסה הפעילה נכנסה
+    const act = hit ? await hit.json() : null;                // { version, built, at }
+    const since = act ? Date.now() - act.at : -1;             // כמה זמן היא פעילה
+    return !!act && act.built > BUILT && since >= 0 && since < HOLD; // חדשה מאיתנו, ונכנסה בחצי השעה האחרונה → אנחנו קובץ ישן שהשרת עוד מגיש
+  } catch { return false; }                                   // אין גישה למגירה – מתקינים כרגיל
+}
 
 async function precache() {                                   // מוריד את הגרסה החדשה למגירה שלה
   const cache = await caches.open(SHELL);                   // מגירה חדשה
@@ -43,7 +61,8 @@ function good(res) {                                          // תשובה שש
 self.addEventListener('activate', (e) => {                    // הגרסה החדשה נכנסת
   e.waitUntil((async () => {
     for (const k of await caches.keys())                      // עובר על כל המגירות
-      if (k !== SHELL && k !== THUMBS && k !== 'share-in') await caches.delete(k); // מוחק מה שלא שייך לגרסה הזו (כולל nechami-v16 של האפליקציה הישנה)
+      if (k !== SHELL && k !== THUMBS && k !== 'share-in' && k !== META) await caches.delete(k); // מוחק מה שלא שייך לגרסה הזו (כולל nechami-v16 של האפליקציה הישנה)
+    await caches.open(META).then((c) => c.put('active', new Response(JSON.stringify({ version: VERSION, built: BUILT, at: Date.now() })))).catch(() => {}); // רושמים: זו הגרסה הפעילה, מעכשיו
     await self.clients.claim();                               // משתלט על החלונות הפתוחים (הם מתרעננים לבד לגרסה החדשה)
   })());
 });

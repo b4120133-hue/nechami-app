@@ -28,7 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {                                                         // פעם אחת בפתיחה:
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setChecked(true); }); // האם כבר מחוברים?
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s)); // מאזינים לכניסה/יציאה
+    const { data } = supabase.auth.onAuthStateChange((_e, s) =>              // מאזינים לכניסה/יציאה
+      setSession((old) => (old?.access_token === s?.access_token && old?.user.id === s?.user.id ? old : s))); // אותה כניסה בדיוק (Supabase מודיע שוב בכל חזרה לאפליקציה) → לא מציירים את כל המסכים מחדש סתם
     return () => data.subscription.unsubscribe();                           // מפסיקים להאזין ביציאה
   }, []);
 

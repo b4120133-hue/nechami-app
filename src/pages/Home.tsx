@@ -18,7 +18,7 @@ import { PRAYER_LINK } from '../components/PrayerPopup';         // הקישור
 
 import { groupCorners } from '../lib/groups';                    // איזו פינה ליד איזו
 
-const MissingClients = lazy(() => import('../components/MissingClients')); // השלמת לקוחות – רק לצוות מורשה, הקהל לא מוריד את זה
+const MissingClients = lazy(() => import('../components/MissingClients').catch(() => ({ default: () => null }))); // השלמת לקוחות – רק לצוות מורשה, הקהל לא מוריד את זה. לא נטען (אין קליטה) → לא מוצג, והבית נשאר תקין
 
 export default function Home() {
   const { role, name, canCrm, asPublic } = useAuth();                         // מורשה ללקוחות?

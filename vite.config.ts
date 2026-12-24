@@ -33,7 +33,7 @@ function earlyData(): Plugin {
 
 // ---------- 2. sw.js מקבל את רשימת הקבצים של הבנייה ו-VERSION חדש – אוטומטית ----------
 const PUBLIC_PRECACHE = ['logo.png', 'brand-logo.png', 'icon-192.png', 'manifest.webmanifest', 'fonts/SecularOne.woff2', 'fonts/Heebo.woff2']; // קבצים קבועים שצריך כדי להיפתח בלי רשת
-const AUDIENCE_PAGES = /src\/pages\/(New|CornerPage|ItemPage|Advertise|RequestForm|LegacyCorner|Liked)\.tsx$/; // מסכי הקהל (קטנים) – נשמרים מראש לעבודה בלי רשת
+const AUDIENCE_PAGES = /src\/(pages\/(New|CornerPage|ItemPage|Advertise|RequestForm|LegacyCorner|Liked)|components\/(PrayerPopup|RafflePopup))\.tsx$/; // מסכי הקהל (קטנים) + שני החלונות הקופצים שנטענים בכל פתיחה – נשמרים מראש לעבודה בלי רשת
 
 function swManifest(): Plugin {
   let outDir = 'dist';                                     // לאן נבנה
@@ -73,8 +73,9 @@ function swManifest(): Plugin {
       const out = src
         .replace(/const VERSION = 'dev';/, `const VERSION = '${version}';`)                    // הגרסה
         .replace(/const ENTRY = '';/, `const ENTRY = ${JSON.stringify(entry)};`)               // הקובץ הראשי
-        .replace(/const PRECACHE = \[\];/, `const PRECACHE = ${JSON.stringify(files)};`);     // הרשימה
-      if (out === src || out.includes("VERSION = 'dev'")) throw new Error('sw: ההחלפה ב-sw.js נכשלה'); // הגנה: לא לשחרר SW בלי גרסה
+        .replace(/const PRECACHE = \[\];/, `const PRECACHE = ${JSON.stringify(files)};`)      // הרשימה
+        .replace(/const BUILT = 0;/, `const BUILT = ${Date.now()};`);                         // מתי נבנה (כדי שטלפון לא יחזור לגרסה ישנה יותר)
+      if (out === src || out.includes("VERSION = 'dev'") || out.includes('const BUILT = 0;')) throw new Error('sw: ההחלפה ב-sw.js נכשלה'); // הגנה: לא לשחרר SW בלי גרסה
       writeFileSync(p, out);
     },
   };

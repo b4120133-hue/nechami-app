@@ -14,7 +14,7 @@ function page(load: () => Promise<{ default: ComponentType }>) {
   return lazy(() => load().catch((err) => {
     let last = 0;                                                // הטעינה-מחדש הקודמת
     try { last = Number(sessionStorage.getItem(RELOADED)) || 0; } catch { /* זיכרון חסום */ }
-    if (Date.now() - last > 30_000) {                            // לא טענו מחדש בחצי הדקה האחרונה (מונע לולאה בלי רשת)
+    if (navigator.onLine !== false && Date.now() - last > 30_000) { // יש רשת (בלי רשת רענון לא יעזור – רק יקפיץ את המסך), ולא טענו מחדש בחצי הדקה האחרונה (מונע לולאה)
       try { sessionStorage.setItem(RELOADED, String(Date.now())); } catch { /* זיכרון חסום */ }
       location.reload();                                         // טוענים מחדש → גרסה עדכנית
       return new Promise<never>(() => {});                       // ובינתיים "טוען…"
@@ -67,10 +67,16 @@ function WarmUp() {
   return null;                                                   // לא מציג כלום
 }
 
-const BackupNudge = lazy(() => import('./components/BackupNudge')); // נטען רק לצוות
-const ProNudge = lazy(() => import('./components/ProNudge'));      // ליודי: "נא לשדרג ל-Pro"
-const PrayerPopup = lazy(() => import('./components/PrayerPopup')); // בכניסה: "שמות לתפילה בקברי צדיקים"
-const RafflePopup = lazy(() => import('./components/RafflePopup')); // לקהל: "יש הגרלה – תשתפי ותקבלי כרטיסים"
+// תוספת שאינה מסך (חלון קופץ / תזכורת): אם הקובץ שלה לא נטען (אין קליטה, או שעלתה גרסה חדשה) – פשוט לא מוצגת.
+// בלי זה, תוספת אחת שלא נטענה הייתה מפילה את כל האפליקציה למסך לבן.
+const Nothing = () => null;                                       // "כלום" – במקום תוספת שלא נטענה
+function extra(load: () => Promise<{ default: ComponentType }>) {
+  return lazy(() => load().catch(() => ({ default: Nothing }))); // נכשל → כלום, והאפליקציה ממשיכה כרגיל
+}
+const BackupNudge = extra(() => import('./components/BackupNudge')); // נטען רק לצוות
+const ProNudge = extra(() => import('./components/ProNudge'));      // ליודי: "נא לשדרג ל-Pro"
+const PrayerPopup = extra(() => import('./components/PrayerPopup')); // בכניסה: "שמות לתפילה בקברי צדיקים"
+const RafflePopup = extra(() => import('./components/RafflePopup')); // לקהל: "יש הגרלה – תשתפי ותקבלי כרטיסים"
 function Nudge() { const { role } = useAuth(); return role === 'admin' ? <Suspense fallback={null}><ProNudge /><BackupNudge /></Suspense> : null; }
 
 export default function App() {

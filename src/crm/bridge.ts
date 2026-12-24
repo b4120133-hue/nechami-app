@@ -70,6 +70,15 @@ function loadAll(): Promise<void> {                                        // מ
   if (!loading) loading = fetchAll().finally(() => { loading = null; });
   return loading;
 }
+function differs(col: Col, docs: Map<string, Doc>): boolean {              // האם הרשימה מהמסד שונה ממה שכבר מוצג?
+  const old = cache[col];                                                 // מה שמוצג עכשיו
+  if (docs.size !== old.size) return true;                                // נוסף / נמחק משהו
+  for (const [id, doc] of docs) {
+    if (!old.has(id)) return true;                                        // רשומה חדשה
+    if (JSON.stringify(doc) !== JSON.stringify(old.get(id))) return true; // התוכן עצמו שונה (גם שינוי שנדחה וצריך לחזור למצב האמיתי)
+  }
+  return false;                                                           // זהה – אין מה לצייר מחדש
+}
 async function fetchAll() {
   for (let attempt = 0; attempt < 3; attempt++) {                          // עד 3 ניסיונות, אם נשמר משהו באמצע
     const g = gen;                                                         // מצב השמירות בהתחלה
@@ -83,8 +92,11 @@ async function fetchAll() {
     }
     if (g !== gen) continue;                                               // נשמר משהו בזמן הטעינה → התמונה ישנה, מביאים שוב
     for (const op of outbox.values()) { if (op.doc) fresh[op.col].set(op.id, op.doc); else fresh[op.col].delete(op.id); } // שינויים שעוד לא נשלחו – נשארים על המסך
+    const first = !ready;                                                  // טעינה ראשונה? (אז מציגים הכול)
+    const moved = COLS.filter((c) => first || differs(c, fresh[c])); // באילו רשימות באמת השתנה משהו
     COLS.forEach((c) => { cache[c] = fresh[c]; ver[c] = fv[c]; });
-    ready = true; emitAll(); void saveCache();
+    ready = true; moved.forEach(emit);                                     // מציירים מחדש רק מה שהשתנה – הרענון של כל חצי דקה לא מקפיץ את המסך סתם
+    void saveCache();                                                      // העותק בטלפון (כולל הגרסאות) – תמיד, כמו קודם
     return;
   }
 }
