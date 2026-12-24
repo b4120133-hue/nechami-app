@@ -26,13 +26,19 @@ export default {
 async function site(request, url) {                              // הדף: מעבירים ל-GitHub Pages באותה תיקייה בדיוק
   if (url.pathname === '/' || url.pathname === '') return Response.redirect(`${url.origin}${BASE}${url.search}`, 302); // כתובת ריקה → לאפליקציה
   if (!url.pathname.startsWith(BASE)) return new Response('לא נמצא', { status: 404 }); // רק תיקיית האפליקציה (לא אתרים אחרים של החשבון)
+  const rest = url.pathname.slice(BASE.length);                  // הנתיב בתוך תיקיית האפליקציה
+  const fresh = rest === '' || rest === 'index.html' || rest === 'sw.js' || rest.endsWith('.webmanifest'); // קבצים שמשתנים בכל פרסום (בלי חותמת בשם)
+  const hashed = rest.startsWith('assets/');                     // קבצי בנייה עם חותמת בשם – לא משתנים לעולם
   const res = await fetch(PAGES + url.pathname + url.search, { // אותו נתיב ב-GitHub Pages
     method: request.method, headers: clean(request.headers), redirect: 'manual', // הפניות עוברות כמו שהן
+    cf: fresh ? { cacheTtl: 0, cacheEverything: false } : undefined, // קבצים משתנים: לא שומרים אצל Cloudflare, תמיד מ-GitHub
   });
   const out = new Response(res.body, res);                       // מעתיקים כדי שאפשר לשנות כותרות
   const loc = out.headers.get('location');                       // הפניה (למשל תיקייה בלי / בסוף)?
   if (loc && loc.startsWith(PAGES)) out.headers.set('location', url.origin + loc.slice(PAGES.length)); // נשארים בכתובת שלנו
-  return out;                                                    // הדף, הקבצים, sw.js – בלי שינוי
+  if (res.ok && fresh) out.headers.set('cache-control', 'no-cache'); // הטלפון בודק כל פעם אם יש גרסה חדשה (במקום לחכות 4 שעות)
+  if (res.ok && hashed) out.headers.set('cache-control', 'public, max-age=31536000, immutable'); // קבצים קבועים: נשמרים בטלפון, טעינה מהירה
+  return out;                                                    // הדף והקבצים
 }
 
 async function api(request, url) {                               // המסד והשירותים
