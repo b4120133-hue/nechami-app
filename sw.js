@@ -5,9 +5,12 @@
 //   כל בנייה כותבת כאן (vite.config.ts) את רשימת הקבצים שלה ו-VERSION חדש → הקובץ משתנה → הדפדפן מזהה גרסה חדשה בפתיחה הבאה,
 //   מוריד אותה ברקע למגירה חדשה, ובפתיחה שאחריה היא זו שנפתחת. אם האפליקציה פתוחה – היא מתרעננת לבד לגרסה החדשה (לא באמצע הקלדה או סרטון).
 // למה אין מסך לבן: index.html והקבצים שהוא מפנה אליהם יושבים תמיד באותה מגירה (של אותה גרסה), ונבדק שהם מתאימים זה לזה.
-const VERSION = 'b92e8071de50';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
-const ENTRY = "assets/main-C6MUDGzs.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
-const PRECACHE = ["assets/main-C6MUDGzs.js","assets/main-DEzsSMwq.css","assets/rolldown-runtime-BLXQ4ufn.js","assets/supabase-D9hau3Wd.js","assets/config-D1-BHo-m.js","assets/Advertise-BBDwgtWy.js","assets/forms-BnsHD53b.js","assets/CornerPage-ClwS2vFQ.js","assets/Coupon-wwFD-EbJ.js","assets/coupon-aeHxxHUV.js","assets/MediaView-Cf8TXP0c.js","assets/storage-BLRoCtiv.js","assets/ItemPage-BSNqSaz3.js","assets/likes-D-fe1bQf.js","assets/LegacyCorner-DCPEE93y.js","assets/Liked-BpwjvwjC.js","assets/New-DpPZgeh0.js","assets/RequestForm-C6f6LZo1.js","logo.png","brand-logo.png","icon-192.png","manifest.webmanifest","fonts/SecularOne.woff2","fonts/Heebo.woff2"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
+const VERSION = '36e723cc0d1d';                                        // __VERSION__ (מוחלף בבנייה – אין צורך לשנות ידנית)
+const ENTRY = "assets/main-Bw_V4YBf.js";                                             // __ENTRY__ (קובץ הקוד הראשי של הגרסה הזו)
+const PRECACHE = ["assets/main-Bw_V4YBf.js","assets/main-DEzsSMwq.css","assets/rolldown-runtime-BLXQ4ufn.js","assets/supabase-D9hau3Wd.js","assets/config-D1-BHo-m.js","assets/Advertise-CL3vf-z-.js","assets/forms-BnsHD53b.js","assets/CornerPage-Bhq8C9q9.js","assets/Coupon-CfsTU08R.js","assets/coupon-aeHxxHUV.js","assets/MediaView-BLKfcF7_.js","assets/storage-BLRoCtiv.js","assets/ItemPage-DKJ7EAay.js","assets/likes-KQjOwS17.js","assets/LegacyCorner-ii2m-ooA.js","assets/Liked-BVmccF6Z.js","assets/New-CAkdRltC.js","assets/RafflePopup-Cje2dxI1.js","assets/RequestForm--T7cBZm0.js","logo.png","brand-logo.png","icon-192.png","manifest.webmanifest","fonts/SecularOne.woff2","fonts/Heebo.woff2"];                                          // __PRECACHE__ (קבצי האפליקציה לקהל: נשמרים מראש)
+const BUILT = 1798106204165;                                              // __BUILT__ (מתי נבנתה הגרסה הזו – מוחלף בבנייה)
+const META = 'nm-meta';                                       // מגירה קטנה: איזו גרסה פעילה כאן וממתי
+const HOLD = 30 * 60_000;                                     // חצי שעה אחרי עדכון לא חוזרים לגרסה ישנה יותר (שרת התוכן מגיש לפעמים קובץ ישן בדקות שאחרי פרסום)
 const SHELL = `shell-${VERSION}`;                             // המגירה של הגרסה הזו
 const THUMBS = 'thumbs-v1';                                   // מגירה לתמונות ממוזערות (משותפת לכל הגרסאות)
 const MAX_THUMBS = 150;                                       // כמה תמונות שומרים לכל היותר (שלא יתמלא הטלפון)
@@ -16,11 +19,26 @@ const SHELL_PATHS = [SCOPE, `${SCOPE}index.html`];            // כתובות ש
 
 self.addEventListener('install', (e) => {                     // גרסה חדשה מגיעה
   self.skipWaiting();                                         // נכנסת לתוקף מיד כשההורדה מצליחה
-  e.waitUntil(precache().catch(async (err) => {               // נכשל באמצע →
-    await caches.delete(SHELL);                               // לא משאירים מגירה חצי-מלאה
-    throw err;                                                // וההתקנה נכשלת: נשארים בגרסה הקודמת, ננסה שוב בפתיחה הבאה
-  }));
+  e.waitUntil((async () => {
+    if (await stale()) throw new Error('גרסה ישנה מזו שפעילה'); // השרת הגיש קובץ ישן רגע אחרי עדכון → לא מתקינים (אחרת האפליקציה קופצת קדימה ואחורה)
+    try { await precache(); }                                 // מורידים את הגרסה
+    catch (err) {                                             // נכשל באמצע →
+      const act = self.registration.active && (await caches.open(META).then((c) => c.match('active')).then((r) => (r ? r.json() : null)).catch(() => null)); // מה פעיל עכשיו
+      if (!act || act.version !== VERSION) await caches.delete(SHELL); // לא משאירים מגירה חצי-מלאה (אבל לא מוחקים את המגירה של הגרסה הפעילה, אם זו אותה גרסה)
+      throw err;                                              // וההתקנה נכשלת: נשארים בגרסה הקודמת, ננסה שוב בפתיחה הבאה
+    }
+  })());
 });
+
+async function stale() {                                      // האם הקובץ הזה ישן מהגרסה שכבר פעילה כאן (ועודכנה ממש עכשיו)?
+  if (!BUILT || !self.registration.active) return false;      // אין מה להשוות (פיתוח / התקנה ראשונה)
+  try {
+    const hit = await (await caches.open(META)).match('active'); // מה נרשם כשהגרסה הפעילה נכנסה
+    const act = hit ? await hit.json() : null;                // { version, built, at }
+    const since = act ? Date.now() - act.at : -1;             // כמה זמן היא פעילה
+    return !!act && act.built > BUILT && since >= 0 && since < HOLD; // חדשה מאיתנו, ונכנסה בחצי השעה האחרונה → אנחנו קובץ ישן שהשרת עוד מגיש
+  } catch { return false; }                                   // אין גישה למגירה – מתקינים כרגיל
+}
 
 async function precache() {                                   // מוריד את הגרסה החדשה למגירה שלה
   const cache = await caches.open(SHELL);                   // מגירה חדשה
@@ -43,7 +61,8 @@ function good(res) {                                          // תשובה שש
 self.addEventListener('activate', (e) => {                    // הגרסה החדשה נכנסת
   e.waitUntil((async () => {
     for (const k of await caches.keys())                      // עובר על כל המגירות
-      if (k !== SHELL && k !== THUMBS && k !== 'share-in') await caches.delete(k); // מוחק מה שלא שייך לגרסה הזו (כולל nechami-v16 של האפליקציה הישנה)
+      if (k !== SHELL && k !== THUMBS && k !== 'share-in' && k !== META) await caches.delete(k); // מוחק מה שלא שייך לגרסה הזו (כולל nechami-v16 של האפליקציה הישנה)
+    await caches.open(META).then((c) => c.put('active', new Response(JSON.stringify({ version: VERSION, built: BUILT, at: Date.now() })))).catch(() => {}); // רושמים: זו הגרסה הפעילה, מעכשיו
     await self.clients.claim();                               // משתלט על החלונות הפתוחים (הם מתרעננים לבד לגרסה החדשה)
   })());
 });
