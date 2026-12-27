@@ -56,7 +56,7 @@ test('ספרייה: חיפוש שידוכים מראה את הדפים הקבו�
   await admin(page, [item(4, 'שידוך לבחור 14.12'), item(3, '📌 שידוכים 2: לפני שמתקשרים'), item(2, '📌 שידוכים 1: מה שולחים אליי')]);
   await page.goto('#/admin/library?q=שידוכים');
   await expect(page.getByRole('link', { name: /להכין דף שידוך/ })).toHaveAttribute('href', /studio\/#shidduchim$/);
-  await expect(page.locator('.row b').first()).toHaveText('📌 שידוכים 1: מה שולחים אליי');
+  await expect(page.locator('.row:not(.fhit) b').first()).toHaveText('📌 שידוכים 1: מה שולחים אליי');
   await page.getByRole('searchbox').fill('שידו');
-  await expect(page.locator('.row .r-text > b')).toHaveText(['📌 שידוכים 1: מה שולחים אליי', '📌 שידוכים 2: לפני שמתקשרים', 'שידוך לבחור 14.12']);
+  await expect(page.locator('.row:not(.fhit) .r-text > b')).toHaveText(['📌 שידוכים 1: מה שולחים אליי', '📌 שידוכים 2: לפני שמתקשרים', 'שידוך לבחור 14.12']);
 });

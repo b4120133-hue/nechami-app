@@ -50,10 +50,10 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
         {staffView && role === 'admin' && (                               // ----- נחמי: רק מה שצריך -----
           <section>
             <h3>הניהול שלי</h3>
-            <L onClose={onClose} to="/admin/today">היום שלי</L>
+            <L onClose={onClose} to="/admin/library">ספרייה – כל החומר שלי</L> {/* ראשון: כאן מוצאים הכל, לפי מפרסם ותיקייה */}
+            <L onClose={onClose} to="/admin/upload">להעלות חומר חדש</L>     {/* בפנים: גם "לשלוח למיון" */}
             <L onClose={onClose} to="/admin/review" n={counts.pending + (counts.sort ?? 0)}>מחכה לאישור</L> {/* כולל מה שמחכה למיון */}
-            <L onClose={onClose} to="/admin/upload">להעלות</L>              {/* בפנים: גם "לשלוח למיון" */}
-            <L onClose={onClose} to="/admin/library">ספרייה</L>
+            <L onClose={onClose} to="/admin/today">היום שלי</L>
             <L onClose={onClose} to="/admin/requests" n={counts.requests}>בקשות מהקהל</L>
             <h3>עוד</h3>                                                   {/* זמני שבת – בפינה שלהם; קישור לסטטוס – בפינת הפרסומים; הגרלה – בפינת ההגרלות */}
             <L onClose={onClose} to="/admin/stats">כמה נכנסו</L>

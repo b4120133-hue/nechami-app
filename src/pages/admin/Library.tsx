@@ -64,8 +64,9 @@ function LibraryInner() {
   const kids = (pid: string | null) => all.filter((c) => (c.parent_id ?? null) === pid); // תתי-תיקיות של תיקייה
   const under = (id: string): string[] => [id, ...kids(id).flatMap((c) => under(c.id))]; // תיקייה + כל מה שבתוכה
   const countIn = (id: string) => {                                        // כמה פריטים בתיקייה (כולל תתי-תיקיות)
-    if (id === NONE) return items?.filter((i) => !i.corner_id || !all.some((c) => c.id === i.corner_id)).length ?? 0;
-    const ids = under(id); return items?.filter((i) => i.corner_id && ids.includes(i.corner_id)).length ?? 0;
+    const pool = (term.trim().length >= 2 ? recall<Item[]>('lib:0:') : null) ?? items; // בחיפוש: סופרים מהרשימה המלאה, לא מתוצאות החיפוש
+    if (id === NONE) return pool?.filter((i) => !i.corner_id || !all.some((c) => c.id === i.corner_id)).length ?? 0;
+    const ids = under(id); return pool?.filter((i) => i.corner_id && ids.includes(i.corner_id)).length ?? 0;
   };
   const path = (id: string | null) => {                                    // שביל: ספרייה ‹ מתכונים ‹ פרווה
     const out: { id: string; title: string }[] = [];
@@ -73,6 +74,11 @@ function LibraryInner() {
     while (c) { out.unshift({ id: c.id, title: c.title }); c = all.find((x) => x.id === c!.parent_id); } // עולים עד הראש
     return out;
   };
+  const advRoot = all.find((c) => c.title === 'מפרסמים');                  // תיקיית המפרסמים (בתוך "פרסומים והמלצות")
+  const advertisers = advRoot ? kids(advRoot.id).sort((a, b) => a.title.localeCompare(b.title, 'he')) : []; // כל המפרסמים, לפי א"ב – קיצור דרך בראש הספרייה
+  const t2 = term.trim();                                                  // מה שמחפשים
+  const folderHits = t2.length >= 2 ? all.filter((c) => c.title !== 'חומרי מקור' && matches(c.title, t2)).slice(0, 12) : []; // תיקיות שהשם שלהן מתאים לחיפוש ("פוד אפיל" ← התיקייה של פוד אפיל)
+  const trail = (id: string) => path(id).map((c) => c.title).join(' ‹ ');  // איפה התיקייה נמצאת
   const plan = admin ? planByTitle(recall<Item[]>('lib:0:') ?? items ?? []) : []; // סרטונים עם תאריך בשם שעוד לא תוזמנו
   const [planning, setPlanning] = useState<'ask' | 'busy' | null>(null);   // חלונית התזמון
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null); // מה יצא
@@ -141,7 +147,7 @@ function LibraryInner() {
     <>
       <TopBar title={admin ? 'ספרייה' : 'מה שלחתי'} />
       <main className="page">
-        <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש: שם עסק, חודש, בוקר טוב…" aria-label="חיפוש בספרייה לפי שם" /> {/* שם לשדה גם לקורא מסך */}
+        <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש: שם מפרסם, שם סרטון, חודש…" aria-label="חיפוש בספרייה לפי שם" /> {/* שם לשדה גם לקורא מסך */}
         <div className="tabs">{TABS.map(([l], i) => <button key={l} className={'tab' + (i === tab ? ' on' : '')} aria-pressed={i === tab} onClick={() => setTab(i)}>{l}</button>)}</div> {/* הלשונית הנבחרת מוכרזת */}
         {said && <p className={said.ok ? 'pill ok' : 'err'} role={said.ok ? 'status' : 'alert'}>{said.text}</p>}
         {plan.length > 0 && !searching && folder === null && (                                 /* יש סרטונים עם תאריך בשם → להעלות אותם לבד */
@@ -161,6 +167,26 @@ function LibraryInner() {
             {split && kind && <span> ‹ <b aria-current="page">{kind}</b></span>}
           </nav>)}
         {failed ? <LoadFailed onRetry={() => setTick((t) => t + 1)} /> : !items ? <p className="note">טוען…</p> : (<>
+          {searching && !flat && folderHits.length > 0 && (                  /* חיפוש: קודם התיקיות שמתאימות – לחיצה נכנסת לכל החומר שבהן */
+            <section aria-label="תיקיות שמתאימות לחיפוש">
+              <h3 className="month">תיקיות</h3>
+              <div className="rows">{folderHits.map((c) => (
+                <button key={c.id} className="row fhit" onClick={() => { setQ(''); go(c.id); }}>
+                  <span className="r-text"><b>📁 {c.title}</b><small>{trail(c.id)} · {countIn(c.id)} פריטים</small></span>
+                </button>))}</div>
+              <h3 className="month">קבצים</h3>
+            </section>)}
+          {!searching && folder === null && advertisers.length > 0 && (     /* ראש הספרייה: המפרסמים בלחיצה אחת */
+            <section aria-label="מפרסמים">
+              <h3 className="month">מפרסמים – לחיצה על שם רואה את כל החומר שלו</h3>
+              <div className="corners folders">
+                {advertisers.map((c) => { const n = countIn(c.id); return (
+                  <button key={c.id} className={'corner' + (n ? '' : ' empty')} onClick={() => go(c.id)} aria-label={`${c.title}, ${n} פריטים`}>
+                    {c.title}<small className="cnt">{n}</small>
+                  </button>); })}
+              </div>
+              <h3 className="month">כל התיקיות</h3>
+            </section>)}
           {subs.length > 0 && (                                              /* תיקיות (פינות) – כמו במחשב */
             <div className="corners folders">
               {subs.map((c) => { const n = countIn(c.id); return (
