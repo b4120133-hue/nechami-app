@@ -82,7 +82,7 @@ test('אין לקוחות בשום מקום: מבקש קובץ גיבוי וקו
   expect([...saved.keys()].sort()).toEqual(['customers/a', 'orders/b']);
 });
 
-for (const [who, o] of [['מנהל אחר (לא נחמי)', { name: 'SAVYON' }], ['נחמי, כשהלקוחות כבר במסד', { has: true }]] as const)
+for (const [who, o] of [['מנהל אחר (לא נחמי)', { name: 'TESTER' }], ['נחמי, כשהלקוחות כבר במסד', { has: true }]] as const)
   test(`${who}: לא שואלים ולא לוקחים כלום מהטלפון`, async ({ page }) => {
     const saved = await staff(page, { phone: true, ...o });
     await expect(page.getByRole('heading', { name: 'לראות וליהנות' })).toBeVisible();
