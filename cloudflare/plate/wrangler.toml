@@ -1,0 +1,7 @@
+# Worker לניסוי "להגיש בצלחת" (העלאה: npx wrangler deploy --config cloudflare/plate/wrangler.toml)
+name = "nechami-plate"                    # שם ה-Worker
+main = "worker.js"                        # הקוד
+compatibility_date = "2026-12-01"         # גרסת הסביבה
+workers_dev = true                        # כתובת workers.dev לניסוי
+[ai]
+binding = "AI"                            # מנוע ה-AI של Cloudflare (בלי מפתח)

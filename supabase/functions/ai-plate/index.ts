@@ -1,0 +1,68 @@
+// ai-plate: צילום אוכל (גם בקופסה/סיר) → אותו אוכל בדיוק מוגש בצלחת יפה (בקשת המפעיל 24.12).
+// לא ממציאים כלום: אותה מנה, אותה צורה וצבע, בלי תוספות וקישוטים. נחמי בוחרת אם להשתמש בתוצאה או במקור.
+// המפתח הוא GEMINI_API_KEY בשרת (לא יוצא החוצה). רק צוות מחובר (או מפתח בדיקה זמני בזמן הניסוי).
+import { createClient } from 'npm:@supabase/supabase-js@2';                     // הספרייה של Supabase
+
+const MODELS = ['gemini-3-pro-image-preview', 'gemini-3.1-flash-image-preview', 'gemini-2.5-flash-image']; // מודלי עריכת תמונה – הראשון שקיים
+const TEST_HASH = '98f5db852140dacce25c2d302245ad6b64547f0d96107a1064f5075683296f75'; // טביעת אצבע של מפתח הבדיקה הזמני (המפתח עצמו רק במחשב; מוסר אחרי הניסוי)
+const MAX_B64 = 10 * 1048576;                                                  // עד 10MB תמונה
+const cors = {                                                                  // מותר לקרוא מהאפליקציה בדפדפן
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-plate-test',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const out = (body: unknown, status = 200) =>                                     // תשובה בפורמט קבוע
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+async function allowed(req: Request): Promise<boolean> {                        // מי מורשה
+  const t = req.headers.get('x-plate-test');                                    // מפתח בדיקה זמני מהמחשב (נמחק אחרי הניסוי)
+  if (t) {                                                                      // נשלח מפתח בדיקה?
+    const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))).map((x) => x.toString(16).padStart(2, '0')).join(''); // טביעת אצבע שלו
+    if (h === TEST_HASH) return true;                                           // תואם – ניסוי מורשה
+  }
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, ''); // כניסת צוות
+  if (!token) return false;                                                     // אין כניסה
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const { data: u } = await admin.auth.getUser(token);                         // מי זה
+  if (!u?.user) return false;                                                   // לא מחובר
+  const { data } = await admin.from('staff').select('role').eq('user_id', u.user.id).maybeSingle(); // יש לו תפקיד?
+  return !!data;                                                                // רק צוות
+}
+
+const PROMPT = `Edit this photo. Take the exact food that is in it and serve it on a plate.
+Strict rules:
+- Keep the food IDENTICAL: same pasta/food shape, same size of pieces, same colours, same coating and crumbs, same texture. Do not change the dish into anything else.
+- Do NOT add any ingredient, garnish, herbs, greens, cheese, sauce or decoration that is not already in the photo.
+- Remove the container, box, lid, pot or tray completely. Show one generous serving on a single plain white ceramic plate.
+- Setting: a real home kitchen or dining table, warm natural window daylight, light wooden or linen surface, shallow depth of field.
+- It must look like a real photo taken by a good home cook with a phone: natural light and shadows, slight imperfection, real grain. Not glossy, not CGI, not "perfect AI".
+- No people, no hands, no text, no logos, no watermarks.
+- Output a vertical photo, the plate centred, seen from about 45 degrees.`;
+
+Deno.serve(async (req) => {                                                     // כל בקשה
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });   // בדיקת דפדפן
+  if (req.method !== 'POST') return out({ error: 'method' }, 405);              // רק POST
+  if (!(await allowed(req))) return out({ error: 'staff only' }, 401);          // רק מורשים
+  const key = Deno.env.get('GEMINI_API_KEY');                                   // המפתח בשרת
+  if (!key) return out({ error: 'no key' }, 500);                               // לא הוגדר
+  const b = await req.json().catch(() => ({})) as { image?: { mime?: string; data?: string }; extra?: string }; // התמונה
+  const img = b.image;                                                          // תמונה אחת
+  if (!img?.data || img.data.length > MAX_B64) return out({ error: 'too big or empty' }, 413); // גודל
+  if (!/^image\/(jpeg|png|webp)$/.test(img.mime ?? '') || !/^[A-Za-z0-9+/=]+$/.test(img.data.slice(0, 200))) return out({ error: 'bad image' }, 400); // סוג
+  const extra = typeof b.extra === 'string' ? b.extra.slice(0, 300) : '';       // הערה קצרה (למשל "בלי ירוק")
+  const parts = [{ text: PROMPT + (extra ? `\nAlso: ${extra}` : '') }, { inlineData: { mimeType: img.mime, data: img.data } }]; // הוראות + תמונה
+  const body = JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['IMAGE'], temperature: 0.4 } }); // מבקשים תמונה בחזרה
+  let last = '';                                                                // השגיאה האחרונה
+  for (const m of MODELS) {                                                     // המודל הראשון שעובד
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body });
+    const j = await r.json().catch(() => ({})) as { error?: { message?: string }; candidates?: { content?: { parts?: { inlineData?: { mimeType?: string; data?: string } }[] } }[] };
+    if (r.status === 404 || r.status === 400 && /not (found|supported)/i.test(j.error?.message ?? '')) { last = j.error?.message ?? 'not found'; continue; } // אין מודל כזה – הבא
+    if (r.status === 429) { last = j.error?.message ?? 'quota'; continue; }     // אין מכסה למודל הזה – מנסים את הבא
+    if (!r.ok) return out({ error: j.error?.message ?? `HTTP ${r.status}` }, r.status === 429 ? 429 : 502); // שגיאה (בלי המפתח)
+    const pic = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData; // התמונה שחזרה
+    if (!pic?.data) { last = 'no image from ' + m; continue; }                   // לא חזרה תמונה – הבא
+    return out({ model: m, image: { mime: pic.mimeType ?? 'image/png', data: pic.data } }); // מחזירים לאפליקציה
+  }
+  return out({ error: last || 'no model' }, 502);                               // אף מודל לא עבד
+});
