@@ -18,26 +18,34 @@ async function asStaff(page: Page) {                                       // מ
   await page.route('**/rest/v1/corners**', (r) => r.fulfill({ json: CORNERS }));
 }
 
-test('למיון: שם חדש + פינה → נשמר בפינה; זבל → הוסר; וכשנגמר – הודעה', async ({ page }) => {
-  await asStaff(page);
-  const queue = [V(1, 'IMG_0001.mp4'), V(2, 'IMG_0002.mp4')];
-  const patches: Record<string, unknown>[] = [];
+test('למיון: רשת של תמונות קטנות → בוחרים סרטון → שם + פינה → נשמר; זבל → הוסר; וכשנגמר – הודעה', async ({ page }) => {
+  await asStaff(page);                                                     // מחוברים כנחמי
+  const queue = [V(2, 'IMG_0002.mp4'), V(1, 'IMG_0001.mp4')];              // מה שמחכה (החדש ראשון)
+  const patches: Record<string, unknown>[] = [];                           // השינויים שנשלחו
   await page.route('**/rest/v1/items**', (r) => {
     const req = r.request(), q = new URL(req.url()).searchParams;
     if (req.method() === 'PATCH') { patches.push(req.postDataJSON()); const gone = q.get('id')?.replace('eq.', ''); queue.splice(queue.findIndex((x) => x.id === gone), 1); return r.fulfill({ status: 204, body: '' }); }
     if (req.method() === 'HEAD') return r.fulfill({ status: 200, headers: { 'content-range': `0-0/${queue.length}` }, body: '' });
-    if (q.get('source') === 'eq.sort') return r.fulfill({ json: queue.slice(0, 1) });
+    if (q.get('source') === 'eq.sort') { expect(q.get('order')).toBe('created_at.desc'); return r.fulfill({ json: queue }); } // הכול, החדשים ראשונים
     return r.fulfill({ json: [] });                                        // השם לא תפוס
   });
   await page.goto('./#/admin/sort');
-  await expect(page.getByLabel('שם הסרטון')).toHaveValue('IMG 0001');    // שם התחלתי מהקובץ
+  await expect(page.getByText('2 סרטונים מחכים למיון')).toBeVisible();    // הספירה
+  await expect(page.locator('.sort-grid li')).toHaveCount(2);              // שתי תמונות קטנות
+  await expect(page.locator('.sort-grid li').first()).toContainText('IMG 0002'); // החדש ראשון
+  await page.getByRole('button', { name: 'IMG 0001' }).click();            // בוחרים דווקא את השני
+  await expect(page.getByLabel('שם הסרטון')).toHaveValue('IMG 0001');    // נפתח הנכון
   await expect(page.getByRole('button', { name: 'לשמור בפינה' })).toBeDisabled(); // קודם בוחרים פינה
   await page.getByLabel('שם הסרטון').fill('עוגת שמרים');
   await pickCorner(page, 'לאיזו פינה?', ['מתכונים']);
   await page.getByRole('button', { name: 'לשמור בפינה' }).click();
   await expect(page.getByRole('status')).toContainText('נשמר ✓ בספרייה, בפינה מתכונים');
   expect(patches[0]).toMatchObject({ corner_id: id(1), title: 'עוגת שמרים' });
-  await expect(page.getByLabel('שם הסרטון')).toHaveValue('IMG 0002');    // הבא בתור
+  await expect(page.locator('.sort-grid li')).toHaveCount(1);              // חזרנו לרשת – נשאר אחד
+  await page.getByRole('button', { name: 'IMG 0002' }).click();
+  await page.getByRole('button', { name: '→ חזרה לכל הסרטונים' }).click(); // אפשר לחזור בלי לעשות כלום
+  await expect(page.locator('.sort-grid li')).toHaveCount(1);
+  await page.getByRole('button', { name: 'IMG 0002' }).click();
   await page.getByRole('button', { name: 'לזבל' }).click();
   await expect(page.getByRole('status')).toContainText('הועבר לזבל');
   expect(patches[1]).toMatchObject({ status: 'archived' });

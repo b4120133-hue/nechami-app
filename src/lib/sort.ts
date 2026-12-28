@@ -21,6 +21,12 @@ export async function nextToSort(skip: string[] = []): Promise<Item | null> { //
   return (data?.[0] as Item | undefined) ?? null;
 }
 
+export async function listToSort(): Promise<Item[]> {                      // כל מה שמחכה למיון – לרשת של תמונות קטנות (בקשת יודי 28.12)
+  const { data, error } = await waiting().order('created_at', { ascending: false }).limit(200); // החדשים ראשונים, עד 200
+  if (error) throw new Error('לא הצלחנו לטעון. בודקים שיש אינטרנט ומנסים שוב'); // הודעה פשוטה
+  return (data as Item[] | null) ?? [];                                      // הרשימה (או ריקה)
+}
+
 export async function alreadyUp(size: number): Promise<boolean> {        // הקובץ הזה כבר הועלה פעם? לפי הגודל המדויק בבתים (השם משתנה במיון, הגודל לא)
   const { data } = await supabase.from('items').select('id').eq('source', 'sort').eq('size_bytes', size).limit(1);
   return !!data?.length;
