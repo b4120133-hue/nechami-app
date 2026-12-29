@@ -82,9 +82,9 @@ Deno.serve(async (req) => {
       method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body });
     const j = await r.json().catch(() => ({})) as { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] };
     if (r.status === 404) { last = j.error?.message ?? 'not found'; continue; }  // אין מודל כזה – הבא
-    if (!r.ok) return out({ error: j.error?.message ?? `HTTP ${r.status}` }, r.status === 429 ? 429 : 502); // בלי המפתח
+    if (!r.ok) { console.error('gemini', m, r.status, (j.error?.message ?? '').slice(0, 300)); last = j.error?.message ?? `HTTP ${r.status}`; if (r.status >= 500 || r.status === 429 || r.status === 400) continue; return out({ error: last }, 502); } // נרשם ביומן (בלי המפתח); עומס/מודל לא זמין – מנסים את הבא
     const raw = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
     try { return out({ model: m, data: JSON.parse(raw) }); } catch { return out({ error: 'bad answer' }, 502); }
   }
-  return out({ error: last || 'no model' }, 502);
+  return out({ error: last || 'no model' }, /quota|RESOURCE|429/i.test(last) ? 429 : 502); // אף מודל לא עבד
 });
