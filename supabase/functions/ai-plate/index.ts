@@ -1,25 +1,19 @@
-// ai-plate: צילום אוכל (גם בקופסה/סיר) → אותו אוכל בדיוק מוגש בצלחת יפה (בקשת המפעיל 24.12).
+// ai-plate: צילום אוכל (גם בקופסה/סיר) → אותו אוכל בדיוק מוגש בצלחת יפה (בקשת המפעיל 24.12, ג'מיני מ-29.12).
 // לא ממציאים כלום: אותה מנה, אותה צורה וצבע, בלי תוספות וקישוטים. נחמי בוחרת אם להשתמש בתוצאה או במקור.
-// המפתח הוא GEMINI_API_KEY בשרת (לא יוצא החוצה). רק צוות מחובר (או מפתח בדיקה זמני בזמן הניסוי).
+// המפתח: GEMINI_PLATE_KEY – מפתח נפרד עם חיוב לפי שימוש (כך ש-ai-format נשאר על המפתח החינמי של יודי). רק צוות מחובר.
 import { createClient } from 'npm:@supabase/supabase-js@2';                     // הספרייה של Supabase
 
-const MODELS = ['gemini-3-pro-image-preview', 'gemini-3.1-flash-image-preview', 'gemini-2.5-flash-image']; // מודלי עריכת תמונה – הראשון שקיים
-const TEST_HASH = '98f5db852140dacce25c2d302245ad6b64547f0d96107a1064f5075683296f75'; // טביעת אצבע של מפתח הבדיקה הזמני (המפתח עצמו רק במחשב; מוסר אחרי הניסוי)
+const MODELS = ['gemini-2.5-flash-image', 'gemini-3.1-flash-image-preview']; // מודל עריכה מהיר (שניות) וזול; השני – רק אם הראשון לא זמין
 const MAX_B64 = 10 * 1048576;                                                  // עד 10MB תמונה
 const cors = {                                                                  // מותר לקרוא מהאפליקציה בדפדפן
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-plate-test',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const out = (body: unknown, status = 200) =>                                     // תשובה בפורמט קבוע
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 async function allowed(req: Request): Promise<boolean> {                        // מי מורשה
-  const t = req.headers.get('x-plate-test');                                    // מפתח בדיקה זמני מהמחשב (נמחק אחרי הניסוי)
-  if (t) {                                                                      // נשלח מפתח בדיקה?
-    const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))).map((x) => x.toString(16).padStart(2, '0')).join(''); // טביעת אצבע שלו
-    if (h === TEST_HASH) return true;                                           // תואם – ניסוי מורשה
-  }
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, ''); // כניסת צוות
   if (!token) return false;                                                     // אין כניסה
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -29,10 +23,16 @@ async function allowed(req: Request): Promise<boolean> {                        
   return !!data;                                                                // רק צוות
 }
 
-const PROMPT = `Edit this photo. Take the exact food that is in it and serve it on a plate.
-Strict rules:
-- Keep the food IDENTICAL: same pasta/food shape, same size of pieces, same colours, same coating and crumbs, same texture. Do not change the dish into anything else.
+const PROMPT = `Edit this photo. This is a faithful transfer, not a new dish: take the exact food that is in it and serve it on a plate.
+What you DO:
+- Find the food in the photo (it may be inside a box, plastic container, pot, pan or tray, and may be behind condensation).
+- Keep the food IDENTICAL: same kind of food, same shape and size of pieces, same colours, same coating and crumbs, same texture, same amount look.
+- If it is raw or fresh (salad, vegetables, fruit), it stays raw and fresh exactly as in the photo.
+What you DO NOT do:
+- Do not change the dish into anything else, do not cook, bake, roast, fry or brown anything.
+- Ignore any text, captions, stickers or logos drawn over the photo; they are not part of the food and must not appear.
 - Do NOT add any ingredient, garnish, herbs, greens, cheese, sauce or decoration that is not already in the photo.
+The result:
 - Remove the container, box, lid, pot or tray completely. Show one generous serving on a single plain white ceramic plate.
 - Setting: a real home kitchen or dining table, warm natural window daylight, light wooden or linen surface, shallow depth of field.
 - It must look like a real photo taken by a good home cook with a phone: natural light and shadows, slight imperfection, real grain. Not glossy, not CGI, not "perfect AI".
@@ -43,15 +43,16 @@ Deno.serve(async (req) => {                                                     
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });   // בדיקת דפדפן
   if (req.method !== 'POST') return out({ error: 'method' }, 405);              // רק POST
   if (!(await allowed(req))) return out({ error: 'staff only' }, 401);          // רק מורשים
-  const key = Deno.env.get('GEMINI_API_KEY');                                   // המפתח בשרת
+  const key = Deno.env.get('GEMINI_PLATE_KEY');                                 // המפתח של הצלחת (עם חיוב לפי שימוש)
   if (!key) return out({ error: 'no key' }, 500);                               // לא הוגדר
   const b = await req.json().catch(() => ({})) as { image?: { mime?: string; data?: string }; extra?: string }; // התמונה
   const img = b.image;                                                          // תמונה אחת
   if (!img?.data || img.data.length > MAX_B64) return out({ error: 'too big or empty' }, 413); // גודל
   if (!/^image\/(jpeg|png|webp)$/.test(img.mime ?? '') || !/^[A-Za-z0-9+/=]+$/.test(img.data.slice(0, 200))) return out({ error: 'bad image' }, 400); // סוג
-  const extra = typeof b.extra === 'string' ? b.extra.slice(0, 300) : '';       // הערה קצרה (למשל "בלי ירוק")
-  const parts = [{ text: PROMPT + (extra ? `\nAlso: ${extra}` : '') }, { inlineData: { mimeType: img.mime, data: img.data } }]; // הוראות + תמונה
-  const body = JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['IMAGE'], temperature: 0.4 } }); // מבקשים תמונה בחזרה
+  const extra = typeof b.extra === 'string' ? b.extra.slice(0, 600) : '';       // שם המנה והמצרכים מהמתכון (לא חובה)
+  const about = extra ? `\nThe dish in the photo is: ${extra}\nUse this only to recognise what is there. Never add anything that is not visible in the photo.` : ''; // עוזר לזהות, לא להוסיף
+  const parts = [{ text: PROMPT + about }, { inlineData: { mimeType: img.mime, data: img.data } }]; // הוראות + תמונה
+  const body = JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['IMAGE'], temperature: 0.2, imageConfig: { aspectRatio: '4:5' } } }); // תמונה אנכית, כמה שפחות "יצירתיות"
   let last = '';                                                                // השגיאה האחרונה
   for (const m of MODELS) {                                                     // המודל הראשון שעובד
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {

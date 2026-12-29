@@ -86,7 +86,7 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
         <label className="btn wide">{photo ? 'להחליף את תמונת המנה' : 'תמונת המנה'}
           <input className="sr-only" type="file" accept="image/*" onChange={(e) => pick(e.target.files?.[0] ?? null)} /></label>
         {photo && <p className="note small">✓ {orig ? 'התמונה בצלחת' : photo.name}</p>}
-        {photo && !plate && <button className="btn ghost wide" disabled={plateBusy} onClick={makePlate}>{plateBusy ? 'מגישים בצלחת… (עד דקה)' : orig ? '🍽️ לנסות צלחת אחרת' : '🍽️ להגיש בצלחת (האוכל עובר לצלחת יפה)'}</button>}
+        {photo && !plate && <button className="btn ghost wide" disabled={plateBusy} onClick={makePlate}>{plateBusy ? 'מגישים בצלחת… (כמה שניות)' : orig ? '🍽️ לנסות צלחת אחרת' : '🍽️ להגיש בצלחת (האוכל עובר לצלחת יפה)'}</button>}
         {photo && !plate && !full?.title && <p className="note small">טיפ: מדביקים את המתכון ולוחצים "לסדר בתבנית" לפני הצלחת – כך היא יוצאת נאמנה לאוכל</p>}{/* בלי שם ומצרכים המנוע מנחש */}
         {plateErr && <p className="err" role="alert">{plateErr}</p>}
         {plate && <div style={{ marginTop: 10 }}>{/* הצלחת שיצאה – בוחרים אם להשתמש */}
