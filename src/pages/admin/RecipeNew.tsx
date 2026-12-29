@@ -86,8 +86,15 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
         <label className="btn wide">{photo ? 'להחליף את תמונת המנה' : 'תמונת המנה'}
           <input className="sr-only" type="file" accept="image/*" onChange={(e) => pick(e.target.files?.[0] ?? null)} /></label>
         {photo && <p className="note small">✓ {orig ? 'התמונה בצלחת' : photo.name}</p>}
-        {photo && !plate && <button className="btn ghost wide" disabled={plateBusy} onClick={makePlate}>{plateBusy ? 'מגישים בצלחת… (כמה שניות)' : orig ? '🍽️ לנסות צלחת אחרת' : '🍽️ להגיש בצלחת (האוכל עובר לצלחת יפה)'}</button>}
-        {photo && !plate && !full?.title && <p className="note small">טיפ: מדביקים את המתכון ולוחצים "לסדר בתבנית" לפני הצלחת – כך היא יוצאת נאמנה לאוכל</p>}{/* בלי שם ומצרכים המנוע מנחש */}
+        <label className="field" style={{ marginTop: 14 }}>המתכון (להדביק כאן)<textarea value={src} onChange={(e) => setSrc(e.target.value)} placeholder="מצרכים, אופן הכנה, טיפ…" /></label>
+        <label className="btn ghost wide">{shots.length ? `${shots.length} צילומי מתכון ✓` : 'או: צילום של המתכון'}
+          <input className="sr-only" type="file" accept="image/*" multiple onChange={(e) => setShots([...(e.target.files ?? [])].slice(0, 6))} /></label>
+        <button className="btn wide" style={{ marginTop: 12 }} disabled={!!busy} onClick={sort}>לסדר בתבנית</button>
+        {busy && !cards.length && <p className="note" role="status">{busy}</p>}{/* "ה-AI מסדר…" */}
+        {msg && !cards.length && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</p>}{/* לפני שיש תצוגה – ההודעה כאן למעלה */}
+        {/* הצלחת אחרי "לסדר בתבנית" (בקשת המפעיל 29.12): קודם מסדרים, ואז הצלחת יוצאת נאמנה למתכון */}
+        {photo && !plate && <button className="btn ghost wide" style={{ marginTop: 12 }} disabled={plateBusy} onClick={makePlate}>{plateBusy ? 'מגישים בצלחת… (כמה שניות)' : orig ? '🍽️ לנסות צלחת אחרת' : '🍽️ להגיש בצלחת (האוכל עובר לצלחת יפה)'}</button>}
+        {photo && !plate && !full?.title && <p className="note small">טיפ: קודם "לסדר בתבנית" ואז הצלחת – כך היא יוצאת נאמנה לאוכל</p>}{/* בלי שם ומצרכים המנוע מנחש */}
         {plateErr && <p className="err" role="alert">{plateErr}</p>}
         {plate && <div style={{ marginTop: 10 }}>{/* הצלחת שיצאה – בוחרים אם להשתמש */}
           <img src={plateUrl} alt="המנה בצלחת" style={{ width: '100%', borderRadius: 12 }} />
@@ -96,12 +103,6 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
             <button className="btn ghost" onClick={() => setPlate(null)}>לא, להשאיר כמו שהיה</button>
           </div></div>}
         {orig && !plate && <button className="btn ghost wide" onClick={() => { setPhoto(orig); setOrig(null); }}>לחזור לתמונה המקורית</button>}
-        <label className="field" style={{ marginTop: 14 }}>המתכון (להדביק כאן)<textarea value={src} onChange={(e) => setSrc(e.target.value)} placeholder="מצרכים, אופן הכנה, טיפ…" /></label>
-        <label className="btn ghost wide">{shots.length ? `${shots.length} צילומי מתכון ✓` : 'או: צילום של המתכון'}
-          <input className="sr-only" type="file" accept="image/*" multiple onChange={(e) => setShots([...(e.target.files ?? [])].slice(0, 6))} /></label>
-        <button className="btn wide" style={{ marginTop: 12 }} disabled={!!busy} onClick={sort}>לסדר בתבנית</button>
-        {busy && !cards.length && <p className="note" role="status">{busy}</p>}{/* "ה-AI מסדר…" */}
-        {msg && !cards.length && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</p>}{/* לפני שיש תצוגה – ההודעה כאן למעלה */}
 
         {r && <>
           <h2 style={{ marginTop: 20 }}>בודקים ומתקנים</h2>

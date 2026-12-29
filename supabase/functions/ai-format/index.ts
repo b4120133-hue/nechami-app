@@ -74,15 +74,20 @@ Deno.serve(async (req) => {
   if (!text.trim() && !imgs.length) return out({ error: 'empty' }, 400);
   const parts = [{ text: kind === 'recipe' ? RECIPE : COMPLIMENT }, ...(text.trim() ? [{ text: 'המקור:\n' + text }] : []),
     ...imgs.map((i) => ({ inlineData: { mimeType: i.mime, data: i.data } }))];
-  const body = JSON.stringify({ contents: [{ role: 'user', parts }],
-    generationConfig: { temperature: 0.1, responseMimeType: 'application/json', responseSchema: SCHEMA[kind] } });
+  const gen = { temperature: 0.1, responseMimeType: 'application/json', responseSchema: SCHEMA[kind] }; // ההגדרות הבסיסיות
+  const fast = JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { ...gen, thinkingConfig: { thinkingLevel: 'low' } } }); // חשיבה קצרה – תשובה מהירה
+  const plain = JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gen }); // למודל שלא מכיר "חשיבה קצרה"
   let last = '';
   for (const m of MODELS) {                                                      // המודל הראשון שעובד
-    let r: Response;                                                             // תשובת גוגל
-    try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-      method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(m === MODELS[0] ? 70000 : 22000) }); } // הראשון עד 70 שניות (איטי עם צילומים), השאר עד 22 (הכול יחד מתחת ל-150 של השרת)
-    catch { console.error('gemini', m, 'timeout'); last = 'timeout'; continue; }   // לא ענה בזמן – המודל הבא
-    const j = await r.json().catch(() => ({})) as { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    type G = { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] }; // צורת התשובה
+    const ask = (body: string, ms: number) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(ms) }); // בקשה אחת לגוגל
+    let r: Response, j: G;                                                       // תשובת גוגל
+    try {
+      r = await ask(fast, m === MODELS[0] ? 45000 : 30000);                      // הראשון עד 45 שניות, השאר עד 30 (הכול יחד מתחת ל-150 של השרת)
+      j = await r.json().catch(() => ({})) as G;
+      if (r.status === 400 && /think/i.test(j.error?.message ?? '')) { r = await ask(plain, 25000); j = await r.json().catch(() => ({})) as G; } // לא מכיר חשיבה קצרה – שוב בלי
+    } catch { console.error('gemini', m, 'timeout'); last = 'timeout'; continue; } // לא ענה בזמן – המודל הבא
     if (r.status === 404) { console.error('gemini', m, 404); last = j.error?.message ?? 'not found'; continue; } // אין מודל כזה – הבא (נרשם ביומן)
     if (!r.ok) { console.error('gemini', m, r.status, (j.error?.message ?? '').slice(0, 300)); last = j.error?.message ?? `HTTP ${r.status}`; if (r.status >= 500 || r.status === 429 || r.status === 400) continue; return out({ error: last }, 502); } // נרשם ביומן (בלי המפתח); עומס/מודל לא זמין – מנסים את הבא
     const raw = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
