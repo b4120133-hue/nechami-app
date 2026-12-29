@@ -39,7 +39,8 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
   async function makePlate() {                                             // ✨ להגיש בצלחת
     const base = orig ?? photo; if (!base) return;                          // תמיד מהתמונה המקורית
     setPlateBusy(true); setPlateErr(''); setPlate(null);                   // מתחילים
-    try { setPlate(await toPlate(base)); } catch (e) { setPlateErr((e as Error).message); } // התוצאה / הודעה
+    const about = full?.title ? [full.title, full.subtitle, full.ingredients.filter((x) => !x.startsWith('#')).join(', ')].filter(Boolean).join('. ') : ''; // שם המנה + המצרכים מהמתכון (אם כבר סודר)
+    try { setPlate(await toPlate(base, about)); } catch (e) { setPlateErr((e as Error).message); } // התוצאה / הודעה
     setPlateBusy(false);                                                   // סיימנו
   }
 
@@ -86,6 +87,7 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
           <input className="sr-only" type="file" accept="image/*" onChange={(e) => pick(e.target.files?.[0] ?? null)} /></label>
         {photo && <p className="note small">✓ {orig ? 'התמונה בצלחת' : photo.name}</p>}
         {photo && !plate && <button className="btn ghost wide" disabled={plateBusy} onClick={makePlate}>{plateBusy ? 'מגישים בצלחת… (עד דקה)' : orig ? '🍽️ לנסות צלחת אחרת' : '🍽️ להגיש בצלחת (האוכל עובר לצלחת יפה)'}</button>}
+        {photo && !plate && !full?.title && <p className="note small">טיפ: מדביקים את המתכון ולוחצים "לסדר בתבנית" לפני הצלחת – כך היא יוצאת נאמנה לאוכל</p>}{/* בלי שם ומצרכים המנוע מנחש */}
         {plateErr && <p className="err" role="alert">{plateErr}</p>}
         {plate && <div style={{ marginTop: 10 }}>{/* הצלחת שיצאה – בוחרים אם להשתמש */}
           <img src={plateUrl} alt="המנה בצלחת" style={{ width: '100%', borderRadius: 12 }} />

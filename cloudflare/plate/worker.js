@@ -5,7 +5,7 @@
 const SUPA = 'https://iaexoqubblgancpjhbgz.supabase.co';                      // המסד
 const KEY = 'sb_publishable_H3UJ04jqM5XOVe2QbNLwbQ_ksdzxBTJ';                 // המפתח הציבורי (כמו באפליקציה)
 const MODEL = '@cf/black-forest-labs/flux-2-dev';                             // מנוע עריכת התמונות
-const PROMPT = 'Use the reference photo. Take the exact same food from it (same shape of every piece, same coating, same colours and texture, same amount look) and serve one generous portion on a plain white ceramic plate. Remove every box, container, lid, pot or tray. Do not add herbs, greens, cheese, sauce or any garnish that is not in the photo. Real home dining table, light wood, warm natural window daylight, soft shadows, shot with a phone from about 45 degrees, natural slight imperfection and grain, not glossy, not CGI. No text, no hands, no people.'; // ההוראות
+const PROMPT = 'Use the reference photo. This is an exact transfer, not a new dish: do not invent, cook, bake, roast or fry anything, and keep raw or fresh food (like salads) looking raw and fresh exactly as in the photo. Ignore any text, stickers or logos drawn over the photo. Take the exact same food from it (same shape of every piece, same coating, same colours and texture, same amount look) and serve one generous portion on a plain white ceramic plate. Remove every box, container, lid, pot or tray. Do not add herbs, greens, cheese, sauce or any garnish that is not in the photo. Real home dining table, light wood, warm natural window daylight, soft shadows, shot with a phone from about 45 degrees, natural slight imperfection and grain, not glossy, not CGI. No text, no hands, no people.'; // ההוראות
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }; // מהאפליקציה בדפדפן
 
 async function isStaff(auth) {                                                // האם הכניסה שייכת לאיש צוות?
@@ -29,9 +29,9 @@ export default {
     const inForm = await req.formData();                                       // התמונה שנשלחה
     const img = inForm.get('image');                                           // הקובץ
     if (!img || typeof img === 'string' || img.size > 8 * 1048576) return new Response('bad image', { status: 400, headers: cors }); // עד 8MB
-    const extra = String(inForm.get('extra') || '').slice(0, 300);             // הערה קצרה (לא חובה)
+    const extra = String(inForm.get('extra') || '').slice(0, 600);             // שם המנה והמצרכים מהמתכון (לא חובה)
     const fd = new FormData();                                                 // הבקשה למנוע
-    fd.append('prompt', PROMPT + (extra ? ' Also: ' + extra : ''));            // הוראות
+    fd.append('prompt', PROMPT + (extra ? ' The dish in the photo is (use this only to recognise what is there, never add anything that is not visible): ' + extra : ''));            // הוראות
     fd.append('input_image_0', img, 'in.jpg');                                 // התמונה של נחמי
     fd.append('width', String(inForm.get('width') || 1024));                   // רוחב
     fd.append('height', String(inForm.get('height') || 1280));                 // גובה (אנכי)
