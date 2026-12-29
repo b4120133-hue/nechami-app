@@ -4,7 +4,7 @@
 // המפתח הוא של יודי (סוד GEMINI_API_KEY בשרת, לא יוצא החוצה). רק צוות מחובר.
 import { createClient } from 'npm:@supabase/supabase-js@2';                     // הספרייה של Supabase
 
-const MODELS = ['gemini-3.5-flash', 'gemini-3-flash', 'gemini-2.5-flash'];      // מנסים לפי הסדר: מה שקיים אצל גוגל
+const MODELS = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-flash-lite-latest']; // מנסים לפי הסדר: מה שקיים אצל גוגל (29.12: 2.5/3 כבר לא קיימים)
 const MAX_B64 = 12 * 1048576;                                                   // עד 12MB תמונות בבקשה אחת
 const cors = {                                                                  // מותר לקרוא מהאפליקציה בדפדפן
   'Access-Control-Allow-Origin': '*',
@@ -80,10 +80,10 @@ Deno.serve(async (req) => {
   for (const m of MODELS) {                                                      // המודל הראשון שעובד
     let r: Response;                                                             // תשובת גוגל
     try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-      method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(25000) }); } // עד 25 שניות למודל
+      method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(m === MODELS[0] ? 70000 : 22000) }); } // הראשון עד 70 שניות (איטי עם צילומים), השאר עד 22 (הכול יחד מתחת ל-150 של השרת)
     catch { console.error('gemini', m, 'timeout'); last = 'timeout'; continue; }   // לא ענה בזמן – המודל הבא
     const j = await r.json().catch(() => ({})) as { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    if (r.status === 404) { last = j.error?.message ?? 'not found'; continue; }  // אין מודל כזה – הבא
+    if (r.status === 404) { console.error('gemini', m, 404); last = j.error?.message ?? 'not found'; continue; } // אין מודל כזה – הבא (נרשם ביומן)
     if (!r.ok) { console.error('gemini', m, r.status, (j.error?.message ?? '').slice(0, 300)); last = j.error?.message ?? `HTTP ${r.status}`; if (r.status >= 500 || r.status === 429 || r.status === 400) continue; return out({ error: last }, 502); } // נרשם ביומן (בלי המפתח); עומס/מודל לא זמין – מנסים את הבא
     const raw = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
     try { return out({ model: m, data: JSON.parse(raw) }); } catch { return out({ error: 'bad answer' }, 502); }
