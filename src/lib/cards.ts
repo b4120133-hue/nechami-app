@@ -68,134 +68,140 @@ function text(ctx: Ctx, s: string, right: number, midY: number, font: string, co
 export const toBlob = (c: HTMLCanvasElement) => new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('הציור נכשל'))), 'image/jpeg', 0.95)); // JPG באיכות גבוהה (פחות טשטוש)
 
 // ===================== מתכון =====================
-// התבנית החדשה של המפעיל (24.12.26, 9:16): רקע אחד לאחד מהתבנית שעיצב (public/recipe-bg-cutlery-x3.webp – מוגדלת פי 3, חדה) – הקלף, הגל בזהב, הלב, הכותרות עם האייקונים, הקו האמצעי והבד הסגול עם המפית והסכו"ם.
-// מעל הגל: תמונת המנה. הלוגו המקורי קטן על הנייר מתחת לגל משמאל. העיגולים והנקודות מצוירים ליד כל שורה. המקור והקוד שהכין את השכבות: production/2026-12-23-recipe-template-upscale/operator-template-2412/
+// התבנית המעודכנת של המפעיל (29.12.26, 9:16): רקע לילך בהיר, תמונת המנה במסגרת כפולה (זהב דק + סגול) עם סרט סגול "מתכון של נחמי" למעלה,
+// הלוגו המקורי שלם בפינה השמאלית התחתונה של התמונה, שם המנה גדול בסגול, קו זהב עם יהלום, ושתי עמודות: "רכיבים" מימין ו"אופן ההכנה" משמאל.
+// הכול מצויר בקוד (בלי קובצי רקע). המידות לפי הדוגמה שהמפעיל שלח (900×1600) כפול 1.2.
 export interface Recipe { title: string; subtitle?: string; ingredients: string[]; steps: string[]; tip?: string; meta?: string; focus?: string }
 type Part = 'single' | 'p1' | 'p2';
-export const RW = 1080, RH = 1920;                                         // גודל כרטיס המתכון: 9:16 כמו התבנית החדשה (24.12)
-const TW = 1080, TH = 1920, K = RW / TW;                                   // מציירים בקואורדינטות 1080×1920 (התבנית 756×1344 כפול 1.43), K=1
-const SHARP = 2;                                                           // נחמי 23.12: "לחדד" – הכרטיס נשמר בגודל כפול (2160×3840)
-const INK = '#2b1a2f', PLUM = '#3d1652', WINE = '#4c1734', GOLD_D = '#8d6220'; // צבעי הטקסט
+export const RW = 1080, RH = 1920;                                         // גודל כרטיס המתכון: 9:16
+const TW = 1080, SHARP = 2;                                                // קואורדינטות הציור; נשמר בגודל כפול (חד)
+const BG = '#ece4f4', INK = '#3b2a45', PURPLE = '#4e2a84', LILAC = '#6d45a3', RIBBON = '#7d55b0', GOLD = '#c39a4e', GOLD_D = '#a57a2c'; // הצבעים מהדוגמה
 const SIDE = 80, R = W - SIDE;                                             // שוליים לכרטיס המחמאה (שם 1080×1920)
 const F = { suez: (s: number) => `400 ${s}px NSuez`, frank: (w: number, s: number) => `${w} ${s}px NFrank`, as: (w: number, s: number) => `${w} ${s}px NAssist` };
-const LOGO = { x: 44, y: 629, w: 137 };                                    // מקום הלוגו כמו בדוגמה של המפעיל: שמאל הנייר, מתחת לסיבוב הגל
-const PHOTO_H = 640;                                                       // תמונת המנה: מלמעלה עד מתחת לגל (הגל יורד עד 613 בצד ימין)
-const TITLE_TOP = 545, TITLE_BOT = 830, HEART = 849;                       // אזור שם המנה: מתחת לגל באמצע, מעל הלב
-const ING = { right: 1000, dot: 6 }, STEP = { cx: 612, r: 24 };            // נקודות המצרכים מימין (תחת הסל); עיגולי ההכנה משמאל לקו האמצעי (651)
-const C_TOP = 990, LIM_ING = 1530, LIM_STEP = 1640;                         // מתחת לכותרות; מימין עד מעל המפית והסכו"ם, משמאל עד הגל התחתון
-const LEVELS = [{ ing: 38, st: 36 }, { ing: 36, st: 34 }, { ing: 34, st: 32 }, { ing: 32, st: 30 }, { ing: 30, st: 28 }, { ing: 29, st: 27 }, { ing: 28, st: 26 }]; // מקטינים עד שנכנס
+const FRAME = { x: 97, y: 79, w: 886, h: 843 };                            // המסגרת החיצונית (זהב דק)
+const PHOTO = { x: 126, y: 106, w: 828, h: 788 };                          // התמונה בתוך המסגרת הסגולה
+const PHOTO_P2 = { h: 430 };                                               // בכרטיס ההמשך – תמונה נמוכה יותר
+const LOGO = { x: 140, w: 200, bottomGap: 26 };                            // הלוגו בפינה השמאלית התחתונה של התמונה
+const COL = { right: 990, mid: 540, left: 90, gap: 30 };                   // עמודות: רכיבים 990→570, הכנה 510→90
+const LIMIT = 1860;                                                        // התחתית המותרת
+const LEVELS = [{ ing: 40, st: 38 }, { ing: 38, st: 36 }, { ing: 36, st: 34 }, { ing: 34, st: 32 }, { ing: 32, st: 30 }, { ing: 30, st: 28 }, { ing: 28, st: 26 }]; // מקטינים עד שנכנס
 
 function centered(ctx: Ctx, s: string, y: number, font: string, color: string) { // שורה ממורכזת
   ctx.save(); ctx.font = font; ctx.fillStyle = color; ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, TW / 2, y); ctx.restore();
 }
 
 function fitTitle(ctx: Ctx, t: string, part: Part): { size: number; lines: string[] } { // שורה אחת אם נכנס; אחרת שתי שורות מאוזנות
-  const max = part === 'p2' ? 80 : 104, min = part === 'p2' ? 64 : 84, two = part === 'p2' ? 68 : 88, w = TW - 2 * 200; // גדלים; רוחב 680 באמצע – לא נוגע בלוגו משמאל
-  for (let s = max; s >= min; s -= 4) { ctx.font = F.suez(s); if (ctx.measureText(t).width <= w) return { size: s, lines: [t] }; }
-  ctx.font = F.suez(two); const ws = t.split(' '); let best = [t], bestW = Infinity;
+  const max = part === 'p2' ? 84 : 104, min = part === 'p2' ? 64 : 80, two = part === 'p2' ? 66 : 84, w = TW - 2 * 110; // רוחב השם
+  for (let s = max; s >= min; s -= 4) { ctx.font = F.as(800, s); if (ctx.measureText(t).width <= w) return { size: s, lines: [t] }; }
+  ctx.font = F.as(800, two); const ws = t.split(' '); let best = [t], bestW = Infinity;
   for (let i = 1; i < ws.length; i++) { const a = ws.slice(0, i).join(' '), b = ws.slice(i).join(' '), m = Math.max(ctx.measureText(a).width, ctx.measureText(b).width); if (m < bestW) { bestW = m; best = [a, b]; } } // החלוקה הכי מאוזנת
   return { size: two, lines: best };
 }
 
-const dot = (c: Ctx, x: number, y: number) => { c.save(); c.fillStyle = '#c39a4e'; c.beginPath(); c.arc(x, y, ING.dot, 0, Math.PI * 2); c.fill(); c.restore(); }; // נקודת זהב כמו בתבנית
-function badge(c: Ctx, cx: number, cy: number, n: number, r: number) {      // עיגול זהב עם ספרה לבנה, כמו בתבנית
-  c.save(); const g = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, '#c9a057'); g.addColorStop(1, '#9e7130'); c.fillStyle = g;
-  c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();               // העיגול
-  c.font = F.as(800, r * 1.25); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), cx, cy + 1); c.restore(); // המספר
+const dot = (c: Ctx, x: number, y: number) => { c.save(); c.fillStyle = GOLD; c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.fill(); c.restore(); }; // נקודת זהב
+const hline = (c: Ctx, x1: number, x2: number, y: number, w = 2) => { c.save(); c.strokeStyle = GOLD; c.lineWidth = w; c.beginPath(); c.moveTo(x1, y); c.lineTo(x2, y); c.stroke(); c.restore(); }; // קו זהב
+function divider(c: Ctx, y: number) {                                      // קו זהב עם יהלום באמצע
+  hline(c, COL.left, COL.mid - 24, y, 1.6); hline(c, COL.mid + 24, COL.right, y, 1.6); // שני הקווים
+  c.save(); c.fillStyle = GOLD; c.beginPath(); c.moveTo(COL.mid, y - 11); c.lineTo(COL.mid + 11, y); c.lineTo(COL.mid, y + 11); c.lineTo(COL.mid - 11, y); c.closePath(); c.fill(); c.restore(); // היהלום
+}
+function header(c: Ctx, s: string, right: number, left: number, y: number) { // כותרת עמודה בסגול + קו זהב מתחת
+  text(c, s, right, y, F.as(700, 56), LILAC); hline(c, left, right, y + 50, 2);
 }
 
 type Op = (ctx: Ctx) => void;                                              // פעולת ציור (נאספות בזמן המדידה)
 
 function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number]) { // מודד; מחזיר את הציור והאם נכנס
-  const ops: Op[] = []; let ok = true;                                     // ok = הכול בתוך הקלף
-  const tf = fitTitle(ctx, d.title, part), tlh = tf.size * 1.08;           // שם המנה
+  const ops: Op[] = []; let ok = true;                                     // ok = הכול נכנס בכרטיס
+  const frameBot = part === 'p2' ? PHOTO.y + PHOTO_P2.h + (FRAME.y + FRAME.h - PHOTO.y - PHOTO.h) : FRAME.y + FRAME.h; // תחתית המסגרת
+  const tf = fitTitle(ctx, d.title, part), tlh = tf.size * 1.12;           // שם המנה
   const sub = part === 'p2' ? 'המשך · אופן ההכנה' : d.subtitle?.trim();     // שורה מתחת לשם
-  ctx.font = F.frank(600, 38); const subL = sub ? wrap(ctx, sub, TW - 400) : []; // שורות תת-הכותרת, באותו רוחב כמו השם
-  const blockH = tf.lines.length * tlh + subL.length * 48;                 // גובה כל הכותרת
-  let y = Math.max(TITLE_TOP, (TITLE_TOP + TITLE_BOT - blockH) / 2);      // ממורכז באזור שבין הגל ללב
-  tf.lines.forEach((l, i) => { const yy = y + tlh / 2; ops.push((c) => centered(c, l, yy, F.suez(tf.size), i ? WINE : PLUM)); y += tlh; }); // השם
-  subL.forEach((l) => { const yy = y + 22; ops.push((c) => centered(c, l, yy, F.frank(600, 38), GOLD_D)); y += 48; }); // תת-כותרת
-  if (y > HEART - 18) ok = false;                                          // הכותרת נוגעת בלב
+  ctx.font = F.frank(600, 36); const subL = sub ? wrap(ctx, sub, TW - 220) : [];
+  let y = frameBot + 34;                                                   // מתחת למסגרת
+  tf.lines.forEach((l) => { const yy = y + tlh / 2; ops.push((c) => centered(c, l, yy, F.as(800, tf.size), PURPLE)); y += tlh; }); // השם
+  subL.forEach((l) => { const yy = y + 22; ops.push((c) => centered(c, l, yy, F.frank(600, 36), GOLD_D)); y += 46; }); // תת-כותרת
+  const dy = y + 30; ops.push((c) => divider(c, dy));                      // הקו עם היהלום
+  const hy = dy + 92, top = hy + 92;                                       // הכותרות, והתחלת התוכן
 
-  const ingList = (right: number, width: number, items: string[], y0: number) => { // מצרכים עם נקודות זהב; מחזיר את התחתית
+  const ingList = (right: number, width: number, items: string[], y0: number) => { // רכיבים עם נקודות זהב; מחזיר את התחתית
     let yy = y0;
     items.forEach((it, i) => {
-      if (it.startsWith('#')) { if (i) yy += 14; const s = it.slice(1).trim().replace(/:?$/, ':'), m = yy + 20; ops.push((c) => text(c, s, right - 4, m, F.as(800, L.ing - 2), GOLD_D)); yy += L.ing + 12; return; } // כותרת קבוצה בזהב
-      ctx.font = F.frank(500, L.ing); wrap(ctx, frac(it), width - 34).forEach((l, k) => { const m = yy + L.ing * 0.7; ops.push((c) => { if (!k) dot(c, right, m); text(c, l, right - 24, m, F.frank(500, L.ing), INK); }); yy += L.ing * 1.38; }); // שורה (נקודה רק בראשונה)
-      yy += 6;                                                             // מרווח קטן בין מצרכים
+      if (it.startsWith('#')) { if (i) yy += 12; const s = it.slice(1).trim().replace(/:?$/, ':'), m = yy + 20; ops.push((c) => text(c, s, right, m, F.as(800, L.ing - 2), GOLD_D)); yy += L.ing + 14; return; } // כותרת קבוצה בזהב
+      ctx.font = F.as(500, L.ing); wrap(ctx, frac(it), width - 40).forEach((l, k) => { const m = yy + L.ing * 0.7; ops.push((c) => { if (!k) dot(c, right - 8, m); text(c, l, right - 34, m, F.as(500, L.ing), INK); }); yy += L.ing * 1.34; }); // שורה (נקודה רק בראשונה)
+      yy += 8;                                                             // מרווח קטן בין רכיבים
     });
     return yy;
   };
-  const stepList = (cx: number, width: number, y0: number) => {           // שלבים עם עיגולי מספרים; מחזיר את התחתית
-    let yy = y0; const st = L.st, r = STEP.r;
+  const stepList = (right: number, width: number, y0: number) => {        // שלבים ממוספרים "1." בזהב; מחזיר את התחתית
+    let yy = y0; const st = L.st, nw = st * 1.5;                            // רוחב המספר
     d.steps.forEach((s, n) => {
-      const first = yy + Math.max(r, st * 0.7);                            // מרכז העיגול = אמצע השורה הראשונה
-      ops.push((c) => badge(c, cx, first, n + 1, r));                      // העיגול
-      ctx.font = F.frank(500, st); const ls = wrap(ctx, frac(s), width);   // השורות של השלב
-      ls.forEach((l, k) => { const m = first + k * st * 1.32; ops.push((c) => text(c, l, cx - r - 14, m, F.frank(500, st), INK)); }); // הטקסט משמאל לעיגול
-      yy = Math.max(first + r, first + (ls.length - 1) * st * 1.32 + st * 0.7) + 12; // השלב הבא
+      ctx.font = F.as(500, st); const ls = wrap(ctx, frac(s), width - nw);  // השורות של השלב
+      const first = yy + st * 0.7;                                          // אמצע השורה הראשונה
+      ops.push((c) => text(c, `${n + 1}.`, right, first, F.as(800, st), GOLD_D)); // המספר
+      ls.forEach((l, k) => { const m = first + k * st * 1.34; ops.push((c) => text(c, l, right - nw, m, F.as(500, st), INK)); }); // הטקסט
+      yy = first + (ls.length - 1) * st * 1.34 + st * 0.7 + 14;             // השלב הבא
     });
     if (d.tip?.trim()) {                                                   // טיפ (לא חובה)
-      yy += 6; const t0 = yy; ops.push((c) => text(c, 'טיפ:', cx + r, t0 + 18, F.as(800, st), GOLD_D)); yy += st + 12;
-      ctx.font = F.frank(500, st); for (const l of wrap(ctx, frac(d.tip.trim()), width + 2 * r + 14)) { const m = yy + st * 0.7; ops.push((c) => text(c, l, cx + r, m, F.frank(500, st), INK)); yy += st * 1.32; }
+      yy += 6; const t0 = yy; ops.push((c) => text(c, 'טיפ:', right, t0 + 18, F.as(800, st), GOLD_D)); yy += st + 12;
+      ctx.font = F.as(500, st); for (const l of wrap(ctx, frac(d.tip.trim()), width)) { const m = yy + st * 0.7; ops.push((c) => text(c, l, right, m, F.as(500, st), INK)); yy += st * 1.34; }
     }
     return yy;
   };
+  const rightW = COL.right - COL.mid - COL.gap, leftR = COL.mid - COL.gap, leftW = leftR - COL.left; // רוחב כל עמודה
+  const twoCols = (items: string[]) => {                                   // רכיבים בשתי עמודות על כל הרוחב
+    const groups = items.filter((x) => x.startsWith('#')).length; let cut = Math.ceil(items.length / 2);
+    if (groups === 2) cut = items.findIndex((x, i) => i > 0 && x.startsWith('#')); // שתי קבוצות: כל אחת בעמודה
+    return Math.max(ingList(COL.right, rightW, items.slice(0, cut), top), ingList(leftR, leftW, items.slice(cut), top));
+  };
 
-  if (part === 'single' && !d.steps.length) {                             // רק מצרכים (בלי הכנה): בשתי עמודות על כל הרוחב
-    const it = d.ingredients, cut = Math.ceil(it.length / 2);              // חצי-חצי
-    const b = it.length > 5 ? Math.max(ingList(ING.right, 430, it.slice(0, cut), C_TOP), ingList(530, 450, it.slice(cut), C_TOP)) : ingList(ING.right, ING.right - 90, it, C_TOP); // שתי עמודות: 1000→570 ו-530→80
-    if (b > LIM_ING) ok = false;
-  } else if (part === 'single') {                                          // כמו בתבנית: מצרכים מימין לקו, הכנה משמאל
-    const ib = ingList(ING.right, ING.right - 680, d.ingredients, C_TOP);    // עד הקו האמצעי (651)
-    const sb = stepList(STEP.cx, STEP.cx - STEP.r - 14 - 50, C_TOP);         // עד השוליים השמאליים (50)
-    if (ib > LIM_ING || sb > LIM_STEP) ok = false;
-  } else if (part === 'p1') {                                              // כרטיס 1/2: רק מצרכים (בשתי עמודות כשיש הרבה)
-    const it = d.ingredients; let b: number;
-    if (it.length > 7) {
-      const groups = it.filter((x) => x.startsWith('#')).length;
-      let cut = Math.ceil(it.length / 2);                                   // חצי-חצי
-      if (groups === 2) cut = it.findIndex((x, i) => i > 0 && x.startsWith('#')); // שתי קבוצות: כל אחת בעמודה
-      b = Math.max(ingList(ING.right, 430, it.slice(0, cut), C_TOP), ingList(530, 450, it.slice(cut), C_TOP)); // שתי עמודות בתבנית החדשה
-    } else b = ingList(ING.right, ING.right - 90, it, C_TOP);
-    const n = b + 20; ops.push((c) => text(c, 'אופן ההכנה בסטטוס הבא ←', ING.right, n + 20, F.as(700, 34), GOLD_D, 1)); // הפניה לכרטיס הבא
-    if (n + 40 > LIM_ING) ok = false;
-  } else if (stepList(ING.right - 4, ING.right - 4 - STEP.r - 14 - 70, C_TOP) > LIM_ING) ok = false; // כרטיס 2/2: ההכנה ברוחב מלא
+  if (part === 'single' && d.steps.length) {                               // כמו בדוגמה: רכיבים מימין, הכנה משמאל
+    ops.push((c) => { header(c, 'רכיבים', COL.right, COL.mid + COL.gap, hy); header(c, 'אופן ההכנה', leftR, COL.left, hy); });
+    if (Math.max(ingList(COL.right, rightW, d.ingredients, top), stepList(leftR, leftW, top)) > LIMIT) ok = false;
+  } else if (part === 'single' || part === 'p1') {                          // רק רכיבים (בלי הכנה, או כרטיס 1/2)
+    ops.push((c) => header(c, 'רכיבים', COL.right, COL.left, hy));
+    let b = d.ingredients.length > 6 ? twoCols(d.ingredients) : ingList(COL.right, COL.right - COL.left, d.ingredients, top);
+    if (part === 'p1') { const n = b + 24; ops.push((c) => text(c, 'אופן ההכנה בסטטוס הבא ←', COL.right, n + 20, F.as(700, 34), GOLD_D, 1)); b = n + 44; } // הפניה לכרטיס הבא
+    if (b > LIMIT) ok = false;
+  } else {                                                                 // כרטיס 2/2: ההכנה ברוחב מלא
+    ops.push((c) => header(c, 'אופן ההכנה', COL.right, COL.left, hy));
+    if (stepList(COL.right, COL.right - COL.left, top) > LIMIT) ok = false;
+  }
   return { ops, ok };
 }
 
-let tplP: Promise<HTMLImageElement[]> | null = null;                       // קובצי התבנית (נטענים פעם אחת)
-const tplFiles = () => (tplP ??= Promise.all(['recipe-bg-cutlery-x3.webp', 'recipe-bg-cutlery-plain-x3.webp', 'recipe-head-cutlery-ing-x3.png', 'recipe-head-cutlery-steps-x3.png'].map((f) => loadImg(BASE + f))).catch((e) => { tplP = null; throw e; })); // התבנית החדשה (24.12), פי 3 (2268×4032); הקבצים הישנים נשארו בתיקייה
+function ribbon(c: Ctx, cy: number) {                                      // הסרט הסגול "מתכון של נחמי" במרכז ראש המסגרת
+  const w = 360, h = 78, n = 22, x = TW / 2 - w / 2, y = cy - h / 2;       // מידות; n = עומק החיתוך בקצוות
+  c.save(); c.fillStyle = RIBBON; c.shadowColor = 'rgba(60,20,90,.25)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
+  c.beginPath(); c.moveTo(x + n, y); c.lineTo(x + w - n, y); c.lineTo(x + w, y + h / 2); c.lineTo(x + w - n, y + h); c.lineTo(x + n, y + h); c.lineTo(x, y + h / 2); c.closePath(); c.fill(); c.restore(); // צורת הסרט
+  centered(c, 'מתכון של נחמי', cy + 2, F.as(700, 42), '#fff');              // הכיתוב
+}
 
-function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, tpl: HTMLImageElement[], d: Recipe, part: Part, ops: Op[]): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = RW * SHARP; c.height = RH * SHARP; const ctx = c.getContext('2d')!; // פי 2 – טקסט, לוגו ותמונה חדים יותר
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';    // הגדלה/הקטנה של תמונות באיכות הכי טובה
-  ctx.scale(K * SHARP, K * SHARP);                                         // מכאן הכול בקואורדינטות של התבנית
-  ctx.fillStyle = '#3a1552'; ctx.fillRect(0, 0, TW, PHOTO_H);              // סגול מתחת לתמונה (אם היא שקופה)
-  cover(ctx, img, 0, 0, TW, PHOTO_H, d.focus);                             // תמונת המנה מעל הגל
-  const sh = ctx.createLinearGradient(0, 0, 0, 420); sh.addColorStop(0, 'rgba(42,12,60,.45)'); sh.addColorStop(1, 'rgba(42,12,60,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, TW, 420); // הצללה רכה למעלה (מאחורי מספר הכרטיס 1/2)
-  const [full, plain, hIng, hSteps] = tpl;
-  const noSteps = part === 'single' && !d.steps.length;                    // מתכון בלי שלבי הכנה
-  ctx.drawImage(part === 'single' && !noSteps ? full : plain, 0, 0, TW, TH); // התבנית; בכרטיס מפוצל או בלי הכנה – בלי הכותרות והקו
-  const hs = TW / full.naturalWidth;                                       // יחס קובצי התבנית (פי 3) לקואורדינטות הציור
-  if (part === 'p1' || noSteps) ctx.drawImage(hIng, 743, 894, hIng.naturalWidth * hs, hIng.naturalHeight * hs); // הכותרת "המצרכים" בדיוק במקומה בתבנית
-  if (part === 'p2') ctx.drawImage(hSteps, 1023 - hSteps.naturalWidth * hs, 894, hSteps.naturalWidth * hs, hSteps.naturalHeight * hs); // "אופן ההכנה" מימין, באותו גובה ובאותו גודל
-  const lw = LOGO.w, lh = lw * logo.naturalHeight / logo.naturalWidth;     // בקשת נחמי (23.12): הלוגו המקורי, שלם, קטן – על הנייר מתחת לסיבוב של הגל, לא על התמונה (שלא יחתכו אותו)
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.22)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; ctx.drawImage(logo, LOGO.x, LOGO.y, lw, lh); ctx.restore(); // צל עדין על הנייר
-  if (part !== 'single') text(ctx, part === 'p1' ? '1/2' : '2/2', TW - 50, 70, F.as(700, 36), '#fff', 4, true); // מספר הכרטיס
-  for (const op of ops) op(ctx);                                           // הכותרת והתוכן
+function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, d: Recipe, part: Part, ops: Op[]): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = RW * SHARP; c.height = RH * SHARP; const ctx = c.getContext('2d')!; // פי 2 – חד יותר
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';    // הקטנה/הגדלה באיכות הכי טובה
+  ctx.scale(SHARP, SHARP);                                                 // מכאן הכול בקואורדינטות 1080×1920
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, RW, RH);                          // הרקע הלילך
+  const ph = part === 'p2' ? PHOTO_P2.h : PHOTO.h, fh = FRAME.h - PHOTO.h + ph; // גובה התמונה והמסגרת בכרטיס הזה
+  ctx.save(); ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.strokeRect(FRAME.x, FRAME.y, FRAME.w, fh); ctx.restore(); // מסגרת זהב דקה
+  ctx.save(); ctx.fillStyle = '#fff'; ctx.fillRect(FRAME.x + 9, FRAME.y + 9, FRAME.w - 18, fh - 18); ctx.restore(); // פס לבן בין המסגרות
+  ctx.save(); ctx.strokeStyle = RIBBON; ctx.lineWidth = 5; ctx.strokeRect(PHOTO.x - 9, PHOTO.y - 9, PHOTO.w + 18, ph + 18); ctx.restore(); // מסגרת סגולה
+  cover(ctx, img, PHOTO.x, PHOTO.y, PHOTO.w, ph, d.focus);                 // תמונת המנה
+  ribbon(ctx, FRAME.y + 4);                                                // הסרט למעלה
+  const lw = part === 'p2' ? 150 : LOGO.w, lh = lw * logo.naturalHeight / logo.naturalWidth; // הלוגו המקורי, שלם
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; ctx.drawImage(logo, LOGO.x, PHOTO.y + ph - lh + LOGO.bottomGap, lw, lh); ctx.restore(); // בפינה השמאלית התחתונה
+  if (part !== 'single') text(ctx, part === 'p1' ? '1/2' : '2/2', PHOTO.x + PHOTO.w - 24, PHOTO.y + 44, F.as(700, 36), '#fff', 4, true); // מספר הכרטיס
+  for (const op of ops) op(ctx);                                           // השם והתוכן
   return c;
 }
 
 export async function recipeCards(photo: string, d: Recipe): Promise<{ cards: HTMLCanvasElement[]; ok: boolean }> { // כרטיס אחד, או שניים כשהמתכון ארוך
   await brandFonts();
-  const [img, logo, tpl] = await Promise.all([loadImg(photo), loadImg(`${BASE}brand-logo.png`), tplFiles()]);
+  const [img, logo] = await Promise.all([loadImg(photo), loadImg(`${BASE}brand-logo.png`)]);
   const ctx = document.createElement('canvas').getContext('2d')!;          // קנבס למדידה בלבד
   const fit = (part: Part) => { for (const L of LEVELS) { const lay = recipeLayout(ctx, d, part, L); if (lay.ok) return lay; } return null; }; // הגודל הכי גדול שנכנס
   const one = fit('single');
-  if (one) return { cards: [drawRecipe(img, logo, tpl, d, 'single', one.ops)], ok: true };
+  if (one) return { cards: [drawRecipe(img, logo, d, 'single', one.ops)], ok: true };
   const last = LEVELS[LEVELS.length - 1], p1 = fit('p1'), p2 = fit('p2'); // פיצול לשני כרטיסים
-  return { cards: [drawRecipe(img, logo, tpl, d, 'p1', (p1 ?? recipeLayout(ctx, d, 'p1', last)).ops), drawRecipe(img, logo, tpl, d, 'p2', (p2 ?? recipeLayout(ctx, d, 'p2', last)).ops)], ok: !!(p1 && p2) };
+  return { cards: [drawRecipe(img, logo, d, 'p1', (p1 ?? recipeLayout(ctx, d, 'p1', last)).ops), drawRecipe(img, logo, d, 'p2', (p2 ?? recipeLayout(ctx, d, 'p2', last)).ops)], ok: !!(p1 && p2) };
 }
 
 // ===================== מחמאה מהקהילה =====================
