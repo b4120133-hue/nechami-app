@@ -78,8 +78,10 @@ Deno.serve(async (req) => {
     generationConfig: { temperature: 0.1, responseMimeType: 'application/json', responseSchema: SCHEMA[kind] } });
   let last = '';
   for (const m of MODELS) {                                                      // המודל הראשון שעובד
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-      method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body });
+    let r: Response;                                                             // תשובת גוגל
+    try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(25000) }); } // עד 25 שניות למודל
+    catch { console.error('gemini', m, 'timeout'); last = 'timeout'; continue; }   // לא ענה בזמן – המודל הבא
     const j = await r.json().catch(() => ({})) as { error?: { message?: string }; candidates?: { content?: { parts?: { text?: string }[] } }[] };
     if (r.status === 404) { last = j.error?.message ?? 'not found'; continue; }  // אין מודל כזה – הבא
     if (!r.ok) { console.error('gemini', m, r.status, (j.error?.message ?? '').slice(0, 300)); last = j.error?.message ?? `HTTP ${r.status}`; if (r.status >= 500 || r.status === 429 || r.status === 400) continue; return out({ error: last }, 502); } // נרשם ביומן (בלי המפתח); עומס/מודל לא זמין – מנסים את הבא
