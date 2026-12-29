@@ -8,3 +8,7 @@ routes = [                                # הכתובות שלנו – Custom D
   { pattern = "www.nechami-app.com", custom_domain = true },  # הדף (עם www)
   { pattern = "api.nechami-app.com", custom_domain = true },  # המסד והשירותים
 ]
+
+[[services]]                              # חיבור פנימי ל-Worker של "להגיש בצלחת" (api.nechami-app.com/_plate)
+binding = "PLATE"                         # השם בקוד
+service = "nechami-plate"                 # ה-Worker

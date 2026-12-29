@@ -3,6 +3,7 @@
 //
 //   nechami-app.com / www.nechami-app.com  → הדף עצמו (GitHub Pages, ‎/nechami-app/...). הכתובת הישנה לא משתנה בכלל.
 //   api.nechami-app.com/...                → המסד (Supabase): נתונים, כניסה, פונקציות, אחסון/סרטונים, realtime (websocket).
+//   api.nechami-app.com/_plate             → "להגיש בצלחת" (ה-Worker nechami-plate, דרך חיבור פנימי).
 //   api.nechami-app.com/_x/<שירות>/...     → שירותים חיצוניים קבועים בלבד (תמונות גוגל, זמני שבת, תהילים) – לא "פרוקסי פתוח".
 
 const PAGES = 'https://b4120133-hue.github.io';                 // איפה הדף יושב היום
@@ -16,8 +17,9 @@ const EXTERNAL = {                                               // שירותי
 const HOP = ['host', 'cf-connecting-ip', 'cf-ipcountry', 'cf-ray', 'cf-visitor', 'x-forwarded-proto', 'x-real-ip']; // כותרות של Cloudflare שלא מעבירים הלאה
 
 export default {
-  async fetch(request) {                                         // כל בקשה שמגיעה לכתובת שלנו
+  async fetch(request, env) {                                    // כל בקשה שמגיעה לכתובת שלנו
     const url = new URL(request.url);                            // מה ביקשו
+    if (url.hostname.startsWith('api.') && url.pathname === '/_plate' && env?.PLATE) return env.PLATE.fetch(request); // "להגיש בצלחת" → ה-Worker של הצלחת (גם מטלפון כשר)
     if (url.hostname.startsWith('api.')) return api(request, url); // המסד והשירותים
     return site(request, url);                                   // הדף עצמו
   },

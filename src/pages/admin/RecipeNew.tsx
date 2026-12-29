@@ -9,6 +9,7 @@ import { aiRecipe } from '../../lib/ai';                                  // ה-
 import { recipeCards, type Recipe } from '../../lib/cards';               // הציור בתבנית
 import { download, sameName, saveCards, toTrashAll } from '../../lib/cards-save'; // שמירה + החלפת ישן
 import { CardPreview } from '../../components/CardPreview';            // לחיצה → בגודל מלא
+import { toPlate } from '../../lib/plate';                                 // "להגיש בצלחת"
 
 export default function RecipeNew() { return <StaffOnly><Inner /></StaffOnly>; }
 export const RecipeForm = ({ corners }: { corners: string[] }) => <Inner fixed={corners} />; // בתוך "להעלות" (הפינות נבחרו שם)
@@ -30,6 +31,17 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
   const [cards, setCards] = useState<HTMLCanvasElement[]>([]), [fit, setFit] = useState(true);
   const [busy, setBusy] = useState<string | null>(null), [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : ''), [photo]);
+  const [orig, setOrig] = useState<File | null>(null);                    // התמונה המקורית (אם עברנו לצלחת – אפשר לחזור)
+  const [plate, setPlate] = useState<File | null>(null);                   // הצלחת שיצאה, מחכה ל"להשתמש"
+  const [plateBusy, setPlateBusy] = useState(false), [plateErr, setPlateErr] = useState(''); // מצב הצלחת
+  const plateUrl = useMemo(() => (plate ? URL.createObjectURL(plate) : ''), [plate]); // תצוגה של הצלחת
+  function pick(f: File | null) { setPhoto(f); setOrig(null); setPlate(null); setPlateErr(''); } // תמונה חדשה – מתחילים מחדש
+  async function makePlate() {                                             // ✨ להגיש בצלחת
+    const base = orig ?? photo; if (!base) return;                          // תמיד מהתמונה המקורית
+    setPlateBusy(true); setPlateErr(''); setPlate(null);                   // מתחילים
+    try { setPlate(await toPlate(base)); } catch (e) { setPlateErr((e as Error).message); } // התוצאה / הודעה
+    setPlateBusy(false);                                                   // סיימנו
+  }
 
   async function sort() {                                                  // ✨ ה-AI מסדר
     if (!src.trim() && !shots.length) { setMsg({ ok: false, t: 'מדביקים את המתכון או מצלמים אותו' }); return; }
@@ -71,8 +83,17 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
       <main className={fixed ? undefined : 'page'}>
         <p className="note">מעלים תמונה של המנה ומדביקים את המתכון (או מצלמים אותו). ה-AI מסדר אותו בתבנית של המתכונים, ואפשר לתקן כל מילה לפני שמפרסמים.</p>
         <label className="btn wide">{photo ? 'להחליף את תמונת המנה' : 'תמונת המנה'}
-          <input className="sr-only" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>
-        {photo && <p className="note small">✓ {photo.name}</p>}
+          <input className="sr-only" type="file" accept="image/*" onChange={(e) => pick(e.target.files?.[0] ?? null)} /></label>
+        {photo && <p className="note small">✓ {orig ? 'התמונה בצלחת' : photo.name}</p>}
+        {photo && !plate && <button className="btn ghost wide" disabled={plateBusy} onClick={makePlate}>{plateBusy ? 'מגישים בצלחת… (עד דקה)' : orig ? '🍽️ לנסות צלחת אחרת' : '🍽️ להגיש בצלחת (האוכל עובר לצלחת יפה)'}</button>}
+        {plateErr && <p className="err" role="alert">{plateErr}</p>}
+        {plate && <div style={{ marginTop: 10 }}>{/* הצלחת שיצאה – בוחרים אם להשתמש */}
+          <img src={plateUrl} alt="המנה בצלחת" style={{ width: '100%', borderRadius: 12 }} />
+          <div className="two">
+            <button className="btn" onClick={() => { setOrig(orig ?? photo); setPhoto(plate); setPlate(null); }}>להשתמש בתמונה הזאת</button>
+            <button className="btn ghost" onClick={() => setPlate(null)}>לא, להשאיר כמו שהיה</button>
+          </div></div>}
+        {orig && !plate && <button className="btn ghost wide" onClick={() => { setPhoto(orig); setOrig(null); }}>לחזור לתמונה המקורית</button>}
         <label className="field" style={{ marginTop: 14 }}>המתכון (להדביק כאן)<textarea value={src} onChange={(e) => setSrc(e.target.value)} placeholder="מצרכים, אופן הכנה, טיפ…" /></label>
         <label className="btn ghost wide">{shots.length ? `${shots.length} צילומי מתכון ✓` : 'או: צילום של המתכון'}
           <input className="sr-only" type="file" accept="image/*" multiple onChange={(e) => setShots([...(e.target.files ?? [])].slice(0, 6))} /></label>
