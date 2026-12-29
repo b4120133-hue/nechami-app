@@ -50,7 +50,7 @@ test.describe('מסך פריט', () => {
 
   test('תמונות ממוזערות ב"חדש" מצביעות לכתובת תקינה ועונות', async ({ page, request }) => {
     await openApp(page, '/new');                                               // "חדש"
-    const thumbs = page.locator('.nb-grid a.nb .nb-pic img');        // התמונות בכרטיסים
+    const thumbs = page.locator('.new-page .grid a.card .thumb img');        // התמונות בכרטיסים
     await expect(thumbs.first()).toBeAttached();                               // יש לפחות אחת
     const urls = await thumbs.evaluateAll((els) => els.map((e) => (e as HTMLImageElement).getAttribute('src') ?? '')); // הכתובות
     for (const u of urls.slice(0, 3)) {                                        // שלוש ראשונות (לא להעמיס)
