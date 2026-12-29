@@ -75,7 +75,7 @@ export interface Recipe { title: string; subtitle?: string; ingredients: string[
 type Part = 'single' | 'p1' | 'p2';
 export const RW = 1080, RH = 1920;                                         // גודל כרטיס המתכון: 9:16
 const TW = 1080, SHARP = 2;                                                // קואורדינטות הציור; נשמר בגודל כפול (חד)
-const BG = '#ece4f4', INK = '#3b2a45', PURPLE = '#4e2a84', LILAC = '#6d45a3', RIBBON = '#7d55b0', GOLD = '#c39a4e', GOLD_D = '#a57a2c'; // הצבעים מהדוגמה
+const BG = '#EFE6F7', INK = '#3A2C42', PURPLE = '#6B3C82', GOLD = '#D4A14A', GOLD_D = '#B8862F'; // הצבעים מקוד התבנית של המפעיל (29.12)
 const SIDE = 80, R = W - SIDE;                                             // שוליים לכרטיס המחמאה (שם 1080×1920)
 const F = { suez: (s: number) => `400 ${s}px NSuez`, frank: (w: number, s: number) => `${w} ${s}px NFrank`, as: (w: number, s: number) => `${w} ${s}px NAssist` };
 const FRAME = { x: 97, y: 79, w: 886, h: 843 };                            // המסגרת החיצונית (זהב דק)
@@ -101,11 +101,14 @@ function fitTitle(ctx: Ctx, t: string, part: Part): { size: number; lines: strin
 const dot = (c: Ctx, x: number, y: number) => { c.save(); c.fillStyle = GOLD; c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.fill(); c.restore(); }; // נקודת זהב
 const hline = (c: Ctx, x1: number, x2: number, y: number, w = 2) => { c.save(); c.strokeStyle = GOLD; c.lineWidth = w; c.beginPath(); c.moveTo(x1, y); c.lineTo(x2, y); c.stroke(); c.restore(); }; // קו זהב
 function divider(c: Ctx, y: number) {                                      // קו זהב עם יהלום באמצע
-  hline(c, COL.left, COL.mid - 24, y, 1.6); hline(c, COL.mid + 24, COL.right, y, 1.6); // שני הקווים
+  hline(c, COL.left, COL.mid - 74, y, 1.6); hline(c, COL.mid + 74, COL.right, y, 1.6); // שני הקווים
+  c.save(); c.strokeStyle = GOLD; c.lineWidth = 1.6;                     // סלסול קטן משני צידי היהלום
+  for (const k of [-1, 1]) { c.beginPath(); c.moveTo(COL.mid + k * 74, y); c.bezierCurveTo(COL.mid + k * 50, y - 14, COL.mid + k * 30, y + 12, COL.mid + k * 18, y); c.stroke(); c.beginPath(); c.arc(COL.mid + k * 46, y + 1, 6, 0, Math.PI * 2); c.stroke(); } // קו מתעקל ולולאה
+  c.restore();
   c.save(); c.fillStyle = GOLD; c.beginPath(); c.moveTo(COL.mid, y - 11); c.lineTo(COL.mid + 11, y); c.lineTo(COL.mid, y + 11); c.lineTo(COL.mid - 11, y); c.closePath(); c.fill(); c.restore(); // היהלום
 }
 function header(c: Ctx, s: string, right: number, left: number, y: number) { // כותרת עמודה בסגול + קו זהב מתחת
-  text(c, s, right, y, F.as(700, 56), LILAC); hline(c, left, right, y + 50, 2);
+  text(c, s, right, y, F.as(700, 56), PURPLE); hline(c, left, right, y + 50, 2);
 }
 
 type Op = (ctx: Ctx) => void;                                              // פעולת ציור (נאספות בזמן המדידה)
@@ -136,7 +139,7 @@ function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number
     d.steps.forEach((s, n) => {
       ctx.font = F.as(500, st); const ls = wrap(ctx, frac(s), width - nw);  // השורות של השלב
       const first = yy + st * 0.7;                                          // אמצע השורה הראשונה
-      ops.push((c) => text(c, `${n + 1}.`, right, first, F.as(800, st), GOLD_D)); // המספר
+      ops.push((c) => text(c, `${n + 1}.`, right, first, F.as(800, st), GOLD)); // המספר בזהב
       ls.forEach((l, k) => { const m = first + k * st * 1.34; ops.push((c) => text(c, l, right - nw, m, F.as(500, st), INK)); }); // הטקסט
       yy = first + (ls.length - 1) * st * 1.34 + st * 0.7 + 14;             // השלב הבא
     });
@@ -170,8 +173,9 @@ function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number
 
 function ribbon(c: Ctx, cy: number) {                                      // הסרט הסגול "מתכון של נחמי" במרכז ראש המסגרת
   const w = 360, h = 78, n = 22, x = TW / 2 - w / 2, y = cy - h / 2;       // מידות; n = עומק החיתוך בקצוות
-  c.save(); c.fillStyle = RIBBON; c.shadowColor = 'rgba(60,20,90,.25)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
-  c.beginPath(); c.moveTo(x + n, y); c.lineTo(x + w - n, y); c.lineTo(x + w, y + h / 2); c.lineTo(x + w - n, y + h); c.lineTo(x + n, y + h); c.lineTo(x, y + h / 2); c.closePath(); c.fill(); c.restore(); // צורת הסרט
+  const shape = () => { c.beginPath(); c.moveTo(x + n, y); c.lineTo(x + w - n, y); c.lineTo(x + w, y + h / 2); c.lineTo(x + w - n, y + h); c.lineTo(x + n, y + h); c.lineTo(x, y + h / 2); c.closePath(); }; // צורת הסרט (משושה)
+  c.save(); c.fillStyle = PURPLE; c.shadowColor = 'rgba(60,20,90,.25)'; c.shadowBlur = 10; c.shadowOffsetY = 3; shape(); c.fill(); c.restore(); // מילוי סגול כהה
+  c.save(); c.strokeStyle = GOLD; c.lineWidth = 4; shape(); c.stroke(); c.restore(); // מסגרת זהב לסרט
   centered(c, 'מתכון של נחמי', cy + 2, F.as(700, 42), '#fff');              // הכיתוב
 }
 
@@ -183,8 +187,9 @@ function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, d: Recipe, pa
   const ph = part === 'p2' ? PHOTO_P2.h : PHOTO.h, fh = FRAME.h - PHOTO.h + ph; // גובה התמונה והמסגרת בכרטיס הזה
   ctx.save(); ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.strokeRect(FRAME.x, FRAME.y, FRAME.w, fh); ctx.restore(); // מסגרת זהב דקה
   ctx.save(); ctx.fillStyle = '#fff'; ctx.fillRect(FRAME.x + 9, FRAME.y + 9, FRAME.w - 18, fh - 18); ctx.restore(); // פס לבן בין המסגרות
-  ctx.save(); ctx.strokeStyle = RIBBON; ctx.lineWidth = 5; ctx.strokeRect(PHOTO.x - 9, PHOTO.y - 9, PHOTO.w + 18, ph + 18); ctx.restore(); // מסגרת סגולה
+  ctx.save(); ctx.strokeStyle = PURPLE; ctx.lineWidth = 4; ctx.strokeRect(PHOTO.x - 10, PHOTO.y - 10, PHOTO.w + 20, ph + 20); ctx.lineWidth = 1.5; ctx.strokeRect(PHOTO.x - 3, PHOTO.y - 3, PHOTO.w + 6, ph + 6); ctx.restore(); // מסגרת סגולה כפולה
   cover(ctx, img, PHOTO.x, PHOTO.y, PHOTO.w, ph, d.focus);                 // תמונת המנה
+  ctx.save(); ctx.strokeStyle = 'rgba(212,161,74,.75)'; ctx.lineWidth = 2; ctx.setLineDash([8, 7]); ctx.strokeRect(PHOTO.x + 24, PHOTO.y + 24, PHOTO.w - 48, ph - 48); ctx.restore(); // קו זהב מקווקו עדין בתוך התמונה
   ribbon(ctx, FRAME.y + 4);                                                // הסרט למעלה
   const lw = part === 'p2' ? 150 : LOGO.w, lh = lw * logo.naturalHeight / logo.naturalWidth; // הלוגו המקורי, שלם
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; ctx.drawImage(logo, LOGO.x, PHOTO.y + ph - lh + LOGO.bottomGap, lw, lh); ctx.restore(); // בפינה השמאלית התחתונה
