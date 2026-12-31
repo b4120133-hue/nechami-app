@@ -36,3 +36,9 @@ export async function saveCards(cards: HTMLCanvasElement[], o: { title: string; 
 export const download = (c: HTMLCanvasElement, name: string) => toBlob(c).then((b) => { // להוריד לטלפון (לסטטוס)
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 });
+
+export async function shareAll(cards: HTMLCanvasElement[], title: string) { // כל הדפים יחד: בטלפון – חלון השיתוף (וואטסאפ ← הסטטוס שלי); אחרת – הורדה של כולם
+  const files = await Promise.all(cards.map(async (c, i) => new File([await toBlob(c)], `${title}${cards.length > 1 ? `-${i + 1}` : ''}.jpg`, { type: 'image/jpeg' }))); // קובץ לכל דף
+  if (navigator.canShare?.({ files })) { try { await navigator.share({ files }); } catch { /* ביטלה – לא שגיאה */ } return; } // כל הדפים בשיתוף אחד
+  for (const [i, c] of cards.entries()) { if (i) await new Promise((r) => setTimeout(r, 900)); await download(c, files[i].name); } // מחשב: אחד אחרי השני, עם הפסקה (אחרת הדפדפן חוסם את השני)
+}

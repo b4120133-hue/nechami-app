@@ -7,7 +7,7 @@ import { useCached } from '../../lib/cache';
 import { getCorners } from '../../lib/api';
 import { aiRecipe } from '../../lib/ai';                                  // ה-AI שמסדר
 import { recipeCards, type Recipe } from '../../lib/cards';               // הציור בתבנית
-import { download, sameName, saveCards, toTrashAll } from '../../lib/cards-save'; // שמירה + החלפת ישן
+import { sameName, saveCards, shareAll, toTrashAll } from '../../lib/cards-save'; // שמירה + החלפת ישן + שיתוף לסטטוס
 import { CardPreview } from '../../components/CardPreview';            // לחיצה → בגודל מלא
 import { toPlate } from '../../lib/plate';                                 // "להגיש בצלחת"
 
@@ -27,6 +27,10 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
   const [r, setR] = useState<Recipe | null>(null);                         // אחרי הסידור (אפשר לתקן)
   const [ing, setIng] = useState(''), [steps, setSteps] = useState('');    // המצרכים והשלבים כטקסט לעריכה
   const [corner, setCorner] = useState('');
+  const rootId = recipeCorners.find((c) => !c.parent_id)?.id ?? '';        // פינת "מתכונים" הראשית
+  const subs = recipeCorners.filter((c) => c.parent_id);                   // תתי-הפינות (בשרי, חלבי, פרווה…)
+  const [sub, setSub] = useState('');                                      // נבחרה ב"להעלות" הפינה הראשית → לאיזו תת-פינה (בקשת נחמי 31.12)
+  const askSub = !!fixed?.includes(rootId) && subs.length > 0;             // לשאול רק כשנבחרה "מתכונים" הכללית
   useEffect(() => { if (!corner && recipeCorners.length) setCorner((recipeCorners.find((c) => c.title.trim() === 'מתכונים של נחמי') ?? recipeCorners[0]).id); }, [recipeCorners, corner]); // ברירת מחדל: מתכונים של נחמי (בלי פינה הכפתורים לא שומרים)
   const [cards, setCards] = useState<HTMLCanvasElement[]>([]), [fit, setFit] = useState(true);
   const [busy, setBusy] = useState<string | null>(null), [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -61,7 +65,7 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
 
   const [dup, setDup] = useState<{ publish: boolean; ids: string[]; where: string } | null>(null); // כבר יש מתכון בשם הזה – מחכים ל"להחליף"
   async function save(publish: boolean, replace = false) {
-    const targets = fixed ?? (corner ? [corner] : []);                      // לאן שומרים
+    const targets = fixed ? fixed.map((id) => (id === rootId && sub ? sub : id)) : (corner ? [corner] : []); // לאן שומרים (הראשית → התת-פינה שנבחרה)
     if (!full || !cards.length || !targets.length) { setMsg({ ok: false, t: 'צריך תמונה, מתכון מסודר ופינה' }); return; }
     setBusy('שומר…'); setMsg(null); setDup(null);
     try {
@@ -114,8 +118,13 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
           <label className="field">זמן · קושי · כמות (לא חובה, נשמר בטקסט בלבד)<input value={r.meta ?? ''} onChange={set('meta')} placeholder="30 דק' · קל · 6 מנות" /></label>
           {!photo && <p className="err" role="alert">חסרה תמונה של המנה</p>}
           {!!cards.length && <>
-            {!fit && <p className="err" role="alert">המתכון ארוך מדי לשני סטטוסים. מקצרים קצת את הניסוח</p>}
+            {!fit && <p className="err" role="alert">המתכון ארוך מדי לסטטוס אחד. מקצרים קצת את הניסוח (הסוף נחתך)</p>}
             <CardPreview cards={cards} />
+            {askSub && <label className="field">לאיזה סוג מתכון?{/* נכנס לתת-הפינה; ב"חדש" הוא מופיע 24 שעות בכל מקרה */}
+              <select value={sub} onChange={(e) => setSub(e.target.value)}>
+                <option value="">רק "מתכונים" (בלי סוג)</option>
+                {subs.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+              </select></label>}
             {!fixed && <label className="field">לאיזו פינה?
               <select value={corner} onChange={(e) => setCorner(e.target.value)}>
                 <option value="">בוחרים פינה…</option>
@@ -131,7 +140,7 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
             </div>}
             {busy && <p className="note" role="status">{busy}</p>}{/* "שומר…" ליד הכפתורים */}
             {msg && <p className={msg.ok ? 'pill ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</p>}{/* הצליח / לא הצליח – ממש מתחת לכפתור שנלחץ */}
-            <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => cards.forEach((c, i) => download(c, `${full?.title ?? 'מתכון'}${cards.length > 1 ? `-${i + 1}` : ''}.jpg`))}>להוריד לטלפון (לסטטוס)</button>
+            <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => shareAll(cards, full?.title ?? 'מתכון')}>{cards.length > 1 ? `לסטטוס / לטלפון (כל ${cards.length} הדפים)` : 'לסטטוס / לטלפון'}</button>{/* חלון השיתוף: וואטסאפ ← הסטטוס שלי, או שמירה */}
           </>}
         </>}
       </main>

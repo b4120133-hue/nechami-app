@@ -84,7 +84,8 @@ const PHOTO_P2 = { h: 430 };                                               // ב
 const LOGO = { x: 140, w: 200, bottomGap: 26 };                            // הלוגו בפינה השמאלית התחתונה של התמונה
 const COL = { right: 990, mid: 540, left: 90, gap: 30 };                   // עמודות: רכיבים 990→570, הכנה 510→90
 const LIMIT = 1860;                                                        // התחתית המותרת
-const LEVELS = [{ ing: 40, st: 38 }, { ing: 38, st: 36 }, { ing: 36, st: 34 }, { ing: 34, st: 32 }, { ing: 32, st: 30 }, { ing: 30, st: 28 }, { ing: 28, st: 26 }]; // מקטינים עד שנכנס
+const LEVELS = [{ ing: 40, st: 38 }, { ing: 38, st: 36 }, { ing: 36, st: 34 }, { ing: 34, st: 32 }, { ing: 32, st: 30 }, { ing: 30, st: 28 }, { ing: 28, st: 26 }, { ing: 26, st: 24 }, { ing: 24, st: 23 }]; // מקטינים עד שנכנס
+const PHOTO_HS = [788, 640, 500, 400];                                     // מתכון ארוך: קודם מקטינים כתב, ואז גם את התמונה – תמיד כרטיס אחד (בקשת המפעיל 31.12)
 
 function centered(ctx: Ctx, s: string, y: number, font: string, color: string) { // שורה ממורכזת
   ctx.save(); ctx.font = font; ctx.fillStyle = color; ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, TW / 2, y); ctx.restore();
@@ -113,9 +114,9 @@ function header(c: Ctx, s: string, right: number, left: number, y: number) { // 
 
 type Op = (ctx: Ctx) => void;                                              // פעולת ציור (נאספות בזמן המדידה)
 
-function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number]) { // מודד; מחזיר את הציור והאם נכנס
+function recipeLayout(ctx: Ctx, d: Recipe, part: Part, L: (typeof LEVELS)[number], ph = part === 'p2' ? PHOTO_P2.h : PHOTO.h) { // מודד; מחזיר את הציור והאם נכנס (ph = גובה התמונה)
   const ops: Op[] = []; let ok = true;                                     // ok = הכול נכנס בכרטיס
-  const frameBot = part === 'p2' ? PHOTO.y + PHOTO_P2.h + (FRAME.y + FRAME.h - PHOTO.y - PHOTO.h) : FRAME.y + FRAME.h; // תחתית המסגרת
+  const frameBot = PHOTO.y + ph + (FRAME.y + FRAME.h - PHOTO.y - PHOTO.h); // תחתית המסגרת (לפי גובה התמונה)
   const tf = fitTitle(ctx, d.title, part), tlh = tf.size * 1.12;           // שם המנה
   const sub = part === 'p2' ? 'המשך · אופן ההכנה' : d.subtitle?.trim();     // שורה מתחת לשם
   ctx.font = F.frank(600, 36); const subL = sub ? wrap(ctx, sub, TW - 220) : [];
@@ -179,19 +180,19 @@ function ribbon(c: Ctx, cy: number) {                                      // ה
   centered(c, 'מתכון של נחמי', cy + 2, F.as(700, 42), '#fff');              // הכיתוב
 }
 
-function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, d: Recipe, part: Part, ops: Op[]): HTMLCanvasElement {
+function drawRecipe(img: HTMLImageElement, logo: HTMLImageElement, d: Recipe, part: Part, ops: Op[], photoH?: number): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = RW * SHARP; c.height = RH * SHARP; const ctx = c.getContext('2d')!; // פי 2 – חד יותר
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';    // הקטנה/הגדלה באיכות הכי טובה
   ctx.scale(SHARP, SHARP);                                                 // מכאן הכול בקואורדינטות 1080×1920
   ctx.fillStyle = BG; ctx.fillRect(0, 0, RW, RH);                          // הרקע הלילך
-  const ph = part === 'p2' ? PHOTO_P2.h : PHOTO.h, fh = FRAME.h - PHOTO.h + ph; // גובה התמונה והמסגרת בכרטיס הזה
+  const ph = photoH ?? (part === 'p2' ? PHOTO_P2.h : PHOTO.h), fh = FRAME.h - PHOTO.h + ph; // גובה התמונה והמסגרת בכרטיס הזה
   ctx.save(); ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.strokeRect(FRAME.x, FRAME.y, FRAME.w, fh); ctx.restore(); // מסגרת זהב דקה
   ctx.save(); ctx.fillStyle = '#fff'; ctx.fillRect(FRAME.x + 9, FRAME.y + 9, FRAME.w - 18, fh - 18); ctx.restore(); // פס לבן בין המסגרות
   ctx.save(); ctx.strokeStyle = PURPLE; ctx.lineWidth = 4; ctx.strokeRect(PHOTO.x - 10, PHOTO.y - 10, PHOTO.w + 20, ph + 20); ctx.lineWidth = 1.5; ctx.strokeRect(PHOTO.x - 3, PHOTO.y - 3, PHOTO.w + 6, ph + 6); ctx.restore(); // מסגרת סגולה כפולה
   cover(ctx, img, PHOTO.x, PHOTO.y, PHOTO.w, ph, d.focus);                 // תמונת המנה
   ctx.save(); ctx.strokeStyle = 'rgba(212,161,74,.75)'; ctx.lineWidth = 2; ctx.setLineDash([8, 7]); ctx.strokeRect(PHOTO.x + 24, PHOTO.y + 24, PHOTO.w - 48, ph - 48); ctx.restore(); // קו זהב מקווקו עדין בתוך התמונה
   ribbon(ctx, FRAME.y + 4);                                                // הסרט למעלה
-  const lw = part === 'p2' ? 150 : LOGO.w, lh = lw * logo.naturalHeight / logo.naturalWidth; // הלוגו המקורי, שלם
+  const lw = part === 'p2' || ph < 560 ? 150 : LOGO.w, lh = lw * logo.naturalHeight / logo.naturalWidth; // הלוגו המקורי, שלם
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; ctx.drawImage(logo, LOGO.x, PHOTO.y + ph - lh + LOGO.bottomGap, lw, lh); ctx.restore(); // בפינה השמאלית התחתונה
   if (part !== 'single') text(ctx, part === 'p1' ? '1/2' : '2/2', PHOTO.x + PHOTO.w - 24, PHOTO.y + 44, F.as(700, 36), '#fff', 4, true); // מספר הכרטיס
   for (const op of ops) op(ctx);                                           // השם והתוכן
@@ -202,11 +203,12 @@ export async function recipeCards(photo: string, d: Recipe): Promise<{ cards: HT
   await brandFonts();
   const [img, logo] = await Promise.all([loadImg(photo), loadImg(`${BASE}brand-logo.png`)]);
   const ctx = document.createElement('canvas').getContext('2d')!;          // קנבס למדידה בלבד
-  const fit = (part: Part) => { for (const L of LEVELS) { const lay = recipeLayout(ctx, d, part, L); if (lay.ok) return lay; } return null; }; // הגודל הכי גדול שנכנס
-  const one = fit('single');
-  if (one) return { cards: [drawRecipe(img, logo, d, 'single', one.ops)], ok: true };
-  const last = LEVELS[LEVELS.length - 1], p1 = fit('p1'), p2 = fit('p2'); // פיצול לשני כרטיסים
-  return { cards: [drawRecipe(img, logo, d, 'p1', (p1 ?? recipeLayout(ctx, d, 'p1', last)).ops), drawRecipe(img, logo, d, 'p2', (p2 ?? recipeLayout(ctx, d, 'p2', last)).ops)], ok: !!(p1 && p2) };
+  for (const ph of PHOTO_HS) for (const L of LEVELS) {                   // הכי גדול שנכנס: קודם כתב קטן יותר, ואז תמונה נמוכה יותר
+    const lay = recipeLayout(ctx, d, 'single', L, ph);                     // מודדים
+    if (lay.ok) return { cards: [drawRecipe(img, logo, d, 'single', lay.ops, ph)], ok: true }; // נכנס – כרטיס אחד
+  }
+  const ph = PHOTO_HS[PHOTO_HS.length - 1], lay = recipeLayout(ctx, d, 'single', LEVELS[LEVELS.length - 1], ph); // לא נכנס גם בקטן ביותר
+  return { cards: [drawRecipe(img, logo, d, 'single', lay.ops, ph)], ok: false }; // עדיין כרטיס אחד, עם הודעה לקצר
 }
 
 // ===================== מחמאה מהקהילה =====================
