@@ -14,6 +14,18 @@ import { toPlate } from '../../lib/plate';                                 // "�
 export default function RecipeNew() { return <StaffOnly><Inner /></StaffOnly>; }
 export const RecipeForm = ({ corners }: { corners: string[] }) => <Inner fixed={corners} />; // בתוך "להעלות" (הפינות נבחרו שם)
 
+const DRAFT = 'recipe-draft', DRAFT_CACHE = 'recipe-draft';                // טיוטה: הטקסט בזיכרון הדפדפן, התמונות במגירה (בקשת נחמי 1.1 – יוצאת וחוזרת בלי להתחיל מהתחלה)
+type Draft = { src: string; r: Recipe | null; ing: string; steps: string; corner: string; sub: string; at: number }; // מה נשמר
+async function putFile(name: string, f: File | null) {                     // תמונה אחת לטיוטה (או מחיקה)
+  const c = await caches.open(DRAFT_CACHE); const k = `/draft/${name}`;     // המגירה והמפתח
+  if (f) await c.put(k, new Response(f, { headers: { 'Content-Type': f.type, 'X-Name': encodeURIComponent(f.name) } })); else await c.delete(k); // שומרים / מוחקים
+}
+async function getFile(name: string): Promise<File | null> {               // תמונה מהטיוטה
+  const res = await (await caches.open(DRAFT_CACHE)).match(`/draft/${name}`); if (!res) return null; // אין
+  return new File([await res.blob()], decodeURIComponent(res.headers.get('X-Name') ?? 'photo.jpg'), { type: res.headers.get('Content-Type') ?? 'image/jpeg' }); // כקובץ
+}
+function clearDraft() { localStorage.removeItem(DRAFT); caches.delete(DRAFT_CACHE).catch(() => {}); } // מתכון נשמר / מתחילים חדש
+
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean); // שורה = פריט
 const asText = (r: Recipe) => [r.subtitle, 'מצרכים:', ...r.ingredients.map((x) => x.startsWith('#') ? x.slice(1).trim() + ':' : '• ' + x), '', 'הכנה:', ...r.steps.map((s, i) => `${i + 1}. ${s}`), r.tip ? '\nטיפ: ' + r.tip : '', r.meta ?? ''].filter((x) => x !== undefined).join('\n').trim(); // המתכון גם כטקסט (לחיפוש ולהעתקה)
 
@@ -31,7 +43,7 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
   const subs = recipeCorners.filter((c) => c.parent_id);                   // תתי-הפינות (בשרי, חלבי, פרווה…)
   const [sub, setSub] = useState('');                                      // נבחרה ב"להעלות" הפינה הראשית → לאיזו תת-פינה (בקשת נחמי 31.12)
   const askSub = !!fixed?.includes(rootId) && subs.length > 0;             // לשאול רק כשנבחרה "מתכונים" הכללית
-  useEffect(() => { if (!corner && recipeCorners.length) setCorner((recipeCorners.find((c) => c.title.trim() === 'מתכונים של נחמי') ?? recipeCorners[0]).id); }, [recipeCorners, corner]); // ברירת מחדל: מתכונים של נחמי (בלי פינה הכפתורים לא שומרים)
+  // בלי ברירת מחדל לקטגוריה: נחמי בוחרת בכל מתכון לאיזו קטגוריה הוא עולה (בקשתה 1.1)
   const [cards, setCards] = useState<HTMLCanvasElement[]>([]), [fit, setFit] = useState(true);
   const [busy, setBusy] = useState<string | null>(null), [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : ''), [photo]);
@@ -39,7 +51,25 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
   const [plate, setPlate] = useState<File | null>(null);                   // הצלחת שיצאה, מחכה ל"להשתמש"
   const [plateBusy, setPlateBusy] = useState(false), [plateErr, setPlateErr] = useState(''); // מצב הצלחת
   const plateUrl = useMemo(() => (plate ? URL.createObjectURL(plate) : ''), [plate]); // תצוגה של הצלחת
-  function pick(f: File | null) { setPhoto(f); setOrig(null); setPlate(null); setPlateErr(''); } // תמונה חדשה – מתחילים מחדש
+  const [inset, setInset] = useState<File | null>(null);                   // הצלחת בקטן בפינה של התמונה המקורית
+  const insetUrl = useMemo(() => (inset ? URL.createObjectURL(inset) : ''), [inset]); // לציור
+  const [note, setNote] = useState('');                                    // "יש תיקון?" – מה לשנות במתכון
+  const [restored, setRestored] = useState(false);                         // המשכנו טיוטה שנשמרה
+  const [ready, setReady] = useState(false);                               // הטיוטה נטענה (לפני כן לא שומרים מעליה)
+  useEffect(() => {                                                        // פעם אחת: יש טיוטה מהפעם הקודמת?
+    (async () => {
+      try {
+        const d = JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as Draft | null; // הטקסט
+        if (d && Date.now() - d.at < 3 * 864e5 && (d.src || d.r)) {        // עד 3 ימים אחורה
+          setSrc(d.src); setR(d.r); setIng(d.ing); setSteps(d.steps); setCorner(d.corner); setSub(d.sub); // הטקסט והבחירות
+          const [p, o, i] = await Promise.all([getFile('photo'), getFile('orig'), getFile('inset')]); setPhoto(p); setOrig(o); setInset(i); // התמונות
+          setRestored(true);                                                // מראים "המשכנו"
+        }
+      } catch { /* טיוטה פגומה – מתחילים נקי */ }
+      setReady(true);
+    })();
+  }, []);
+  function pick(f: File | null) { setPhoto(f); setOrig(null); setPlate(null); setInset(null); setPlateErr(''); } // תמונה חדשה – מתחילים מחדש
   async function makePlate() {                                             // ✨ להגיש בצלחת
     const base = orig ?? photo; if (!base) return;                          // תמיד מהתמונה המקורית
     setPlateBusy(true); setPlateErr(''); setPlate(null);                   // מתחילים
@@ -56,12 +86,31 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
     setBusy(null);
   }
   const full = useMemo<Recipe | null>(() => (r ? { ...r, ingredients: lines(ing), steps: lines(steps) } : null), [r, ing, steps]); // מה שבאמת יצויר
+  async function fix() {                                                   // "יש תיקון?" – ה-AI מתקן לפי ההערה, השאר נשאר
+    if (!full || !note.trim()) return;                                     // אין מה לתקן
+    setBusy('מתקן…'); setMsg(null);
+    try {
+      const x = await aiRecipe(`שם המנה: ${full.title}\n${asText(full)}\n\nתיקון שנחמי ביקשה – לבצע בדיוק, ולא לשנות שום דבר אחר:\n${note.trim()}`, []); // המתכון הנוכחי + ההערה
+      setR(x); setIng(x.ingredients.join('\n')); setSteps(x.steps.join('\n')); setNote(''); setMsg({ ok: true, t: 'תוקן ✓ בודקים בכרטיס למטה' }); // מעדכנים
+    } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+    setBusy(null);
+  }
+  useEffect(() => {                                                        // שומרים טיוטה תוך כדי (חצי שנייה אחרי כל שינוי)
+    if (!ready) return;                                                    // עוד לא נטענה הקודמת
+    const t = setTimeout(() => {
+      if (!src && !r && !photo) return;                                    // אין עוד כלום
+      localStorage.setItem(DRAFT, JSON.stringify({ src, r, ing, steps, corner, sub, at: Date.now() } satisfies Draft)); // הטקסט
+      Promise.all([putFile('photo', photo), putFile('orig', orig), putFile('inset', inset)]).catch(() => {}); // התמונות
+    }, 500);
+    return () => clearTimeout(t);
+  }, [ready, src, r, ing, steps, corner, sub, photo, orig, inset]);
+  function fresh() { clearDraft(); setSrc(''); setR(null); setIng(''); setSteps(''); setShots([]); pick(null); setNote(''); setRestored(false); setMsg(null); setSub(''); setCorner(''); } // להתחיל מתכון חדש
 
   useEffect(() => {                                                        // תצוגה מקדימה – מתעדכנת אחרי כל תיקון
     if (!full || !photoUrl || !full.title) { setCards([]); return; }
-    let alive = true; const t = setTimeout(() => { recipeCards(photoUrl, full).then((x) => { if (alive) { setCards(x.cards); setFit(x.ok); } }).catch((e) => alive && setMsg({ ok: false, t: (e as Error).message })); }, 350);
+    let alive = true; const t = setTimeout(() => { recipeCards(photoUrl, full, insetUrl || undefined).then((x) => { if (alive) { setCards(x.cards); setFit(x.ok); } }).catch((e) => alive && setMsg({ ok: false, t: (e as Error).message })); }, 350);
     return () => { alive = false; clearTimeout(t); };
-  }, [full, photoUrl]);
+  }, [full, photoUrl, insetUrl]);
 
   const [dup, setDup] = useState<{ publish: boolean; ids: string[]; where: string } | null>(null); // כבר יש מתכון בשם הזה – מחכים ל"להחליף"
   async function save(publish: boolean, replace = false) {
@@ -76,6 +125,7 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
       }
       if (old.length && role === 'admin') await toTrashAll(old.map((x) => x.id)); // הישן → לזבל (אפשר להחזיר), נשאר רק האחרון
       let t = ''; for (const c of targets) t = await saveCards(cards, { title: full.title, corner: c, body: asText(full), publish, admin: role === 'admin' }); setMsg({ ok: true, t }); // לכל פינה
+      clearDraft(); setRestored(false);                                     // נשמר – הטיוטה כבר לא צריכה
     }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     setBusy(null);
@@ -86,6 +136,7 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
     <>
       {!fixed && <TopBar title="מתכון חדש" />}
       <main className={fixed ? undefined : 'page'}>
+        {restored && <p className="pill ok" role="status">המשכנו מאיפה שעצרת ✓ <button type="button" className="btn ghost" style={{ marginInlineStart: 8 }} onClick={fresh}>להתחיל מתכון חדש</button></p>}
         <p className="note">מעלים תמונה של המנה ומדביקים את המתכון (או מצלמים אותו). ה-AI מסדר אותו בתבנית של המתכונים, ואפשר לתקן כל מילה לפני שמפרסמים.</p>
         <label className="btn wide">{photo ? 'להחליף את תמונת המנה' : 'תמונת המנה'}
           <input className="sr-only" type="file" accept="image/*" onChange={(e) => pick(e.target.files?.[0] ?? null)} /></label>
@@ -105,7 +156,10 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
           <div className="two">
             <button className="btn" onClick={() => { setOrig(orig ?? photo); setPhoto(plate); setPlate(null); }}>להשתמש בתמונה הזאת</button>
             <button className="btn ghost" onClick={() => setPlate(null)}>לא, להשאיר כמו שהיה</button>
-          </div></div>}
+          </div>
+          <button className="btn ghost wide" onClick={() => { setInset(plate); setPlate(null); }}>🍽️ בקטן בפינה של התמונה (התמונה שלי נשארת)</button>{/* בקשת נחמי 1.1 */}
+          </div>}
+        {inset && !plate && <button className="btn ghost wide" onClick={() => setInset(null)}>להוריד את הצלחת הקטנה מהפינה</button>}
         {orig && !plate && <button className="btn ghost wide" onClick={() => { setPhoto(orig); setOrig(null); }}>לחזור לתמונה המקורית</button>}
 
         {r && <>
@@ -120,14 +174,17 @@ function Inner({ fixed }: { fixed?: string[] }) {                       // fixed
           {!!cards.length && <>
             {!fit && <p className="err" role="alert">המתכון ארוך מדי לסטטוס אחד. מקצרים קצת את הניסוח (הסוף נחתך)</p>}
             <CardPreview cards={cards} />
-            {askSub && <label className="field">לאיזה סוג מתכון?{/* נכנס לתת-הפינה; ב"חדש" הוא מופיע 24 שעות בכל מקרה */}
+            <label className="field">יש תיקון? כותבים מה לשנות (או מתקנים ישר בשדות למעלה)
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="למשל: להוסיף כף סוכר לרוטב, ולקצר את שלב 3" /></label>
+            {note.trim() && <button className="btn ghost wide" disabled={!!busy} onClick={fix}>לתקן</button>}
+            {askSub && <label className="field">לאיזו קטגוריה לעלות?{/* נכנס לתת-הפינה; ב"חדש" הוא מופיע 24 שעות בכל מקרה */}
               <select value={sub} onChange={(e) => setSub(e.target.value)}>
                 <option value="">רק "מתכונים" (בלי סוג)</option>
                 {subs.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
               </select></label>}
-            {!fixed && <label className="field">לאיזו פינה?
+            {!fixed && <label className="field">לאיזו קטגוריה לעלות?
               <select value={corner} onChange={(e) => setCorner(e.target.value)}>
-                <option value="">בוחרים פינה…</option>
+                <option value="">בוחרים קטגוריה…</option>
                 {recipeCorners.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.title}</option>)}
               </select></label>}
             <div className="two">

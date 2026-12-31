@@ -34,7 +34,7 @@ What you DO NOT do:
 - Do NOT add any ingredient, garnish, herbs, greens, cheese, sauce or decoration that is not already in the photo.
 The result:
 - Remove the container, box, lid, pot or tray completely. Show one generous serving on a single plain white ceramic plate.
-- Setting: a real home kitchen or dining table, warm natural window daylight, light wooden or linen surface, shallow depth of field.
+- Setting (make it inviting and interesting, like a real home food photo): a beautifully set real table - a linen napkin, a glass, a small bowl or a wooden board, maybe a vase or a window behind, softly out of focus. Warm natural window daylight, shallow depth of field. The props are around the plate only, never on the food.
 - It must look like a real photo taken by a good home cook with a phone: natural light and shadows, slight imperfection, real grain. Not glossy, not CGI, not "perfect AI".
 - No people, no hands, no text, no logos, no watermarks.
 - Output a vertical photo, the plate centred, seen from about 45 degrees.`;

@@ -33,8 +33,9 @@ test('מתכון חדש: מדביקים → ה-AI מסדר → אפשר לתקן
   expect(String(sent[0].text)).toContain('קילו קמח');
   await expect(page.locator('.card-prev img')).toHaveCount(1);          // כרטיס אחד בתבנית
   await page.getByLabel('שם המנה').fill('עוגת שמרים של שישי');           // תיקון ידני
-  await expect(page.getByLabel('לאיזו פינה?').locator('option')).toHaveCount(3); // רק פינות המתכונים
-  await expect(page.getByLabel('לאיזו פינה?')).toHaveValue(id(2));       // נבחרת לבד: מתכונים של נחמי (אחרת השמירה לא עבדה)
+  await expect(page.getByLabel('לאיזו קטגוריה לעלות?').locator('option')).toHaveCount(3); // רק פינות המתכונים
+  await expect(page.getByLabel('לאיזו קטגוריה לעלות?')).toHaveValue('');  // בלי ברירת מחדל: נחמי בוחרת בכל מתכון (1.1)
+  await page.getByLabel('לאיזו קטגוריה לעלות?').selectOption(id(2));      // בוחרים קטגוריה
   await expect(page.getByRole('button', { name: 'לשמור בספרייה' })).toBeEnabled(); // כפתור הטיוטה פעיל
 });
 
